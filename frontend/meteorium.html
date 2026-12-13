@@ -284,12 +284,11 @@ select.fi option{background:#04101f}
     <div><div class="tb-mod">Meteorium</div><div class="tb-sub">Climate Risk Intelligence</div></div>
     <div class="tb-stat">
       <div class="tb-si"><div class="sd" id="api-dot"></div><span id="api-lbl">CHECKING</span></div>
-      <div class="tb-si"><div class="sd live pulse"></div><span>CESIUM 3D</span></div>
-      <div class="tb-si"><div class="sd live pulse"></div><span>RUST ENGINE</span></div>
-      <div class="tb-si"><div class="sd warn" id="alert-dot"></div><span id="alert-lbl">—</span></div>
+      <div class="tb-si"><span id="tb-assets">0 ASSETS</span></div>
+      <div class="tb-si"><div class="sd warn" id="alert-dot"></div><span id="alert-lbl">ALERTS UNVERIFIED</span></div>
     </div>
     <div class="tb-right">
-      <span class="tb-cls">FOUO // DISTRIBUTION C</span>
+      <span class="tb-cls">CLIMATE RISK WORKSPACE</span>
       <div><div class="tb-clock" id="clock">—</div><div class="tb-date" id="dateline">—</div></div>
       <div class="tb-user" title="User Profile" style="cursor:pointer" id="user-avatar-btn"><div class="tb-av" id="uname-av" style="width:28px;height:28px;font-size:11px">M</div></div>
     </div>
@@ -308,7 +307,7 @@ select.fi option{background:#04101f}
   <div id="sidebar">
     <div class="ss"><div class="sl">Command</div>
       <div class="ni on" data-view="globe"><span class="ni-ic">&#9673;</span><span>3D Globe · CesiumJS</span></div>
-      <div class="ni" data-view="dashboard"><span class="ni-ic">&#9685;</span><span>Intelligence Overview</span></div>
+      <div class="ni" data-view="dashboard"><span class="ni-ic">&#9685;</span><span>Portfolio Overview</span></div>
       <div class="ni" data-view="alerts"><span class="ni-ic">!</span><span>Alert Command Center</span><span class="nbadge" id="nav-badge">1</span></div>
     </div>
     <div class="ss"><div class="sl">Analysis</div>
@@ -806,12 +805,13 @@ function updateBadges(){
   qs('alert-dot').className = crit>0?'sd warn':'sd live';
   qs('alert-lbl').textContent = crit>0?crit+' CRITICAL':'NO ALERTS';
   if(qs('ctx-assets')) qs('ctx-assets').textContent = ASSETS.length;
+  if(qs('tb-assets')) qs('tb-assets').textContent = ASSETS.length + (ASSETS.length === 1 ? ' ASSET' : ' ASSETS');
   updateSimTarget();
 }
 
 /* ── Navigation ── */
 var PANEL_TITLES = {
-  dashboard:'Intelligence Overview', alerts:'Alert Command Center',
+  dashboard:'Portfolio Overview', alerts:'Alert Command Center',
   portfolio:'Asset Portfolio', signals:'Climate Signals',
   pipeline:'Pipeline Architecture', sources:'Data Source Registry'
 };
