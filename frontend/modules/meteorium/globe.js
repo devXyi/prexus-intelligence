@@ -773,6 +773,119 @@ MeteoGlobe.prototype._startHeatwaveAnimation = function() {
   loop();
 };
 
+/* ── LOCAL AREA INTELLIGENCE (OpenStreetMap / Overpass) ──
+   Loads real mapped buildings, roads, rail, waterways and utilities around
+   the clicked coordinate. Coverage depends on OpenStreetMap mapping density. */
+MeteoGlobe.prototype._clearLocalFeatures = function() {
+  (this.localFeatureEntities || []).forEach(function(entity) {
+    try { this.viewer.entities.remove(entity); } catch (e) {}
+  }, this);
+  this.localFeatureEntities = [];
+};
+
+MeteoGlobe.prototype._showInspectionStatus = function(title, detail, status) {
+  var el = document.getElementById('meteorium-inspection');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'meteorium-inspection';
+    el.style.cssText = 'position:absolute;left:14px;top:14px;z-index:160;width:min(330px,calc(100% - 28px));padding:12px 14px;background:rgba(3,13,25,.94);border:1px solid rgba(104,185,216,.38);border-radius:4px;color:#dcecf5;font:10px/1.55 "Martian Mono",monospace;box-shadow:0 12px 34px rgba(0,0,0,.38);pointer-events:auto;backdrop-filter:blur(12px)';
+    this.container.appendChild(el);
+  }
+  el.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><span style="color:#68b9d8;font-size:9px;letter-spacing:.16em;text-transform:uppercase">LOCAL AREA INTELLIGENCE</span><button type="button" id="meteorium-inspection-close" style="margin-left:auto;background:none;border:0;color:#9bb4c5;cursor:pointer;font-size:16px">×</button></div><div style="font-size:13px;color:#fff;margin:7px 0 3px">' + String(title).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}) + '</div><div style="color:#8ca8ba">' + String(detail).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}) + '</div><div style="margin-top:7px;color:' + (status === 'error' ? '#f0ad6e' : '#68b9d8') + '">' + (status === 'loading' ? '◌ QUERYING OPEN MAP DATA…' : status === 'error' ? 'DATA UNAVAILABLE · TRY ANOTHER LOCATION' : status || '') + '</div><div style="margin-top:7px;color:#668397;font-size:8px">© OpenStreetMap contributors · Data coverage varies by area</div>';
+  var close = document.getElementById('meteorium-inspection-close');
+  if (close) close.onclick = function(){ el.remove(); };
+};
+
+MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
+  var self = this;
+  if (!isFinite(lon) || !isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+  var requestId = (this._localRequestId || 0) + 1;
+  this._localRequestId = requestId;
+  this._clearLocalFeatures();
+  this._showInspectionStatus(label || lat.toFixed(4) + ', ' + lon.toFixed(4),
+    lat.toFixed(5) + '° N/S  ·  ' + lon.toFixed(5) + '° E/W  ·  1.8 km radius', 'loading');
+
+  var radius = 1800;
+  var query = '[out:json][timeout:25];(way["building"](around:' + radius + ',' + lat + ',' + lon + ');way["highway"](around:' + radius + ',' + lat + ',' + lon + ');way["waterway"](around:' + radius + ',' + lat + ',' + lon + ');way["railway"](around:' + radius + ',' + lat + ',' + lon + ');way["power"](around:' + radius + ',' + lat + ',' + lon + '););out geom;';
+  fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+    body: 'data=' + encodeURIComponent(query)
+  }).then(function(response) {
+    if (!response.ok) throw new Error('Open map service HTTP ' + response.status);
+    return response.json();
+  }).then(function(data) {
+    if (self.destroyed || requestId !== self._localRequestId) return;
+    var elements = Array.isArray(data.elements) ? data.elements : [];
+    var counts = { buildings:0, roads:0, waterways:0, rail:0, utilities:0 };
+    elements.forEach(function(item) {
+      if (!item || !Array.isArray(item.geometry) || item.geometry.length < 2) return;
+      var coords = [];
+      item.geometry.forEach(function(p) {
+        if (p && isFinite(p.lon) && isFinite(p.lat) && Math.abs(p.lon) <= 180 && Math.abs(p.lat) <= 90) coords.push(p.lon, p.lat);
+      });
+      if (coords.length < 4) return;
+      var tags = item.tags || {};
+      var entity = null;
+      if (tags.building && coords.length >= 6) {
+        var levels = parseFloat(tags['building:levels']);
+        var height = parseFloat(tags.height);
+        var metres = isFinite(height) ? Math.max(4, Math.min(height, 180)) : (isFinite(levels) ? Math.max(4, Math.min(levels * 3.2, 180)) : 12);
+        try {
+          entity = self.viewer.entities.add({
+            name: tags.name || tags.building || 'Mapped building',
+            polygon: {
+              hierarchy: Cesium.Cartesian3.fromDegreesArray(coords),
+              material: Cesium.Color.fromCssColorString('#8fb7c9').withAlpha(0.62),
+              outline: true,
+              outlineColor: Cesium.Color.fromCssColorString('#b9d9e6').withAlpha(0.82),
+              height: 0,
+              extrudedHeight: metres,
+              perPositionHeight: false
+            }
+          });
+          counts.buildings++;
+        } catch (e) {}
+      } else if (tags.waterway) {
+        try {
+          entity = self.viewer.entities.add({ name: tags.name || tags.waterway,
+            polyline: { positions: Cesium.Cartesian3.fromDegreesArray(coords), width: tags.waterway === 'river' ? 4 : 2.5, material: Cesium.Color.fromCssColorString('#36b8e8').withAlpha(0.95), clampToGround: true } });
+          counts.waterways++;
+        } catch (e) {}
+      } else if (tags.highway) {
+        var major = /motorway|trunk|primary|secondary/.test(tags.highway);
+        try {
+          entity = self.viewer.entities.add({ name: tags.name || tags.highway,
+            polyline: { positions: Cesium.Cartesian3.fromDegreesArray(coords), width: major ? 2.6 : 1.25, material: Cesium.Color.fromCssColorString(major ? '#f0bd72' : '#d7e1e8').withAlpha(major ? 0.9 : 0.62), clampToGround: true } });
+          counts.roads++;
+        } catch (e) {}
+      } else if (tags.railway) {
+        try {
+          entity = self.viewer.entities.add({ name: tags.name || tags.railway,
+            polyline: { positions: Cesium.Cartesian3.fromDegreesArray(coords), width: 2, material: Cesium.Color.fromCssColorString('#c69be8').withAlpha(0.9), clampToGround: true } });
+          counts.rail++;
+        } catch (e) {}
+      } else if (tags.power) {
+        try {
+          entity = self.viewer.entities.add({ name: tags.name || tags.power,
+            polyline: { positions: Cesium.Cartesian3.fromDegreesArray(coords), width: 1.5, material: Cesium.Color.fromCssColorString('#f3dc76').withAlpha(0.9), clampToGround: true } });
+          counts.utilities++;
+        } catch (e) {}
+      }
+      if (entity) self.localFeatureEntities.push(entity);
+    });
+    if (requestId !== self._localRequestId) return;
+    var total = counts.buildings + counts.roads + counts.waterways + counts.rail + counts.utilities;
+    var summary = counts.buildings + ' buildings  ·  ' + counts.roads + ' roads  ·  ' + counts.waterways + ' waterways  ·  ' + counts.rail + ' rail  ·  ' + counts.utilities + ' utilities';
+    self._showInspectionStatus(label || 'Selected location', summary, total ? 'MAP FEATURES LOADED' : 'NO MAPPED FEATURES IN THIS AREA');
+    self.scene.requestRender();
+  }).catch(function(error) {
+    if (requestId !== self._localRequestId) return;
+    console.warn('[MeteoGlobe] Local feature query failed:', error);
+    self._showInspectionStatus(label || 'Selected location', 'Could not retrieve OpenStreetMap features. Check connectivity or try again.', 'error');
+  });
+};
+
 /* ── EVENTS ── */
 MeteoGlobe.prototype._bindEvents = function() {
   var self = this;
@@ -793,52 +906,43 @@ MeteoGlobe.prototype._bindEvents = function() {
     }
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
-  // Click → select
+  // Click → inspect any point, not just registered asset pins.
   handler.setInputAction(function(click) {
     var picked = self.scene.pick(click.position);
-    if (Cesium.defined(picked) && picked.id) {
-      var entity = picked.id;
-      if (entity.id && entity.id.indexOf('asset_') === 0) {
-        var assetId = entity.id.replace('asset_', '');
-        var asset = self.assets.find(function(a){ return a.id === assetId; });
-        if (asset) {
-          // Fly camera to asset
-          self.viewer.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, self.mapType === 'satellite' ? 850000 : 4500000),
-            duration: 1.8,
-            orientation: { heading:0, pitch: -Math.PI/3, roll:0 }
-          });
-          if (self.opts.onSelect) self.opts.onSelect(asset);
-        }
-      } else if (self.mapType === 'satellite') {
-        // In satellite mode, clicking any visible location (not only an asset pin)
-        // zooms into that geographic point so the imagery tiles resolve at detail.
-        var ray = self.viewer.camera.getPickRay(click.position);
-        var cartesian = ray && self.scene.globe.pick(ray, self.scene);
-        if (cartesian) {
-          var cartographic = Cesium.Cartographic.fromCartesian(cartesian);
-          var lon = Cesium.Math.toDegrees(cartographic.longitude);
-          var lat = Cesium.Math.toDegrees(cartographic.latitude);
-          if (self.satelliteFocusEntity) self.viewer.entities.remove(self.satelliteFocusEntity);
-          self.satelliteFocusEntity = self.viewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(lon, lat, 0),
-            point: {
-              pixelSize: 11,
-              color: Cesium.Color.fromCssColorString('#6DD6FF'),
-              outlineColor: Cesium.Color.WHITE,
-              outlineWidth: 2,
-              heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-              disableDepthTestDistance: Number.POSITIVE_INFINITY
-            }
-          });
-          self.viewer.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(lon, lat, 850000),
-            duration: 1.8,
-            orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 }
-          });
-        }
+    if (Cesium.defined(picked) && picked.id && picked.id.id && picked.id.id.indexOf('asset_') === 0) {
+      var assetId = picked.id.id.replace('asset_', '');
+      var asset = self.assets.find(function(a){ return a.id === assetId; });
+      if (asset) {
+        self.viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, 18000),
+          duration: 2.0,
+          orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
+        });
+        if (self.opts.onSelect) self.opts.onSelect(asset);
+        self._inspectLocation(asset.lon, asset.lat, asset.name);
+        return;
       }
     }
+    var ray = self.viewer.camera.getPickRay(click.position);
+    var cartesian = ray && self.scene.globe.pick(ray, self.scene);
+    if (!cartesian) return;
+    var cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+    var lon = Cesium.Math.toDegrees(cartographic.longitude);
+    var lat = Cesium.Math.toDegrees(cartographic.latitude);
+    if (self.satelliteFocusEntity) self.viewer.entities.remove(self.satelliteFocusEntity);
+    self.satelliteFocusEntity = self.viewer.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(lon, lat, 0),
+      point: { pixelSize: 10, color: Cesium.Color.fromCssColorString('#6DD6FF'),
+        outlineColor: Cesium.Color.WHITE, outlineWidth: 2,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY }
+    });
+    self.viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(lon, lat, 9000),
+      duration: 2.0,
+      orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
+    });
+    self._inspectLocation(lon, lat);
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
   // Double-click → deep zoom
