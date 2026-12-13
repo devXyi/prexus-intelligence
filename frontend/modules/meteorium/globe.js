@@ -818,13 +818,35 @@ MeteoGlobe.prototype._showInspectionStatus = function(title, detail, status) {
   if (close) close.onclick = function(){ el.remove(); };
 };
 
+MeteoGlobe.prototype._focusInspectionPoint = function(lon, lat, altitude, duration) {
+  lon = Number(lon); lat = Number(lat);
+  if (!isFinite(lon) || !isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) return;
+  this._setInspectionSpotlight(lon, lat);
+  if (this.satelliteFocusEntity) this.viewer.entities.remove(this.satelliteFocusEntity);
+  this.satelliteFocusEntity = this.viewer.entities.add({
+    id: 'meteorium_selected_location',
+    position: Cesium.Cartesian3.fromDegrees(lon, lat, 0),
+    point: { pixelSize: 11, color: Cesium.Color.WHITE,
+      outlineColor: Cesium.Color.fromCssColorString('#42c8f5'),
+      outlineWidth: 3, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY }
+  });
+  this.viewer.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(lon, lat, altitude || 18000),
+    duration: duration || 4.2,
+    orientation: { heading:0, pitch:-Math.PI/2, roll:0 }
+  });
+  this.scene.requestRender();
+};
+
 MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
   var self = this;
   if (!isFinite(lon) || !isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
   var requestId = (this._localRequestId || 0) + 1;
   this._localRequestId = requestId;
   this._clearLocalFeatures();
-  this._setInspectionSpotlight(lon, lat);
+  this._focusInspectionPoint(lon, lat, 18000, 4.2);
+  if (this.opts.onLocationSelect) this.opts.onLocationSelect({ lon:lon, lat:lat, label:label || 'Selected location', status:'loading' });
   this._showInspectionStatus(label || lat.toFixed(4) + ', ' + lon.toFixed(4),
     lat.toFixed(5) + '° N/S  ·  ' + lon.toFixed(5) + '° E/W  ·  1.8 km radius', 'loading');
 
@@ -933,6 +955,7 @@ MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
     var total = counts.buildings + counts.roads + counts.waterways + counts.rail + counts.utilities;
     var summary = counts.buildings + ' buildings  ·  ' + counts.roads + ' roads  ·  ' + counts.waterways + ' waterways  ·  ' + counts.rail + ' rail  ·  ' + counts.utilities + ' utilities';
     self._showInspectionStatus(label || 'Selected location', summary, total ? 'MAP FEATURES LOADED' : 'NO MAPPED FEATURES IN THIS AREA');
+    if (self.opts.onLocationSelect) self.opts.onLocationSelect({ lon:lon, lat:lat, label:label || 'Selected location', status:'loaded', counts:counts, features:elements.slice(0,80).map(function(item){ return { name:(item.tags && (item.tags.name || item.tags.amenity || item.tags.building || item.tags.highway || item.tags.waterway || item.tags.man_made)) || 'Mapped feature', type:(item.tags && (item.tags.building ? 'Building' : item.tags.highway ? 'Road' : item.tags.waterway ? 'Waterway' : item.tags.railway ? 'Railway' : item.tags.power ? 'Utility' : item.tags.amenity || item.tags.man_made)) || 'Map feature' }; }) });
     self.scene.requestRender();
   }).catch(function(error) {
     if (requestId !== self._localRequestId) return;
@@ -961,20 +984,18 @@ MeteoGlobe.prototype._bindEvents = function() {
     }
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
-  // Click → inspect any point, not just registered asset pins.
+  // Click → resolve registered assets robustly, otherwise inspect the clicked terrain.
   handler.setInputAction(function(click) {
     var picked = self.scene.pick(click.position);
-    if (Cesium.defined(picked) && picked.id && picked.id.id && picked.id.id.indexOf('asset_') === 0) {
-      var assetId = picked.id.id.replace('asset_', '');
-      var asset = self.assets.find(function(a){ return a.id === assetId; });
+    var pickedEntity = picked && picked.id;
+    var pickedId = pickedEntity && (typeof pickedEntity.id === 'string' ? pickedEntity.id : pickedEntity.id);
+    if (pickedId && pickedId.indexOf('asset_') === 0) {
+      var assetId = pickedId.slice(6);
+      var asset = self.assets.find(function(a){ return String(a.id) === assetId; });
       if (asset) {
-        self.viewer.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, 18000),
-          duration: 4.2,
-          orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
-        });
+        self._focusInspectionPoint(asset.lon, asset.lat, 14000, 4.6);
         if (self.opts.onSelect) self.opts.onSelect(asset);
-        self._inspectLocation(asset.lon, asset.lat, asset.name);
+        self._inspectLocation(Number(asset.lon), Number(asset.lat), asset.name);
         return;
       }
     }
@@ -984,19 +1005,6 @@ MeteoGlobe.prototype._bindEvents = function() {
     var cartographic = Cesium.Cartographic.fromCartesian(cartesian);
     var lon = Cesium.Math.toDegrees(cartographic.longitude);
     var lat = Cesium.Math.toDegrees(cartographic.latitude);
-    if (self.satelliteFocusEntity) self.viewer.entities.remove(self.satelliteFocusEntity);
-    self.satelliteFocusEntity = self.viewer.entities.add({
-      position: Cesium.Cartesian3.fromDegrees(lon, lat, 0),
-      point: { pixelSize: 10, color: Cesium.Color.fromCssColorString('#6DD6FF'),
-        outlineColor: Cesium.Color.WHITE, outlineWidth: 2,
-        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY }
-    });
-    self.viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(lon, lat, 9000),
-      duration: 4.2,
-      orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
-    });
     self._inspectLocation(lon, lat);
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
