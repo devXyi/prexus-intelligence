@@ -791,8 +791,12 @@ function checkAPI(){
       }
     })
     .catch(function(){
-      qs('api-dot').className='sd';
-      qs('api-lbl').textContent='SIM MODE';
+      STATE.apiOnline=false;
+      if(qs('api-dot')) qs('api-dot').className='sd warn';
+      if(qs('api-lbl')) qs('api-lbl').textContent='API UNVERIFIED';
+      if(qs('rp-dot')) qs('rp-dot').className='sd warn';
+      if(qs('rp-mode')) qs('rp-mode').textContent='UNVERIFIED';
+      updateBadges();
     });
 }
 
@@ -802,8 +806,8 @@ function updateBadges(){
   qs('rail-badge').textContent = crit||'';
   qs('rail-badge').style.display = crit?'flex':'none';
   if(qs('nav-badge')){qs('nav-badge').textContent=crit;qs('nav-badge').style.display=crit?'':'none';}
-  qs('alert-dot').className = crit>0?'sd warn':'sd live';
-  qs('alert-lbl').textContent = crit>0?crit+' CRITICAL':'NO ALERTS';
+  qs('alert-dot').className = (ALERTS.length>0 || !STATE.apiOnline)?'sd warn':'sd live';
+  qs('alert-lbl').textContent = ALERTS.length>0 ? (crit>0 ? crit+' CRITICAL' : ALERTS.length+' OPEN') : (STATE.apiOnline ? 'NO ALERTS' : 'ALERT FEED UNVERIFIED');
   if(qs('ctx-assets')) qs('ctx-assets').textContent = ASSETS.length;
   if(qs('tb-assets')) qs('tb-assets').textContent = ASSETS.length + (ASSETS.length === 1 ? ' ASSET' : ' ASSETS');
   updateSimTarget();
