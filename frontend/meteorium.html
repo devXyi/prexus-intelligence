@@ -658,7 +658,7 @@ function handleExpired(){
 /* ── State ── */
 var ASSETS = [];   // loaded from backend — empty until user adds
 var ALERTS = [];   // loaded from backend or derived
-var STATE  = { view:'globe', time:2025, globe:null, apiOnline:false,
+var STATE  = { view:'globe', time:2025, globe:null, apiOnline:false, assetsLoaded:false, alertsLoaded:false,
                layers:{flood:false,wildfire:false,drought:false,heat:false,political:false,supply:false},
                simType:'flood', simTarget:null };
 
@@ -1676,14 +1676,13 @@ function buildDash(el){
         kpi('Open alerts',STATE.alertsLoaded?String(ALERTS.length):'—',STATE.alertsLoaded?(criticalAlerts+' critical · '+highAlerts+' high'):'Alert feed not verified')+
       '</section>'+
       '<section class="ov-main-grid">'+
-        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset risk distribution</span><span class="ov-panel-meta">'+ASSETS.length+' ASSETS</span></div>'+
-          '<div class="ov-panel-body"><div class="ov-risk-list">'+riskHTML+'</div>'+
-          '<div class="ov-risk-note">Bands use the current composite score for each registered asset. Assets without a valid score are shown as unassessed.</div></div></div>'+
-        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Alert queue</span><span class="ov-panel-meta">'+ALERTS.length+' RECORDS</span>'+
+        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset risk distribution</span><span class="ov-panel-meta">'+(STATE.assetsLoaded?ASSETS.length:'—')+' ASSETS</span></div>'+
+          '<div class="ov-panel-body">'+(STATE.assetsLoaded ? '<div class="ov-risk-list">'+riskHTML+'</div><div class="ov-risk-note">Bands use the current composite score for each registered asset. Assets without a valid score are shown as unassessed.</div>' : '<div class="ov-empty"><strong>Asset feed not verified</strong>Risk counts are unavailable until the asset endpoint responds.</div>')+'</div></div>'+
+        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Alert queue</span><span class="ov-panel-meta">'+(STATE.alertsLoaded?ALERTS.length:'—')+' RECORDS</span>'+
           '<button type="button" class="ov-link-btn" data-ov-alerts>OPEN ALERT CENTER</button></div>'+
           '<div class="ov-alert-list">'+alertHTML+'</div></div>'+
       '</section>'+
-      '<section class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset register</span><span class="ov-panel-meta">'+ASSETS.length+' RECORDS</span></div>'+
+      '<section class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset register</span><span class="ov-panel-meta">'+(STATE.assetsLoaded?ASSETS.length:'—')+' RECORDS</span></div>'+
         '<div class="ov-table-wrap"><div class="ov-table-tools">'+
           '<input class="ov-input" type="search" id="ov-asset-search" placeholder="Search by asset, ID, type or location" aria-label="Search assets"/>'+
           '<select class="ov-select" id="ov-risk-filter" aria-label="Filter by risk band"><option value="">All risk bands</option><option>CRITICAL</option><option>HIGH</option><option>ELEVATED</option><option>MODERATE</option><option>LOW</option><option>UNASSESSED</option></select>'+
