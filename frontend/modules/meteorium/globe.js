@@ -188,13 +188,12 @@ function MeteoGlobe(container, assets, opts) {
 
 MeteoGlobe.prototype.init = function() {
   this._initCesium();
-  this._initThreeOverlay();
   this._addGlowAtmosphere();
+  this._loadCountryBoundaries();
   this._buildHeatmapLayer();
   this._addRiskZones();
   this._addAssetPins();
   this._addWarningTabs();
-  this._startHeatwaveAnimation();
   this._bindEvents();
   console.log('[MeteoGlobe] initialized. Assets:', this.assets.length, 'Zones:', RISK_ZONES.length);
 };
@@ -253,9 +252,10 @@ MeteoGlobe.prototype._initCesium = function() {
   });
   scene.skyAtmosphere.show = true;
 
-  // Camera start position - tilt slightly from South Asia view
+  // Start with a centered, level global view. A straight-down pitch avoids
+  // the exaggerated oblique horizon that made the globe look slanted.
   this.viewer.camera.setView({
-    destination: Cesium.Cartesian3.fromDegrees(60.0, 20.0, 18000000),
+    destination: Cesium.Cartesian3.fromDegrees(0.0, 12.0, 22000000),
     orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
   });
 
@@ -268,6 +268,34 @@ MeteoGlobe.prototype._initCesium = function() {
   this.viewer.cesiumWidget.screenSpaceEventHandler.removeInputAction(
     Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK
   );
+};
+
+/* ── COUNTRY BOUNDARIES ── */
+MeteoGlobe.prototype._loadCountryBoundaries = function() {
+  var self = this;
+  // Natural Earth country polygons, rendered as transparent fills with
+  // crisp outlines above the basemap and below the risk/asset entities.
+  var url = 'https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson';
+  Cesium.GeoJsonDataSource.load(url, {
+    stroke: Cesium.Color.fromCssColorString('#68B9D8').withAlpha(0.82),
+    strokeWidth: 1.15,
+    fill: Cesium.Color.TRANSPARENT,
+    clampToGround: true
+  }).then(function(dataSource) {
+    if (self.destroyed || !self.viewer || self.viewer.isDestroyed()) return;
+    self.viewer.dataSources.add(dataSource);
+    self.countryBoundaries = dataSource;
+    dataSource.entities.values.forEach(function(entity) {
+      if (entity.polygon) {
+        entity.polygon.material = Cesium.Color.TRANSPARENT;
+        entity.polygon.outline = true;
+        entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#68B9D8').withAlpha(0.82);
+        entity.polygon.outlineWidth = 1.15;
+      }
+    });
+  }).otherwise(function(error) {
+    console.warn('[MeteoGlobe] Country boundaries failed to load:', error);
+  });
 };
 
 /* ── HEATMAP LAYER ── */
@@ -356,14 +384,13 @@ MeteoGlobe.prototype._addRiskZones = function() {
 MeteoGlobe.prototype._updateZoneVisibility = function() {
   var self = this;
   this.zoneEntities.forEach(function(ze) {
-    var z = RISK_ZONES.find(function(r){ return ze.entity.id && ze.entity.id.indexOf(r.type) !== -1; });
-    if (!z) { ze.entity.show = true; return; }
+    var type = ze.type;
     ze.entity.show = self.activeLayers.all ||
-      (z.type === 'wildfire'   && self.activeLayers.wildfire) ||
-      (z.type === 'flood'      && self.activeLayers.flood) ||
-      (z.type === 'heat'       && self.activeLayers.heat) ||
-      (z.type === 'drought'    && self.activeLayers.drought) ||
-      (z.type === 'transition' && self.activeLayers.political);
+      (type === 'wildfire'   && self.activeLayers.wildfire) ||
+      (type === 'flood'      && self.activeLayers.flood) ||
+      (type === 'heat'       && self.activeLayers.heat) ||
+      (type === 'drought'    && self.activeLayers.drought) ||
+      (type === 'transition' && self.activeLayers.political);
   });
 };
 
@@ -739,7 +766,7 @@ MeteoGlobe.prototype.flyToAsset = function(asset, alt) {
 
 MeteoGlobe.prototype.flyToGlobal = function() {
   this.viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(60.0, 20.0, 18000000),
+    destination: Cesium.Cartesian3.fromDegrees(0.0, 12.0, 22000000),
     duration: 2.5,
     orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
   });
