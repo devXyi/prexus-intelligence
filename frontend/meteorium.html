@@ -184,7 +184,97 @@ select.fi option{background:#04101f}
 .pulse{animation:pulse 2s infinite}
 .spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--wire);border-top-color:var(--cobalt);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
 .hidden{display:none!important}
+
+/* ── Portfolio overview: restrained operational workspace ── */
+#panel-dashboard{background:#0a1118}
+#panel-dashboard .ov-root{display:flex;flex-direction:column;gap:12px;min-height:100%;font-family:'IBM Plex Sans',sans-serif;color:#dce5ec}
+#panel-dashboard .ov-head{display:flex;align-items:flex-end;gap:16px;padding:4px 2px 12px;border-bottom:1px solid #273542}
+#panel-dashboard .ov-head-main{min-width:0}
+#panel-dashboard .ov-eyebrow{font:9px 'Martian Mono',monospace;letter-spacing:.13em;color:#8294a3;text-transform:uppercase;margin-bottom:5px}
+#panel-dashboard .ov-title{font-size:24px;line-height:1.12;font-weight:500;letter-spacing:-.035em;color:#eef3f6}
+#panel-dashboard .ov-subtitle{font-size:12px;line-height:1.45;color:#91a1ad;margin-top:5px}
+#panel-dashboard .ov-head-meta{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;font:9px 'Martian Mono',monospace;color:#8ea0ad}
+#panel-dashboard .ov-status{display:inline-flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid #334351;border-radius:2px;white-space:nowrap}
+#panel-dashboard .ov-status-dot{width:6px;height:6px;border-radius:50%;background:#c18b45}
+#panel-dashboard .ov-status.ok .ov-status-dot{background:#62a88b}
+#panel-dashboard .ov-actions{display:flex;gap:7px;align-items:center}
+#panel-dashboard .ov-btn{border:1px solid #40505d;background:#111d27;color:#cbd6de;border-radius:2px;padding:7px 10px;font:10px 'Martian Mono',monospace;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+#panel-dashboard .ov-btn:hover{border-color:#7391a7;color:#fff}
+#panel-dashboard .ov-btn.primary{background:#29465a;border-color:#456b84;color:#f3f7fa}
+#panel-dashboard .ov-btn:disabled{opacity:.55;cursor:wait}
+#panel-dashboard .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#panel-dashboard .ov-kpi{min-width:0;background:#101922;border:1px solid #2b3945;padding:11px 13px}
+#panel-dashboard .ov-kpi-label{font:9px 'Martian Mono',monospace;letter-spacing:.1em;color:#91a1ad;text-transform:uppercase}
+#panel-dashboard .ov-kpi-value{font-size:25px;line-height:1.1;letter-spacing:-.04em;font-weight:500;color:#edf2f5;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panel-dashboard .ov-kpi-note{font-size:10px;color:#82929f;margin-top:5px;line-height:1.35}
+#panel-dashboard .ov-main-grid{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.35fr);gap:10px;align-items:stretch}
+#panel-dashboard .ov-panel{min-width:0;background:#0e1720;border:1px solid #2a3945}
+#panel-dashboard .ov-panel-head{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid #293845;min-height:38px}
+#panel-dashboard .ov-panel-title{font:9px 'Martian Mono',monospace;letter-spacing:.1em;color:#b3c0ca;text-transform:uppercase}
+#panel-dashboard .ov-panel-meta{margin-left:auto;font:9px 'Martian Mono',monospace;color:#7f909e}
+#panel-dashboard .ov-panel-body{padding:11px 12px}
+#panel-dashboard .ov-risk-list{display:flex;flex-direction:column;gap:10px}
+#panel-dashboard .ov-risk-row{display:grid;grid-template-columns:92px 1fr 28px;gap:8px;align-items:center;font-size:10px;color:#bdc8d0}
+#panel-dashboard .ov-risk-name{color:#9eacb7}
+#panel-dashboard .ov-risk-track{height:6px;background:#1c2934;border-radius:1px;overflow:hidden}
+#panel-dashboard .ov-risk-fill{height:100%;min-width:0;border-radius:1px}
+#panel-dashboard .ov-risk-count{text-align:right;font:10px 'Martian Mono',monospace;color:#d5dfe6}
+#panel-dashboard .ov-risk-note{font-size:10px;line-height:1.45;color:#7f909e;margin-top:12px;padding-top:9px;border-top:1px solid #273541}
+#panel-dashboard .ov-alert-list{display:flex;flex-direction:column}
+#panel-dashboard .ov-alert{padding:9px 12px;border-bottom:1px solid #253440}
+#panel-dashboard .ov-alert:last-child{border-bottom:0}
+#panel-dashboard .ov-alert-top{display:flex;align-items:center;gap:8px;min-width:0}
+#panel-dashboard .ov-sev{flex-shrink:0;border:1px solid #475663;padding:2px 5px;border-radius:2px;font:8px 'Martian Mono',monospace;letter-spacing:.04em;color:#b7c3cc}
+#panel-dashboard .ov-sev.critical{color:#f09b97;border-color:#86514f;background:#301d20}
+#panel-dashboard .ov-sev.high{color:#e6bd79;border-color:#80643f;background:#2a241b}
+#panel-dashboard .ov-sev.elevated{color:#a6c7d9;border-color:#456779;background:#1c2b35}
+#panel-dashboard .ov-alert-name{font-size:11px;font-weight:500;color:#e2e9ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel-dashboard .ov-alert-time{margin-left:auto;flex-shrink:0;font:9px 'Martian Mono',monospace;color:#7c8e9c}
+#panel-dashboard .ov-alert-msg{font-size:11px;line-height:1.45;color:#a1afb9;margin-top:6px}
+#panel-dashboard .ov-alert-foot{display:flex;align-items:center;gap:8px;margin-top:7px;font:9px 'Martian Mono',monospace;color:#718391}
+#panel-dashboard .ov-link-btn{margin-left:auto;background:transparent;border:0;color:#9db6c7;font:9px 'Martian Mono',monospace;text-transform:uppercase;cursor:pointer;padding:2px}
+#panel-dashboard .ov-link-btn:hover{color:#fff;text-decoration:underline}
+#panel-dashboard .ov-empty{padding:18px 13px;color:#91a0ac;font-size:11px;line-height:1.55}
+#panel-dashboard .ov-empty strong{display:block;color:#d5dfe6;font-weight:500;margin-bottom:4px}
+#panel-dashboard .ov-table-wrap{padding:10px 12px 12px}
+#panel-dashboard .ov-table-tools{display:flex;gap:8px;margin-bottom:9px;align-items:center;flex-wrap:wrap}
+#panel-dashboard .ov-input,#panel-dashboard .ov-select{min-height:30px;border:1px solid #344552;background:#0a131b;border-radius:2px;color:#d8e1e8;padding:5px 8px;font:11px 'IBM Plex Sans',sans-serif;outline:none}
+#panel-dashboard .ov-input{flex:1;min-width:160px}
+#panel-dashboard .ov-input::placeholder{color:#758592}
+#panel-dashboard .ov-input:focus,#panel-dashboard .ov-select:focus{border-color:#7897ac}
+#panel-dashboard .ov-hint{font:9px 'Martian Mono',monospace;color:#758592}
+#dashboard-assets-grid .tabulator{border:1px solid #2a3945;background:#0b141c;color:#d6e0e7;font:11px 'IBM Plex Sans',sans-serif}
+#dashboard-assets-grid .tabulator .tabulator-header{background:#121e28;border-bottom:1px solid #344451;color:#9baab5}
+#dashboard-assets-grid .tabulator .tabulator-header .tabulator-col{background:#121e28;border-right:1px solid #273642}
+#dashboard-assets-grid .tabulator .tabulator-header .tabulator-col .tabulator-col-content{padding:8px 7px}
+#dashboard-assets-grid .tabulator .tabulator-header .tabulator-col-title{font:8px 'Martian Mono',monospace;letter-spacing:.07em}
+#dashboard-assets-grid .tabulator-row{background:#0d1720;border-bottom:1px solid #22313c}
+#dashboard-assets-grid .tabulator-row.tabulator-row-even{background:#101b25}
+#dashboard-assets-grid .tabulator-row:hover{background:#1b2a35}
+#dashboard-assets-grid .tabulator-row .tabulator-cell{border-right:1px solid #1e2b35;padding:7px 8px}
+#dashboard-assets-grid .tabulator .tabulator-footer{background:#101a23;border-top:1px solid #2c3b47;color:#8fa0ad}
+#dashboard-assets-grid .tabulator .tabulator-page{background:#16232d;border:1px solid #354653;color:#cbd6de}
+#dashboard-assets-grid .tabulator .tabulator-page:disabled{opacity:.35}
+#dashboard-assets-grid .tabulator .tabulator-placeholder{background:#0d1720;color:#8797a3}
+#dashboard-assets-grid .ov-table-asset strong{display:block;color:#e1e8ed;font-size:11px;font-weight:500}
+#dashboard-assets-grid .ov-table-asset small{display:block;color:#7f909e;font:9px 'Martian Mono',monospace;margin-top:3px}
+#dashboard-assets-grid .ov-table-band{display:inline-block;padding:2px 5px;border:1px solid #44515b;border-radius:2px;font:8px 'Martian Mono',monospace;color:#bdc7ce}
+#dashboard-assets-grid .ov-table-band.critical{color:#ed9b96;border-color:#86514f;background:#301d20}
+#dashboard-assets-grid .ov-table-band.high{color:#e4bf81;border-color:#80643f;background:#2a241b}
+#dashboard-assets-grid .ov-table-band.elevated{color:#a8c8d9;border-color:#456779;background:#1c2b35}
+#dashboard-assets-grid .ov-table-band.moderate{color:#9dc5cf;border-color:#42636a;background:#1b292d}
+#dashboard-assets-grid .ov-table-band.low{color:#9bc5ad;border-color:#426650;background:#1d2b23}
+#dashboard-assets-grid .ov-table-band.unassessed{color:#aeb8c0}
+#panel-dashboard .ov-native-table{width:100%;border-collapse:collapse;font-size:11px}
+#panel-dashboard .ov-native-table th{background:#121e28;color:#91a2ae;text-align:left;padding:8px;border-bottom:1px solid #344451;font:8px 'Martian Mono',monospace;letter-spacing:.07em}
+#panel-dashboard .ov-native-table td{padding:8px;border-bottom:1px solid #24323d;color:#d4dde4}
+#panel-dashboard .ov-native-table tr[data-asset-id]{cursor:pointer}
+#panel-dashboard .ov-native-table tr[data-asset-id]:hover td{background:#1b2a35}
+@media(max-width:1050px){#panel-dashboard .ov-main-grid{grid-template-columns:1fr}#panel-dashboard .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#panel-dashboard .ov-head{align-items:flex-start;flex-direction:column}#panel-dashboard .ov-head-meta{margin-left:0;justify-content:flex-start}#panel-dashboard .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-dashboard .ov-title{font-size:21px}#panel-dashboard .ov-risk-row{grid-template-columns:80px 1fr 24px}}
+
 </style>
+<link rel="stylesheet" href="https://unpkg.com/tabulator-tables@6.6.1/dist/css/tabulator.min.css"/>
 </head>
 <body>
 <div id="shell">
@@ -529,6 +619,7 @@ select.fi option{background:#04101f}
     </div>
   </div>
 </div>
+<script src="https://unpkg.com/tabulator-tables@6.6.1/dist/js/tabulator.min.js"></script>
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="modules/meteorium/globe.js?v=3ea5f0f"></script>
@@ -1440,29 +1531,242 @@ function emptyState(msg,cta,ctaFn){
 }
 
 function buildDash(el){
-  if(ASSETS.length===0){
-    el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Intelligence Overview</div></div>'+emptyState('No assets registered. Add your assets to start receiving climate risk intelligence.','+ Add First Asset',"qs('add-modal').classList.remove('hidden')")+'</div>';
-    return;
+  if (window._meteoriumDashboardGrid) {
+    try { window._meteoriumDashboardGrid.destroy(); } catch (e) {}
+    window._meteoriumDashboardGrid = null;
   }
-  var tv=ASSETS.reduce(function(s,a){return s+a.val;},0);
-  var cr=tv>0?ASSETS.reduce(function(s,a){return s+a.cr*a.val;},0)/tv:0;
-  var ncrit=ALERTS.filter(function(a){return(a.sev||a.severity)==='CRITICAL';}).length;
-  el.innerHTML='<div class="g4" style="margin-bottom:14px">'+
-    '<div class="kpi c"><div class="kl">Portfolio Exposure</div><div class="kv">'+usd(tv)+'</div><div class="ks">'+ASSETS.length+' assets on globe</div></div>'+
-    '<div class="kpi '+(cr>.65?'a':'c')+'"><div class="kl">Composite Risk</div><div class="kv">'+pct(cr)+'</div><div class="ks">IPCC AR6 value-weighted</div></div>'+
-    '<div class="kpi '+(ncrit>0?'r':'c')+'"><div class="kl">Active Alerts</div><div class="kv">'+ALERTS.length+'</div><div class="ks">'+(ncrit>0?ncrit+' critical':'no critical alerts')+'</div></div>'+
-    '<div class="kpi a"><div class="kl">RCP 8.5 Year</div><div class="kv">'+STATE.time+'</div><div class="ks">+'+(((STATE.time-2023)/27)*3.2).toFixed(1)+'\xB0C projected</div></div>'+
-    '</div>'+
-    (ALERTS.length>0?
-      '<div class="panel"><div class="ph"><div class="pt">Latest Alerts</div><div class="pright"><span class="tag '+(ncrit>0?'red':'cobalt')+'">'+ALERTS.length+' ACTIVE</span></div></div>'+
-      ALERTS.slice(0,5).map(function(al){
-        var sev=al.sev||al.severity||'ELEVATED';
-        var score=+(al.score||al.risk_score||0);
-        return '<div class="dec '+rcl(score)+'" style="border-radius:0;margin-bottom:0;border-top:none;border-right:none;border-bottom:1px solid var(--wire)">'+
-          '<div class="dec-hd"><span class="dec-b">'+sev+'</span><span class="dec-a">'+(al.name||al.asset_name||al.asset||'—')+'</span><div class="dec-sc">'+pct(score)+'</div></div>'+
-          '<div class="dec-msg">'+(al.msg||al.message||al.description||'')+'</div></div>';
-      }).join('')+'</div>'
-    :'<div class="panel"><div class="ph"><div class="pt">Alerts</div></div>'+emptyState('No active alerts.','')+'</div>');
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]);
+    });
+  }
+  function score(value) {
+    var n = Number(value);
+    return isFinite(n) && n >= 0 && n <= 1 ? n : null;
+  }
+  function band(value) {
+    if (value == null) return 'UNASSESSED';
+    return rl(value);
+  }
+  function bandClass(value) {
+    return value === 'UNASSESSED' ? 'unassessed' : value.toLowerCase();
+  }
+  function safeDate(value) {
+    if (!value) return '';
+    var ms = Date.parse(value);
+    return isFinite(ms) ? new Date(ms).toISOString().replace('T',' ').slice(0,19) + ' UTC' : String(value);
+  }
+  function locateAsset(asset) {
+    if (!asset || !isFinite(Number(asset.lat)) || !isFinite(Number(asset.lon))) return;
+    navigate('globe');
+    setTimeout(function() {
+      if (STATE.globe) STATE.globe.flyToAsset(asset, 1100000);
+    }, 250);
+  }
+
+  var mappedCount = 0, totalValue = 0, weightedTotal = 0, weightedBasis = 0;
+  var riskCounts = {CRITICAL:0,HIGH:0,ELEVATED:0,MODERATE:0,LOW:0,UNASSESSED:0};
+  ASSETS.forEach(function(asset) {
+    var lat = Number(asset.lat), lon = Number(asset.lon);
+    if (isFinite(lat) && isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) mappedCount++;
+    var value = Number(asset.val);
+    if (isFinite(value) && value > 0) {
+      totalValue += value;
+      var s = score(asset.cr);
+      if (s != null) { weightedTotal += value * s; weightedBasis += value; }
+    }
+    var b = band(score(asset.cr));
+    riskCounts[b] = (riskCounts[b] || 0) + 1;
+  });
+  var weightedRisk = weightedBasis > 0 ? weightedTotal / weightedBasis : null;
+  var criticalAlerts = ALERTS.filter(function(a){ return String(a.sev || a.severity || '').toUpperCase() === 'CRITICAL'; }).length;
+  var highAlerts = ALERTS.filter(function(a){ return String(a.sev || a.severity || '').toUpperCase() === 'HIGH'; }).length;
+  var renderTime = new Date().toISOString().slice(11,19) + ' UTC';
+
+  function kpi(label, value, note) {
+    return '<div class="ov-kpi"><div class="ov-kpi-label">'+esc(label)+'</div><div class="ov-kpi-value">'+esc(value)+'</div><div class="ov-kpi-note">'+esc(note)+'</div></div>';
+  }
+
+  var buckets = [
+    {name:'Critical', key:'CRITICAL', color:'#bd625d'},
+    {name:'High', key:'HIGH', color:'#b88b4e'},
+    {name:'Elevated', key:'ELEVATED', color:'#628da5'},
+    {name:'Moderate', key:'MODERATE', color:'#568c94'},
+    {name:'Low', key:'LOW', color:'#5e9876'},
+    {name:'Unassessed', key:'UNASSESSED', color:'#667582'}
+  ];
+  var riskHTML = buckets.map(function(item) {
+    var count = riskCounts[item.key] || 0;
+    var width = ASSETS.length ? (count / ASSETS.length * 100) : 0;
+    return '<div class="ov-risk-row"><span class="ov-risk-name">'+item.name+'</span>'+
+      '<div class="ov-risk-track"><div class="ov-risk-fill" style="width:'+width.toFixed(1)+'%;background:'+item.color+'"></div></div>'+
+      '<span class="ov-risk-count">'+count+'</span></div>';
+  }).join('');
+
+  var severityOrder = {CRITICAL:0,HIGH:1,ELEVATED:2,MODERATE:3,LOW:4};
+  var sortedAlerts = ALERTS.slice().sort(function(a,b) {
+    var aa = String(a.sev || a.severity || 'ELEVATED').toUpperCase();
+    var bb = String(b.sev || b.severity || 'ELEVATED').toUpperCase();
+    return (severityOrder[aa] == null ? 9 : severityOrder[aa]) - (severityOrder[bb] == null ? 9 : severityOrder[bb]);
+  });
+  var alertHTML = sortedAlerts.slice(0,6).map(function(alert) {
+    var severity = String(alert.sev || alert.severity || 'ELEVATED').toUpperCase();
+    var severityClass = severity === 'CRITICAL' ? 'critical' : (severity === 'HIGH' ? 'high' : 'elevated');
+    var alertName = alert.name || alert.asset_name || alert.asset || 'Unlinked alert';
+    var message = alert.msg || alert.message || alert.description || 'No description provided.';
+    var sourceLine = [alert.type || alert.risk_type || 'RISK', alert.src || alert.source || '', alert.id || ''].filter(Boolean).join(' · ');
+    return '<article class="ov-alert"><div class="ov-alert-top"><span class="ov-sev '+severityClass+'">'+esc(severity)+'</span>'+
+      '<strong class="ov-alert-name">'+esc(alertName)+'</strong><span class="ov-alert-time">'+esc(safeDate(alert.ts || alert.timestamp))+'</span></div>'+
+      '<div class="ov-alert-msg">'+esc(message)+'</div><div class="ov-alert-foot"><span>'+esc(sourceLine)+'</span>'+
+      (alert.asset ? '<button type="button" class="ov-link-btn" data-ov-locate="'+esc(alert.asset)+'">Locate asset</button>' : '')+
+      '</div></article>';
+  }).join('');
+  if (!alertHTML) {
+    alertHTML = '<div class="ov-empty"><strong>'+(STATE.apiOnline ? 'No alerts returned' : 'Alert feed not verified')+'</strong>'+
+      (STATE.apiOnline ? 'The API returned no alert records for this view.' : 'The API health check has not been confirmed. An unavailable feed must not be interpreted as zero risk.')+
+      '</div>';
+  }
+
+  var assetRows = ASSETS.map(function(asset) {
+    var s = score(asset.cr);
+    var p = score(asset.pr);
+    var t = score(asset.tr);
+    var loc = [asset.city, asset.country].filter(Boolean).join(', ');
+    var value = Number(asset.val);
+    return {
+      id:String(asset.id || ''),
+      name:String(asset.name || 'Unnamed asset'),
+      type:String(asset.type || 'Unclassified'),
+      location:loc || '—',
+      valueMm:isFinite(value) && value > 0 ? value : 0,
+      composite:s,
+      physical:p,
+      transition:t,
+      riskBand:band(s),
+      lat:Number(asset.lat),
+      lon:Number(asset.lon),
+      searchable:[asset.id,asset.name,asset.type,asset.city,asset.country,asset.cc].join(' ').toLowerCase()
+    };
+  });
+
+  el.innerHTML =
+    '<div class="ov-root">'+
+      '<header class="ov-head"><div class="ov-head-main">'+
+        '<div class="ov-eyebrow">PORTFOLIO / RISK MONITORING</div>'+
+        '<h1 class="ov-title">Portfolio overview</h1>'+
+        '<div class="ov-subtitle">Current exposure, scored assets and unresolved exceptions.</div>'+
+      '</div><div class="ov-head-meta">'+
+        '<span class="ov-status '+(STATE.apiOnline?'ok':'')+'"><i class="ov-status-dot"></i>'+(STATE.apiOnline?'API HEALTHCHECK PASS':'API HEALTH NOT CONFIRMED')+'</span>'+
+        '<span>VIEW RENDERED '+renderTime+'</span>'+
+        '<div class="ov-actions"><button class="ov-btn" type="button" data-ov-refresh>Refresh data</button><button class="ov-btn primary" type="button" data-ov-add>Add asset</button></div>'+
+      '</div></header>'+
+      '<section class="ov-kpis">'+
+        kpi('Registered assets',String(ASSETS.length),mappedCount+' with valid coordinates')+
+        kpi('Reported asset value',totalValue>0?usd(totalValue):'—',totalValue>0?'Sum of reported asset values':'No valuation data reported')+
+        kpi('Value-weighted risk',weightedRisk==null?'—':pct(weightedRisk),weightedRisk==null?'Requires scored assets with reported value':'Composite score weighted by reported value')+
+        kpi('Open alerts',String(ALERTS.length),criticalAlerts+' critical · '+highAlerts+' high')+
+      '</section>'+
+      '<section class="ov-main-grid">'+
+        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset risk distribution</span><span class="ov-panel-meta">'+ASSETS.length+' ASSETS</span></div>'+
+          '<div class="ov-panel-body"><div class="ov-risk-list">'+riskHTML+'</div>'+
+          '<div class="ov-risk-note">Bands use the current composite score for each registered asset. Assets without a valid score are shown as unassessed.</div></div></div>'+
+        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Alert queue</span><span class="ov-panel-meta">'+ALERTS.length+' RECORDS</span>'+
+          '<button type="button" class="ov-link-btn" data-ov-alerts>OPEN ALERT CENTER</button></div>'+
+          '<div class="ov-alert-list">'+alertHTML+'</div></div>'+
+      '</section>'+
+      '<section class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset register</span><span class="ov-panel-meta">'+ASSETS.length+' RECORDS</span></div>'+
+        '<div class="ov-table-wrap"><div class="ov-table-tools">'+
+          '<input class="ov-input" type="search" id="ov-asset-search" placeholder="Search by asset, ID, type or location" aria-label="Search assets"/>'+
+          '<select class="ov-select" id="ov-risk-filter" aria-label="Filter by risk band"><option value="">All risk bands</option><option>CRITICAL</option><option>HIGH</option><option>ELEVATED</option><option>MODERATE</option><option>LOW</option><option>UNASSESSED</option></select>'+
+          '<span class="ov-hint">Select a row to locate the asset on the globe.</span>'+
+        '</div><div id="dashboard-assets-grid"></div></div></section>'+
+    '</div>';
+
+  el.querySelector('[data-ov-add]').addEventListener('click',function(){ qs('add-modal').classList.remove('hidden'); });
+  el.querySelector('[data-ov-alerts]').addEventListener('click',function(){ navigate('alerts'); });
+  el.querySelectorAll('[data-ov-locate]').forEach(function(button) {
+    button.addEventListener('click',function() {
+      var asset = ASSETS.find(function(a){ return String(a.id) === String(button.getAttribute('data-ov-locate')); });
+      if (asset) locateAsset(asset);
+    });
+  });
+  el.querySelector('[data-ov-refresh]').addEventListener('click',function() {
+    var button = this;
+    button.disabled = true;
+    button.textContent = 'Refreshing…';
+    checkAPI();
+    loadAssets(function() {
+      loadAlerts(function() {
+        updateBadges();
+        buildDash(el);
+      });
+    });
+  });
+
+  function rowClick(data) {
+    var asset = ASSETS.find(function(a){ return String(a.id || '') === String(data.id); });
+    if (asset) locateAsset(asset);
+  }
+
+  if (typeof window.Tabulator === 'function') {
+    window._meteoriumDashboardGrid = new Tabulator('#dashboard-assets-grid', {
+      data:assetRows,
+      layout:'fitColumns',
+      height:'340px',
+      responsiveLayout:'hide',
+      placeholder:ASSETS.length ? 'No assets match the current filters.' : 'No registered assets.',
+      pagination:'local',
+      paginationSize:8,
+      paginationSizeSelector:[8,16,32],
+      initialSort:[{column:'composite',dir:'desc'}],
+      columns:[
+        {title:'ASSET',field:'name',minWidth:150,widthGrow:2,formatter:function(cell){
+          var d=cell.getRow().getData();
+          return '<div class="ov-table-asset"><strong>'+esc(d.name)+'</strong><small>'+esc(d.id)+'</small></div>';
+        }},
+        {title:'LOCATION',field:'location',minWidth:110,widthGrow:1},
+        {title:'TYPE',field:'type',minWidth:90,widthGrow:1},
+        {title:'VALUE',field:'valueMm',width:88,hozAlign:'right',headerHozAlign:'right',formatter:function(cell){var v=cell.getValue();return v>0?esc(usd(v)):'—';}},
+        {title:'COMPOSITE',field:'composite',width:90,hozAlign:'right',headerHozAlign:'right',sorter:'number',formatter:function(cell){var v=cell.getValue();return v==null?'—':esc(pct(v));}},
+        {title:'PHYSICAL',field:'physical',width:80,hozAlign:'right',headerHozAlign:'right',sorter:'number',formatter:function(cell){var v=cell.getValue();return v==null?'—':esc(pct(v));}},
+        {title:'TRANSITION',field:'transition',width:88,hozAlign:'right',headerHozAlign:'right',sorter:'number',formatter:function(cell){var v=cell.getValue();return v==null?'—':esc(pct(v));}},
+        {title:'BAND',field:'riskBand',width:94,formatter:function(cell){var v=String(cell.getValue()||'UNASSESSED');return '<span class="ov-table-band '+bandClass(v)+'">'+esc(v)+'</span>';}}
+      ],
+      rowClick:function(e,row){ rowClick(row.getData()); }
+    });
+    function applyFilters() {
+      var query = (el.querySelector('#ov-asset-search').value || '').toLowerCase().trim();
+      var selectedBand = el.querySelector('#ov-risk-filter').value;
+      window._meteoriumDashboardGrid.setFilter(function(data) {
+        return (!query || data.searchable.indexOf(query) !== -1) &&
+          (!selectedBand || data.riskBand === selectedBand);
+      });
+    }
+    el.querySelector('#ov-asset-search').addEventListener('input',applyFilters);
+    el.querySelector('#ov-risk-filter').addEventListener('change',applyFilters);
+  } else {
+    var grid = el.querySelector('#dashboard-assets-grid');
+    grid.innerHTML = '<div style="overflow-x:auto"><table class="ov-native-table"><thead><tr><th>ASSET / ID</th><th>LOCATION</th><th>TYPE</th><th>VALUE</th><th>COMPOSITE</th><th>PHYSICAL</th><th>TRANSITION</th><th>BAND</th></tr></thead><tbody>'+
+      assetRows.map(function(d){return '<tr data-asset-id="'+esc(d.id)+'"><td>'+esc(d.name)+'<br><small>'+esc(d.id)+'</small></td><td>'+esc(d.location)+'</td><td>'+esc(d.type)+'</td><td>'+(d.valueMm>0?esc(usd(d.valueMm)):'—')+'</td><td>'+(d.composite==null?'—':esc(pct(d.composite)))+'</td><td>'+(d.physical==null?'—':esc(pct(d.physical)))+'</td><td>'+(d.transition==null?'—':esc(pct(d.transition)))+'</td><td>'+esc(d.riskBand)+'</td></tr>';}).join('')+
+      '</tbody></table></div>';
+    function filterFallback() {
+      var query=(el.querySelector('#ov-asset-search').value||'').toLowerCase().trim();
+      var selected=el.querySelector('#ov-risk-filter').value;
+      grid.querySelectorAll('tbody tr').forEach(function(row) {
+        var data=assetRows.find(function(d){return d.id===row.getAttribute('data-asset-id');});
+        row.style.display=(!data || ((data.searchable.indexOf(query)!==-1) && (!selected || data.riskBand===selected)))?'':'none';
+      });
+    }
+    el.querySelector('#ov-asset-search').addEventListener('input',filterFallback);
+    el.querySelector('#ov-risk-filter').addEventListener('change',filterFallback);
+    grid.querySelectorAll('tbody tr[data-asset-id]').forEach(function(row) {
+      row.addEventListener('click',function() {
+        var data=assetRows.find(function(d){return d.id===row.getAttribute('data-asset-id');});
+        if(data) rowClick(data);
+      });
+    });
+  }
 }
 
 function buildAlerts(el){
