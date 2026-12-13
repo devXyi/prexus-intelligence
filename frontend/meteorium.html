@@ -737,9 +737,11 @@ function loadAssets(cb){
           al:      parseInt(   a.alerts         != null ? a.alerts          : (a.al != null ? a.al : 0), 10),
         };
       });
+      STATE.assetsLoaded=true;
       if(cb) cb();
     })
     .catch(function(err){
+      STATE.assetsLoaded=false;
       console.warn('[Meteorium] /assets error:', err);
       if(cb) cb(); /* proceed with empty ASSETS — show empty state */
     });
@@ -769,9 +771,11 @@ function loadAlerts(cb){
           ts:       a.timestamp  || a.ts           || a.created_at    || '',
         };
       });
+      STATE.alertsLoaded=true;
       if(cb) cb();
     })
     .catch(function(err){
+      STATE.alertsLoaded=false;
       console.warn('[Meteorium] /alerts failed:', err);
       ALERTS = [];
       if(cb) cb();
@@ -806,10 +810,10 @@ function updateBadges(){
   qs('rail-badge').textContent = crit||'';
   qs('rail-badge').style.display = crit?'flex':'none';
   if(qs('nav-badge')){qs('nav-badge').textContent=crit;qs('nav-badge').style.display=crit?'':'none';}
-  qs('alert-dot').className = (ALERTS.length>0 || !STATE.apiOnline)?'sd warn':'sd live';
-  qs('alert-lbl').textContent = ALERTS.length>0 ? (crit>0 ? crit+' CRITICAL' : ALERTS.length+' OPEN') : (STATE.apiOnline ? 'NO ALERTS' : 'ALERT FEED UNVERIFIED');
+  qs('alert-dot').className = (!STATE.alertsLoaded || ALERTS.length>0)?'sd warn':'sd live';
+  qs('alert-lbl').textContent = !STATE.alertsLoaded ? 'ALERT FEED UNVERIFIED' : (ALERTS.length>0 ? (crit>0 ? crit+' CRITICAL' : ALERTS.length+' OPEN') : 'NO ALERTS');
   if(qs('ctx-assets')) qs('ctx-assets').textContent = ASSETS.length;
-  if(qs('tb-assets')) qs('tb-assets').textContent = ASSETS.length + (ASSETS.length === 1 ? ' ASSET' : ' ASSETS');
+  if(qs('tb-assets')) qs('tb-assets').textContent = STATE.assetsLoaded ? (ASSETS.length + (ASSETS.length === 1 ? ' ASSET' : ' ASSETS')) : 'ASSETS UNVERIFIED';
   updateSimTarget();
 }
 
@@ -832,7 +836,7 @@ function navigate(v){
     gv.style.display='flex'; vh.classList.add('hidden');
     initGlobe();
   } else {
-    gv.style.display='none'; vh.classList.remove('hidden');
+    gv.style.display='none'; vh.classList.toggle('hidden', v==='dashboard');
     var tp=qs('panel-'+v);
     if(tp){tp.classList.add('active'); renderPanel(v,tp);}
     qs('view-title').textContent=PANEL_TITLES[v]||v;
@@ -1627,8 +1631,8 @@ function buildDash(el){
       '</div></article>';
   }).join('');
   if (!alertHTML) {
-    alertHTML = '<div class="ov-empty"><strong>'+(STATE.apiOnline ? 'No alerts returned' : 'Alert feed not verified')+'</strong>'+
-      (STATE.apiOnline ? 'The API returned no alert records for this view.' : 'The API health check has not been confirmed. An unavailable feed must not be interpreted as zero risk.')+
+    alertHTML = '<div class="ov-empty"><strong>'+(STATE.alertsLoaded ? 'No alerts returned' : 'Alert feed not verified')+'</strong>'+
+      (STATE.alertsLoaded ? 'The alerts endpoint returned no records for this view.' : 'The alerts endpoint could not be verified. An unavailable feed must not be interpreted as zero risk.')+
       '</div>';
   }
 
@@ -1666,10 +1670,10 @@ function buildDash(el){
         '<div class="ov-actions"><button class="ov-btn" type="button" data-ov-refresh>Refresh data</button><button class="ov-btn primary" type="button" data-ov-add>Add asset</button></div>'+
       '</div></header>'+
       '<section class="ov-kpis">'+
-        kpi('Registered assets',String(ASSETS.length),mappedCount+' with valid coordinates')+
-        kpi('Reported asset value',totalValue>0?usd(totalValue):'—',totalValue>0?'Sum of reported asset values':'No valuation data reported')+
-        kpi('Value-weighted risk',weightedRisk==null?'—':pct(weightedRisk),weightedRisk==null?'Requires scored assets with reported value':'Composite score weighted by reported value')+
-        kpi('Open alerts',String(ALERTS.length),criticalAlerts+' critical · '+highAlerts+' high')+
+        kpi('Registered assets',STATE.assetsLoaded?String(ASSETS.length):'—',STATE.assetsLoaded?(mappedCount+' with valid coordinates'):'Asset feed not verified')+
+        kpi('Reported asset value',!STATE.assetsLoaded?'—':(totalValue>0?usd(totalValue):'—'),!STATE.assetsLoaded?'Asset feed not verified':(totalValue>0?'Sum of reported asset values':'No valuation data reported'))+
+        kpi('Value-weighted risk',!STATE.assetsLoaded||weightedRisk==null?'—':pct(weightedRisk),!STATE.assetsLoaded?'Asset feed not verified':(weightedRisk==null?'Requires scored assets with reported value':'Composite score weighted by reported value'))+
+        kpi('Open alerts',STATE.alertsLoaded?String(ALERTS.length):'—',STATE.alertsLoaded?(criticalAlerts+' critical · '+highAlerts+' high'):'Alert feed not verified')+
       '</section>'+
       '<section class="ov-main-grid">'+
         '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset risk distribution</span><span class="ov-panel-meta">'+ASSETS.length+' ASSETS</span></div>'+
@@ -1719,7 +1723,7 @@ function buildDash(el){
       layout:'fitColumns',
       height:'340px',
       responsiveLayout:'hide',
-      placeholder:ASSETS.length ? 'No assets match the current filters.' : 'No registered assets.',
+      placeholder:!STATE.assetsLoaded ? 'Asset feed unavailable.' : (ASSETS.length ? 'No assets match the current filters.' : 'No registered assets.'),
       pagination:'local',
       paginationSize:8,
       paginationSizeSelector:[8,16,32],
