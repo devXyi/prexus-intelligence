@@ -127,7 +127,7 @@
   function build() {
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     root = document.createElement('div'); root.id = 'mxd';
-    root.innerHTML = '<div class="h" id="mxh"><span>◢ RISK HORIZON</span><span><span style="color:#F59E0B">SYNTHETIC</span> ▾</span></div><div class="bd"><div id="mxc"></div>' +
+    root.innerHTML = '<div class="h" id="mxh"><span>◢ RISK HORIZON</span><span><span style="color:#F59E0B">ILLUSTRATIVE</span> ▾</span></div><div class="bd"><div id="mxc"></div>' +
       '<div style="margin:6px 0;display:flex;gap:8px;align-items:center"><span>HORIZON</span><input id="mxy" type="range" min="2025" max="2050" value="2025" style="flex:1;accent-color:#0EA5E9"><b id="mxl" style="color:#E0F0FF">2025</b></div>' +
       '<div id="mxr"></div><canvas id="mxs" width="600" height="96" style="width:100%;height:48px;margin-top:6px"></canvas><div id="mxf"></div>' +
       '<button id="mxn">ROLL ANOTHER FUTURE</button><div style="margin-top:6px;color:#2A4A65">Illustrative scenario · <a href="?demo=0" style="color:#0EA5E9">exit</a></div></div>';
