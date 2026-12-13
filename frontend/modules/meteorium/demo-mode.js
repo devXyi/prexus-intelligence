@@ -1,4 +1,4 @@
-/* Meteorium DEMO MODE · synthetic data layer
+/* Meteorium SCENARIO MODE · illustrative data layer
    Turn on:  meteorium.html?demo=1     Turn off: meteorium.html?demo=0
    Mocks /assets /alerts /health /risk/simulate in the browser (no backend, no API keys) and adds a
    "Risk Horizon" panel: pick an asset, drag the horizon year, read hazard probabilities and a seeded future.
@@ -13,7 +13,7 @@
   if (LS.getItem('prx_demo') !== '1') return;
   if (!LS.getItem('prx_token')) LS.setItem('prx_token', 'eyJhbGciOiJub25lIn0.' + btoa(JSON.stringify({ sub: 'demo', name: 'Demo Operator', exp: 4102444800 })) + '.x');
 
-  /* ── Synthetic portfolio (API shape the app normalises) · coordinates approximate ── */
+  /* ── Illustrative portfolio (API shape the app normalises) · coordinates approximate ── */
   var now = new Date().toISOString();
   var DB = [
     { id: 'LKO-RET-001', name: 'Lulu Mall, Lucknow', type: 'Retail', country: 'India', cc: 'IND', city: 'Lucknow', latitude: 26.7706, longitude: 81.0001, value_mm: 290, composite_risk: .49, physical_risk: .58, transition_risk: .31, alerts: 1 },
@@ -102,7 +102,7 @@
   function $(id) { return document.getElementById(id); }
   function chips() {
     var as = window.ASSETS || [];
-    $('mxc').innerHTML = as.length ? as.map(function (a, i) { return '<span class="mxc' + (cur && cur.id === a.id ? ' on' : '') + '" data-i="' + i + '">' + esc(a.name) + '</span>'; }).join('') : 'Loading synthetic assets…';
+    $('mxc').innerHTML = as.length ? as.map(function (a, i) { return '<span class="mxc' + (cur && cur.id === a.id ? ' on' : '') + '" data-i="' + i + '">' + esc(a.name) + '</span>'; }).join('') : 'Loading assets…';
   }
   function upd() {
     chips();
@@ -130,7 +130,7 @@
     root.innerHTML = '<div class="h" id="mxh"><span>◢ RISK HORIZON</span><span><span style="color:#F59E0B">SYNTHETIC</span> ▾</span></div><div class="bd"><div id="mxc"></div>' +
       '<div style="margin:6px 0;display:flex;gap:8px;align-items:center"><span>HORIZON</span><input id="mxy" type="range" min="2025" max="2050" value="2025" style="flex:1;accent-color:#0EA5E9"><b id="mxl" style="color:#E0F0FF">2025</b></div>' +
       '<div id="mxr"></div><canvas id="mxs" width="600" height="96" style="width:100%;height:48px;margin-top:6px"></canvas><div id="mxf"></div>' +
-      '<button id="mxn">ROLL ANOTHER FUTURE</button><div style="margin-top:6px;color:#2A4A65">Demo mode · synthetic data · <a href="?demo=0" style="color:#0EA5E9">exit</a></div></div>';
+      '<button id="mxn">ROLL ANOTHER FUTURE</button><div style="margin-top:6px;color:#2A4A65">Illustrative scenario · <a href="?demo=0" style="color:#0EA5E9">exit</a></div></div>';
     document.body.appendChild(root);
     if (innerWidth < 700) root.classList.add('c');
     $('mxh').onclick = function () { root.classList.toggle('c'); };
