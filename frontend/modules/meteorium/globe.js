@@ -228,6 +228,9 @@ MeteoGlobe.prototype._initCesium = function() {
     terrainProvider: new Cesium.EllipsoidTerrainProvider(),
   });
 
+  this.baseImageryLayer = this.viewer.imageryLayers.get(0);
+  this.mapType = 'natural';
+
   this.scene = this.viewer.scene;
   var scene = this.scene;
 
@@ -339,6 +342,42 @@ MeteoGlobe.prototype._loadCountryBoundaries = function() {
   }).catch(function(error) {
     console.warn('[MeteoGlobe] Country boundaries failed to load:', error);
   });
+};
+
+/* ── BASE MAP / SATELLITE MODE ── */
+MeteoGlobe.prototype.setMapType = function(type) {
+  if (!this.viewer || this.viewer.isDestroyed()) return;
+  type = type || 'natural';
+  var imageryLayers = this.viewer.imageryLayers;
+  var oldLayer = this.baseImageryLayer;
+  var provider = null;
+
+  if (type === 'satellite') {
+    // Esri World Imagery satellite basemap; no API key required.
+    provider = new Cesium.UrlTemplateImageryProvider({
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      maximumLevel: 19,
+      credit: 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+    });
+  } else if (type === 'dark') {
+    provider = new Cesium.TileMapServiceImageryProvider({
+      url: Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII')
+    });
+  } else {
+    provider = new Cesium.TileMapServiceImageryProvider({
+      url: Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII')
+    });
+  }
+
+  if (oldLayer) imageryLayers.remove(oldLayer, false);
+  this.baseImageryLayer = imageryLayers.addImageryProvider(provider, 0);
+  this.baseImageryLayer.alpha = type === 'dark' ? 0.28 : 1.0;
+  this.mapType = type;
+  if (this.heatmapLayer) {
+    // Keep risk heatmap above the basemap when the imagery source changes.
+    imageryLayers.raiseToTop(this.heatmapLayer);
+  }
+  this.scene.requestRender();
 };
 
 /* ── HEATMAP LAYER ── */
@@ -765,7 +804,7 @@ MeteoGlobe.prototype._bindEvents = function() {
         if (asset) {
           // Fly camera to asset
           self.viewer.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, 4500000),
+            destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, self.mapType === 'satellite' ? 850000 : 4500000),
             duration: 1.8,
             orientation: { heading:0, pitch: -Math.PI/3, roll:0 }
           });
@@ -785,7 +824,7 @@ MeteoGlobe.prototype._bindEvents = function() {
         var asset = self.assets.find(function(a){ return a.id === assetId; });
         if (asset) {
           self.viewer.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, 1800000),
+            destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, self.mapType === 'satellite' ? 350000 : 1800000),
             duration: 2.2,
             orientation: { heading:0, pitch: -Math.PI/4, roll:0 }
           });
@@ -799,7 +838,7 @@ MeteoGlobe.prototype._bindEvents = function() {
 
 /* ── CAMERA CONTROLS ── */
 MeteoGlobe.prototype.flyToAsset = function(asset, alt) {
-  alt = alt || 3000000;
+  alt = alt || (this.mapType === 'satellite' ? 850000 : 3000000);
   this.viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, alt),
     duration: 2.0,
