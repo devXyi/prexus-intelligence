@@ -274,27 +274,69 @@ MeteoGlobe.prototype._initCesium = function() {
 /* ── COUNTRY BOUNDARIES ── */
 MeteoGlobe.prototype._loadCountryBoundaries = function() {
   var self = this;
-  // Natural Earth country polygons, rendered as transparent fills with
-  // crisp outlines above the basemap and below the risk/asset entities.
+  // Draw country borders as validated polylines rather than loading GeoJSON
+  // polygons. Cesium's polygon path can create WallGeometry internally; some
+  // GeoJSON rings trigger RangeError: Invalid array length in that path.
   var url = 'https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson';
-  Cesium.GeoJsonDataSource.load(url, {
-    stroke: Cesium.Color.fromCssColorString('#68B9D8').withAlpha(0.82),
-    strokeWidth: 1.15,
-    fill: Cesium.Color.TRANSPARENT,
-    clampToGround: true
-  }).then(function(dataSource) {
+
+  fetch(url).then(function(response) {
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.json();
+  }).then(function(geojson) {
     if (self.destroyed || !self.viewer || self.viewer.isDestroyed()) return;
-    self.viewer.dataSources.add(dataSource);
-    self.countryBoundaries = dataSource;
-    dataSource.entities.values.forEach(function(entity) {
-      if (entity.polygon) {
-        entity.polygon.material = Cesium.Color.TRANSPARENT;
-        entity.polygon.outline = true;
-        entity.polygon.outlineColor = Cesium.Color.fromCssColorString('#68B9D8').withAlpha(0.82);
-        entity.polygon.outlineWidth = 1.15;
-      }
+    var features = geojson && Array.isArray(geojson.features) ? geojson.features : [];
+    var added = 0;
+
+    features.forEach(function(feature) {
+      var geometry = feature && feature.geometry;
+      if (!geometry || !geometry.coordinates) return;
+
+      var polygons = geometry.type === 'Polygon'
+        ? [geometry.coordinates]
+        : (geometry.type === 'MultiPolygon' ? geometry.coordinates : []);
+
+      polygons.forEach(function(polygon) {
+        if (!Array.isArray(polygon)) return;
+        polygon.forEach(function(ring) {
+          if (!Array.isArray(ring)) return;
+          var coords = [];
+          ring.forEach(function(point) {
+            if (!Array.isArray(point) || point.length < 2) return;
+            var lon = Number(point[0]);
+            var lat = Number(point[1]);
+            if (!isFinite(lon) || !isFinite(lat) || lon < -180 || lon > 180 || lat < -90 || lat > 90) return;
+            if (coords.length >= 2) {
+              var n = coords.length;
+              if (coords[n - 2] === lon && coords[n - 1] === lat) return;
+            }
+            coords.push(lon, lat);
+          });
+          if (coords.length < 4) return;
+
+          // Keep each entity's coordinate array bounded and even-length.
+          var chunkSize = 4000;
+          for (var offset = 0; offset < coords.length - 2; offset += chunkSize - 2) {
+            var part = coords.slice(offset, Math.min(offset + chunkSize, coords.length));
+            if (part.length < 4) continue;
+            try {
+              self.viewer.entities.add({
+                polyline: {
+                  positions: Cesium.Cartesian3.fromDegreesArray(part),
+                  width: 1.15,
+                  material: Cesium.Color.fromCssColorString('#68B9D8').withAlpha(0.82),
+                  clampToGround: false
+                }
+              });
+              added++;
+            } catch (error) {
+              console.warn('[MeteoGlobe] Skipped invalid country boundary segment:', error);
+            }
+          }
+        });
+      });
     });
-  }).otherwise(function(error) {
+    console.log('[MeteoGlobe] Country boundary segments loaded:', added);
+  }).catch(function(error) {
     console.warn('[MeteoGlobe] Country boundaries failed to load:', error);
   });
 };
