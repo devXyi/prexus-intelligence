@@ -819,7 +819,7 @@ MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
     lat.toFixed(5) + '° N/S  ·  ' + lon.toFixed(5) + '° E/W  ·  1.8 km radius', 'loading');
 
   var radius = 2500;
-  var query = '[out:json][timeout:40];(way["building"](around:' + radius + ',' + lat + ',' + lon + ');way["highway"](around:' + radius + ',' + lat + ',' + lon + ');way["waterway"](around:' + radius + ',' + lat + ',' + lon + ');way["railway"](around:' + radius + ',' + lat + ',' + lon + ');way["power"](around:' + radius + ',' + lat + ',' + lon + '););out geom;';
+  var query = '[out:json][timeout:40];(way["building"](around:' + radius + ',' + lat + ',' + lon + ');way["highway"](around:' + radius + ',' + lat + ',' + lon + ');way["waterway"](around:' + radius + ',' + lat + ',' + lon + ');way["railway"](around:' + radius + ',' + lat + ',' + lon + ');way["power"](around:' + radius + ',' + lat + ',' + lon + ');way["man_made"](around:' + radius + ',' + lat + ',' + lon + ');way["landuse"](around:' + radius + ',' + lat + ',' + lon + ');way["natural"](around:' + radius + ',' + lat + ',' + lon + '););out geom;';
   // Use GET to avoid browser CORS preflight, and rotate public Overpass
   // instances because individual community servers rate-limit or go offline.
   function fetchOverpass() {
