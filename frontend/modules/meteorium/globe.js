@@ -807,14 +807,44 @@ MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
 
   var radius = 1800;
   var query = '[out:json][timeout:25];(way["building"](around:' + radius + ',' + lat + ',' + lon + ');way["highway"](around:' + radius + ',' + lat + ',' + lon + ');way["waterway"](around:' + radius + ',' + lat + ',' + lon + ');way["railway"](around:' + radius + ',' + lat + ',' + lon + ');way["power"](around:' + radius + ',' + lat + ',' + lon + '););out geom;';
-  fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-    body: 'data=' + encodeURIComponent(query)
-  }).then(function(response) {
-    if (!response.ok) throw new Error('Open map service HTTP ' + response.status);
-    return response.json();
-  }).then(function(data) {
+  // Use GET to avoid browser CORS preflight, and rotate public Overpass
+  // instances because individual community servers rate-limit or go offline.
+  function fetchOverpass() {
+    var endpoints = [
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.nchc.org.tw/api/interpreter'
+    ];
+    var lastError = null;
+    function attempt(index) {
+      if (index >= endpoints.length) return Promise.reject(lastError || new Error('All OpenStreetMap query endpoints failed'));
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timeout = controller ? setTimeout(function(){ controller.abort(); }, 28000) : null;
+      var url = endpoints[index] + '?data=' + encodeURIComponent(query);
+      return fetch(url, { method:'GET', mode:'cors', credentials:'omit', signal: controller ? controller.signal : undefined })
+        .then(function(response) {
+          if (!response.ok) throw new Error('Overpass endpoint returned HTTP ' + response.status);
+          return response.json();
+        })
+        .then(function(json) {
+          if (!json || !Array.isArray(json.elements)) throw new Error('Invalid OpenStreetMap response');
+          return json;
+        })
+        .catch(function(error) {
+          lastError = error;
+          return attempt(index + 1);
+        })
+        .then(function(result) {
+          if (timeout) clearTimeout(timeout);
+          return result;
+        }, function(error) {
+          if (timeout) clearTimeout(timeout);
+          throw error;
+        });
+    }
+    return attempt(0);
+  }
+  fetchOverpass().then(function(data) {
     if (self.destroyed || requestId !== self._localRequestId) return;
     var elements = Array.isArray(data.elements) ? data.elements : [];
     var counts = { buildings:0, roads:0, waterways:0, rail:0, utilities:0 };
@@ -882,7 +912,7 @@ MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
   }).catch(function(error) {
     if (requestId !== self._localRequestId) return;
     console.warn('[MeteoGlobe] Local feature query failed:', error);
-    self._showInspectionStatus(label || 'Selected location', 'Could not retrieve OpenStreetMap features. Check connectivity or try again.', 'error');
+    self._showInspectionStatus(label || 'Selected location', 'All public map-data endpoints failed or blocked the request. This is a data-service/network issue, not missing map geometry.', 'error');
   });
 };
 
