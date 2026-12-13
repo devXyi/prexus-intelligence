@@ -988,12 +988,11 @@ MeteoGlobe.prototype._bindEvents = function() {
   handler.setInputAction(function(click) {
     var picked = self.scene.pick(click.position);
     var pickedEntity = picked && picked.id;
-    var pickedId = pickedEntity && (typeof pickedEntity.id === 'string' ? pickedEntity.id : pickedEntity.id);
+    var pickedId = typeof pickedEntity === 'string' ? pickedEntity : (pickedEntity && pickedEntity.id);
     if (pickedId && pickedId.indexOf('asset_') === 0) {
       var assetId = pickedId.slice(6);
       var asset = self.assets.find(function(a){ return String(a.id) === assetId; });
       if (asset) {
-        self._focusInspectionPoint(asset.lon, asset.lat, 14000, 4.6);
         if (self.opts.onSelect) self.opts.onSelect(asset);
         self._inspectLocation(Number(asset.lon), Number(asset.lat), asset.name);
         return;
