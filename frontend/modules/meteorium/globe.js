@@ -87,12 +87,13 @@ function buildHeatmapCanvas(zones, assets, time, activeLayers) {
 
     var rs = riskScore(z.risk);
     var gc = rs.gCol;
-    var alpha = Math.min(0.55, (z.risk + tf * 0.2) * 0.65);
+    var alpha = Math.min(0.72, (z.risk + tf * 0.2) * 0.82);
 
     // Convert lat/lon to canvas pixels (equirectangular)
     var cx = (z.lon + 180) / 360 * W;
     var cy = (90 - z.lat) / 180 * H;
-    var cr = (z.r / 20000) * W * (1 + tf * 0.4); // radius grows with time
+    // Give each zone enough screen area to remain legible at global zoom.
+    var cr = Math.max(70, (z.r / 16000) * W) * (1 + tf * 0.4);
 
     var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr);
     grad.addColorStop(0,   'rgba(' + gc.r + ',' + gc.g + ',' + gc.b + ',' + alpha + ')');
@@ -318,9 +319,9 @@ MeteoGlobe.prototype._rebuildHeatmap = function() {
   });
 
   this.heatmapLayer = this.viewer.imageryLayers.addImageryProvider(provider);
-  this.heatmapLayer.alpha = 0.72;
-  this.heatmapLayer.brightness = 1.2;
-  this.heatmapLayer.contrast = 1.1;
+  this.heatmapLayer.alpha = 0.88;
+  this.heatmapLayer.brightness = 1.18;
+  this.heatmapLayer.contrast = 1.12;
 };
 
 MeteoGlobe.prototype.setTime = function(year) {
