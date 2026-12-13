@@ -783,12 +783,23 @@ MeteoGlobe.prototype._clearLocalFeatures = function() {
   this.localFeatureEntities = [];
 };
 
+MeteoGlobe.prototype._setInspectionSpotlight = function(lon, lat) {
+  if (this.inspectionSpotlight) this.inspectionSpotlight.forEach(function(entity){ this.viewer.entities.remove(entity); }, this);
+  this.inspectionSpotlight = [];
+  var center = Cesium.Cartesian3.fromDegrees(lon, lat, 0);
+  [{r:850,a:0.14,o:0.95,w:2.5},{r:1450,a:0.025,o:0.58,w:1.5},{r:2100,a:0,o:0.3,w:1}].forEach(function(v,i){
+    this.inspectionSpotlight.push(this.viewer.entities.add({position:center,ellipse:{semiMajorAxis:v.r,semiMinorAxis:v.r,material:Cesium.Color.fromCssColorString('#63d6ff').withAlpha(v.a),outline:true,outlineColor:Cesium.Color.fromCssColorString('#9ce8ff').withAlpha(v.o),outlineWidth:v.w,height:2+i}}));
+  },this);
+  this.inspectionSpotlight.push(this.viewer.entities.add({position:Cesium.Cartesian3.fromDegrees(lon,lat,12),point:{pixelSize:7,color:Cesium.Color.WHITE,outlineColor:Cesium.Color.fromCssColorString('#42c8f5'),outlineWidth:3,disableDepthTestDistance:Number.POSITIVE_INFINITY}}));
+  this.scene.requestRender();
+};
+
 MeteoGlobe.prototype._showInspectionStatus = function(title, detail, status) {
   var el = document.getElementById('meteorium-inspection');
   if (!el) {
     el = document.createElement('div');
     el.id = 'meteorium-inspection';
-    el.style.cssText = 'position:absolute;left:14px;top:14px;z-index:160;width:min(330px,calc(100% - 28px));padding:12px 14px;background:rgba(3,13,25,.94);border:1px solid rgba(104,185,216,.38);border-radius:4px;color:#dcecf5;font:10px/1.55 "Martian Mono",monospace;box-shadow:0 12px 34px rgba(0,0,0,.38);pointer-events:auto;backdrop-filter:blur(12px)';
+    el.style.cssText = 'position:absolute;left:18px;top:18px;z-index:160;width:min(360px,calc(100% - 36px));padding:16px 18px;background:rgba(12,19,27,.96);border:1px solid rgba(148,163,184,.24);border-left:2px solid #55b8d7;border-radius:7px;color:#e7edf2;font:13px/1.55 "IBM Plex Sans",Arial,sans-serif;box-shadow:0 18px 48px rgba(0,0,0,.42);pointer-events:auto;backdrop-filter:blur(16px)';
     this.container.appendChild(el);
   }
   el.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><span style="color:#68b9d8;font-size:9px;letter-spacing:.16em;text-transform:uppercase">LOCAL AREA INTELLIGENCE</span><button type="button" id="meteorium-inspection-close" style="margin-left:auto;background:none;border:0;color:#9bb4c5;cursor:pointer;font-size:16px">×</button></div><div style="font-size:13px;color:#fff;margin:7px 0 3px">' + String(title).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}) + '</div><div style="color:#8ca8ba">' + String(detail).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}) + '</div><div style="margin-top:7px;color:' + (status === 'error' ? '#f0ad6e' : '#68b9d8') + '">' + (status === 'loading' ? '◌ QUERYING OPEN MAP DATA…' : status === 'error' ? 'DATA UNAVAILABLE · TRY ANOTHER LOCATION' : status || '') + '</div><div style="margin-top:7px;color:#668397;font-size:8px">© OpenStreetMap contributors · Data coverage varies by area</div>';
@@ -802,15 +813,17 @@ MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
   var requestId = (this._localRequestId || 0) + 1;
   this._localRequestId = requestId;
   this._clearLocalFeatures();
+  this._setInspectionSpotlight(lon, lat);
   this._showInspectionStatus(label || lat.toFixed(4) + ', ' + lon.toFixed(4),
     lat.toFixed(5) + '° N/S  ·  ' + lon.toFixed(5) + '° E/W  ·  1.8 km radius', 'loading');
 
-  var radius = 1800;
+  var radius = 2500;
   var query = '[out:json][timeout:25];(way["building"](around:' + radius + ',' + lat + ',' + lon + ');way["highway"](around:' + radius + ',' + lat + ',' + lon + ');way["waterway"](around:' + radius + ',' + lat + ',' + lon + ');way["railway"](around:' + radius + ',' + lat + ',' + lon + ');way["power"](around:' + radius + ',' + lat + ',' + lon + '););out geom;';
   // Use GET to avoid browser CORS preflight, and rotate public Overpass
   // instances because individual community servers rate-limit or go offline.
   function fetchOverpass() {
     var endpoints = [
+      'https://overpass.private.coffee/api/interpreter',
       'https://overpass.kumi.systems/api/interpreter',
       'https://overpass-api.de/api/interpreter',
       'https://overpass.nchc.org.tw/api/interpreter'
