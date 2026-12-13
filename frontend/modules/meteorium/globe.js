@@ -810,6 +810,33 @@ MeteoGlobe.prototype._bindEvents = function() {
           });
           if (self.opts.onSelect) self.opts.onSelect(asset);
         }
+      } else if (self.mapType === 'satellite') {
+        // In satellite mode, clicking any visible location (not only an asset pin)
+        // zooms into that geographic point so the imagery tiles resolve at detail.
+        var ray = self.viewer.camera.getPickRay(click.position);
+        var cartesian = ray && self.scene.globe.pick(ray, self.scene);
+        if (cartesian) {
+          var cartographic = Cesium.Cartographic.fromCartesian(cartesian);
+          var lon = Cesium.Math.toDegrees(cartographic.longitude);
+          var lat = Cesium.Math.toDegrees(cartographic.latitude);
+          if (self.satelliteFocusEntity) self.viewer.entities.remove(self.satelliteFocusEntity);
+          self.satelliteFocusEntity = self.viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(lon, lat, 0),
+            point: {
+              pixelSize: 11,
+              color: Cesium.Color.fromCssColorString('#6DD6FF'),
+              outlineColor: Cesium.Color.WHITE,
+              outlineWidth: 2,
+              heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+              disableDepthTestDistance: Number.POSITIVE_INFINITY
+            }
+          });
+          self.viewer.camera.flyTo({
+            destination: Cesium.Cartesian3.fromDegrees(lon, lat, 850000),
+            duration: 1.8,
+            orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 }
+          });
+        }
       }
     }
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
