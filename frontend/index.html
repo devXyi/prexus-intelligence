@@ -335,6 +335,14 @@ footer{padding:44px;border-top:1px solid var(--wire-soft);background:var(--deep)
   #hero-canvas{opacity:1!important}
   .reveal{opacity:1!important;transform:none!important}
 }
+
+/* Product page navigation and artwork cards; preserve Prexus core landing identity */
+.product-link{display:flex;flex-direction:column;min-height:290px;position:relative;overflow:hidden;text-decoration:none;color:inherit;background:linear-gradient(180deg,#0d0d0d 0%,#080808 100%)}
+.product-link:before{content:'';position:absolute;inset:0;background-image:var(--product-art);background-position:center 22%;background-repeat:no-repeat;background-size:68% auto;opacity:.5;transition:transform .5s,opacity .3s;pointer-events:none}
+.product-link:hover:before{transform:scale(1.08);opacity:.75}
+.product-link>*{position:relative;z-index:1}
+.product-link .module-name,.product-link .module-tagline,.product-link .module-desc{background:linear-gradient(180deg,transparent,rgba(8,8,8,.92) 28%);}
+.product-link:focus-visible{outline:1px solid var(--ice);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -515,30 +523,30 @@ footer{padding:44px;border-top:1px solid var(--wire-soft);background:var(--deep)
     <h2 class="section-h2">The Prexus<br/>Product Suite</h2>
     <p class="section-lead reveal">Each module is an independent intelligence environment built on the same seven-layer pipeline. Availability varies by module.</p>
     <div class="modules-row">
-      <div class="module-card active reveal">
+      <a href="products/meteorium.html" class="module-card active reveal product-link" data-mod="meteorium" style="--product-art:url('assets/products/meteorium.svg')">
         <span class="module-status auth">Early Access</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><circle cx="13" cy="13" r="4.5" stroke-width="1.2"/><circle cx="13" cy="13" r="8.5" opacity=".45" stroke-dasharray="3.5 4.5"/><circle cx="13" cy="13" r="11.5" opacity=".22" stroke-dasharray="2 6"/><circle cx="13" cy="4.5" r="1.5" fill="currentColor" stroke="none" opacity=".85"/><circle cx="13" cy="13" r="1.6" fill="currentColor" stroke="none"/></svg></span>
         <div class="module-name">Meteorium</div><div class="module-tagline">Climate Risk Intelligence</div>
         <div class="module-desc">Physical and transition climate risk at asset resolution. 7-layer pipeline from satellite to decision. Now onboarding early access partners.</div>
-      </div>
-      <div class="module-card locked reveal">
+      </a>
+      <a href="products/healtho.html" class="module-card locked reveal product-link" data-mod="healtho" style="--product-art:url('assets/products/healtho.svg')">
         <span class="module-status lock">Coming Soon</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><circle cx="13" cy="13" r="11" opacity=".35"/><path d="M2 13L6 13L8.5 7L11 19L13 9.5L15 15.5L17.5 13L24 13" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div class="module-name">Healtho</div><div class="module-tagline">Health Risk Intelligence</div>
         <div class="module-desc">Epidemiological forecasting across 190+ jurisdictions. Pandemic probability modeling.</div>
-      </div>
-      <div class="module-card locked reveal">
+      </a>
+      <a href="products/raksha.html" class="module-card locked reveal product-link" data-mod="raksha" style="--product-art:url('assets/products/raksha.svg')">
         <span class="module-status lock">Coming Soon</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><path d="M13 2L22 5.8L22 13.5C22 18 18 22 13 24C8 22 4 18 4 13.5L4 5.8Z" stroke-width="1.1"/><circle cx="13" cy="13.5" r="3.5" opacity=".65"/><line x1="13" y1="7.5" x2="13" y2="10" opacity=".55"/><line x1="13" y1="17" x2="13" y2="19.5" opacity=".55"/><line x1="7" y1="13.5" x2="9.5" y2="13.5" opacity=".55"/><line x1="16.5" y1="13.5" x2="19" y2="13.5" opacity=".55"/><circle cx="13" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></span>
         <div class="module-name">Raksha</div><div class="module-tagline">Strategic Intelligence</div>
         <div class="module-desc">Asset movement, geopolitical threat vectors, and conflict risk modeling. Built for government and defense-sector risk teams.</div>
-      </div>
-      <div class="module-card locked reveal">
+      </a>
+      <a href="products/artha.html" class="module-card locked reveal product-link" data-mod="artha" style="--product-art:url('assets/products/artha.svg')">
         <span class="module-status lock">In Development</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><path d="M2 24L24 24" opacity=".35"/><rect x="3" y="17" width="4" height="7" rx=".5"/><rect x="10" y="12" width="4" height="12" rx=".5" opacity=".75"/><rect x="17" y="7" width="4" height="17" rx=".5" opacity=".5"/><path d="M5 17L12 12L19 7" opacity=".35" stroke-dasharray="1.5 2"/></svg></span>
         <div class="module-name">Artha</div><div class="module-tagline">Economic Intelligence</div>
         <div class="module-desc">Macro-economic signal fusion, trade flow disruption modeling, and supply chain stress mapping.</div>
-      </div>
+      </a>
     </div>
   </div>
 </div>
