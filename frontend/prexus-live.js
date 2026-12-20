@@ -70,8 +70,8 @@ input.sim-r::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;
   sec.innerHTML = `<div class="sim-inner">
 <div class="section-eyebrow">Live Simulation</div>
 <h2 class="section-h2" id="sim-h">Run the Risk Engine<br/>In Your Browser</h2>
-<p class="section-lead reveal">A scaled-down version of the Layer 5 Monte Carlo core. Set hazard intensity for one asset, choose a climate scenario and a horizon, and watch 10,000 loss draws settle into a distribution with its VaR and CVaR.</p>
-<div class="sim-box reveal">
+<p class="section-lead">A scaled-down version of the Layer 5 Monte Carlo core. Set hazard intensity for one asset, choose a climate scenario and a horizon, and watch 10,000 loss draws settle into a distribution with its VaR and CVaR.</p>
+<div class="sim-box">
 <div class="sim-grid">
 <div class="sim-stage"><canvas id="sim-c" role="img" aria-label="Simulated loss distribution"></canvas></div>
 <div class="sim-panel">
