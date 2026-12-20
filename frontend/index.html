@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#080808"/>
 <title>Prexus Intelligence — Sovereign Predictive Intelligence Platform</title>
 <meta name="description" content="Planetary-scale predictive intelligence for governments, research institutions, and strategic organizations."/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Prexus Intelligence"/>
+<meta property="og:title" content="Prexus Intelligence — Sovereign Predictive Intelligence Platform"/>
+<meta property="og:description" content="Planetary-scale predictive intelligence for governments, research institutions, and strategic organizations."/>
+<meta name="twitter:card" content="summary_large_image"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Martian+Mono:wght@300;400;500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
@@ -336,13 +341,28 @@ footer{padding:44px;border-top:1px solid var(--wire-soft);background:var(--deep)
   .reveal{opacity:1!important;transform:none!important}
 }
 
-/* Product page navigation and artwork cards; preserve Prexus core landing identity */
-.product-link{display:flex;flex-direction:column;min-height:290px;position:relative;overflow:hidden;text-decoration:none;color:inherit;background:linear-gradient(180deg,#0d0d0d 0%,#080808 100%)}
-.product-link:before{content:'';position:absolute;inset:0;background-image:var(--product-art);background-position:center 22%;background-repeat:no-repeat;background-size:68% auto;opacity:.5;transition:transform .5s,opacity .3s;pointer-events:none}
-.product-link:hover:before{transform:scale(1.08);opacity:.75}
-.product-link>*{position:relative;z-index:1}
-.product-link .module-name,.product-link .module-tagline,.product-link .module-desc{background:linear-gradient(180deg,transparent,rgba(8,8,8,.92) 28%);}
-.product-link:focus-visible{outline:1px solid var(--ice);outline-offset:3px}
+/* ══ SUITE LINK CARDS (commercial pass) ══ */
+a.module-card{display:block;color:inherit;cursor:pointer}
+a.module-card:focus-visible{outline:1px solid var(--ice);outline-offset:3px}
+.module-art{position:relative;display:block;height:78px;margin:-20px -20px 16px;overflow:hidden;background:var(--art,linear-gradient(115deg,#222,#444))}
+.module-art::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 13px),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 13px);mix-blend-mode:overlay}
+.module-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,8,8,.1) 0%,rgba(8,8,8,.9) 100%)}
+.module-card .module-status{z-index:2}
+[data-mod=meteorium]{--art:linear-gradient(115deg,#f7c3e8 0%,#a6a3ff 40%,#3a4cff 70%,#ef86cf 100%)}
+[data-mod=healtho]{--art:linear-gradient(115deg,#f4f2ec 0%,#cfc5a8 45%,#8d8878 100%)}
+[data-mod=raksha]{--art:linear-gradient(115deg,#1b0a0b 0%,#a31212 48%,#e9ae3f 100%)}
+[data-mod=artha]{--art:linear-gradient(115deg,#1a1206 0%,#8a5a0a 50%,#f5b83a 100%)}
+.module-card.soon{border-color:rgba(232,217,200,.1)}
+.module-card.soon .module-desc,.module-card.active .module-desc{color:rgba(232,217,200,.52)}
+.module-cta{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid var(--wire-soft);font-family:var(--f-data);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(232,217,200,.62);transition:color .25s}
+.module-cta i{font-style:normal;transition:transform .25s var(--ease-out3)}
+a.module-card:hover .module-cta{color:var(--ice)}a.module-card:hover .module-cta i{transform:translateX(4px)}
+.suite-foot{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:28px;padding:22px 26px;border:1px solid var(--wire);border-radius:4px;background:rgba(232,217,200,.03)}
+.suite-foot b{display:block;font-family:var(--f-display);font-weight:400;font-size:22px;letter-spacing:.06em;text-transform:uppercase;color:var(--ice)}
+.suite-foot span{display:block;margin-top:4px;font-family:var(--f-data);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,217,200,.42)}
+.suite-foot-actions{display:flex;gap:10px;flex-wrap:wrap}
+.cta-actions{flex-wrap:wrap}
+@media(max-width:900px){.suite-foot{flex-direction:column;align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -366,6 +386,7 @@ footer{padding:44px;border-top:1px solid var(--wire-soft);background:var(--deep)
     <a href="#architecture" data-section="architecture">Architecture</a>
     <a href="#capabilities" data-section="capabilities">Capabilities</a>
     <a href="#modules"      data-section="modules">Modules</a>
+    <a href="pricing.html">Pricing</a>
   </div>
   <a href="demo.html" class="nav-cta">Book a Demo</a>
   <button class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false">
@@ -523,30 +544,42 @@ footer{padding:44px;border-top:1px solid var(--wire-soft);background:var(--deep)
     <h2 class="section-h2">The Prexus<br/>Product Suite</h2>
     <p class="section-lead reveal">Each module is an independent intelligence environment built on the same seven-layer pipeline. Availability varies by module.</p>
     <div class="modules-row">
-      <a href="products/meteorium.html" class="module-card active reveal product-link" data-mod="meteorium" style="--product-art:url('assets/products/meteorium.svg')">
+      <a href="products/meteorium.html" class="module-card active reveal" data-mod="meteorium" aria-label="Explore Meteorium — Climate Risk Intelligence">
+      <span class="module-art" aria-hidden="true"></span>
         <span class="module-status auth">Early Access</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><circle cx="13" cy="13" r="4.5" stroke-width="1.2"/><circle cx="13" cy="13" r="8.5" opacity=".45" stroke-dasharray="3.5 4.5"/><circle cx="13" cy="13" r="11.5" opacity=".22" stroke-dasharray="2 6"/><circle cx="13" cy="4.5" r="1.5" fill="currentColor" stroke="none" opacity=".85"/><circle cx="13" cy="13" r="1.6" fill="currentColor" stroke="none"/></svg></span>
         <div class="module-name">Meteorium</div><div class="module-tagline">Climate Risk Intelligence</div>
         <div class="module-desc">Physical and transition climate risk at asset resolution. 7-layer pipeline from satellite to decision. Now onboarding early access partners.</div>
-      </a>
-      <a href="products/healtho.html" class="module-card locked reveal product-link" data-mod="healtho" style="--product-art:url('assets/products/healtho.svg')">
+      <span class="module-cta">Explore Meteorium <i>→</i></span>
+    </a>
+      <a href="products/healtho.html" class="module-card soon reveal" data-mod="healtho" aria-label="Explore Healtho — Health Risk Intelligence">
+      <span class="module-art" aria-hidden="true"></span>
         <span class="module-status lock">Coming Soon</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><circle cx="13" cy="13" r="11" opacity=".35"/><path d="M2 13L6 13L8.5 7L11 19L13 9.5L15 15.5L17.5 13L24 13" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div class="module-name">Healtho</div><div class="module-tagline">Health Risk Intelligence</div>
         <div class="module-desc">Epidemiological forecasting across 190+ jurisdictions. Pandemic probability modeling.</div>
-      </a>
-      <a href="products/raksha.html" class="module-card locked reveal product-link" data-mod="raksha" style="--product-art:url('assets/products/raksha.svg')">
+      <span class="module-cta">Explore Healtho <i>→</i></span>
+    </a>
+      <a href="products/raksha.html" class="module-card soon reveal" data-mod="raksha" aria-label="Explore Raksha — Threat Intelligence">
+      <span class="module-art" aria-hidden="true"></span>
         <span class="module-status lock">Coming Soon</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><path d="M13 2L22 5.8L22 13.5C22 18 18 22 13 24C8 22 4 18 4 13.5L4 5.8Z" stroke-width="1.1"/><circle cx="13" cy="13.5" r="3.5" opacity=".65"/><line x1="13" y1="7.5" x2="13" y2="10" opacity=".55"/><line x1="13" y1="17" x2="13" y2="19.5" opacity=".55"/><line x1="7" y1="13.5" x2="9.5" y2="13.5" opacity=".55"/><line x1="16.5" y1="13.5" x2="19" y2="13.5" opacity=".55"/><circle cx="13" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></span>
-        <div class="module-name">Raksha</div><div class="module-tagline">Strategic Intelligence</div>
+        <div class="module-name">Raksha</div><div class="module-tagline">Threat Intelligence</div>
         <div class="module-desc">Asset movement, geopolitical threat vectors, and conflict risk modeling. Built for government and defense-sector risk teams.</div>
-      </a>
-      <a href="products/artha.html" class="module-card locked reveal product-link" data-mod="artha" style="--product-art:url('assets/products/artha.svg')">
+      <span class="module-cta">Explore Raksha <i>→</i></span>
+    </a>
+      <a href="products/artha.html" class="module-card soon reveal" data-mod="artha" aria-label="Explore Artha — Economic Intelligence">
+      <span class="module-art" aria-hidden="true"></span>
         <span class="module-status lock">In Development</span>
         <span class="module-icon"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor"><path d="M2 24L24 24" opacity=".35"/><rect x="3" y="17" width="4" height="7" rx=".5"/><rect x="10" y="12" width="4" height="12" rx=".5" opacity=".75"/><rect x="17" y="7" width="4" height="17" rx=".5" opacity=".5"/><path d="M5 17L12 12L19 7" opacity=".35" stroke-dasharray="1.5 2"/></svg></span>
         <div class="module-name">Artha</div><div class="module-tagline">Economic Intelligence</div>
         <div class="module-desc">Macro-economic signal fusion, trade flow disruption modeling, and supply chain stress mapping.</div>
-      </a>
+      <span class="module-cta">Explore Artha <i>→</i></span>
+    </a>
+    </div>
+    <div class="suite-foot reveal">
+      <div><b>Deploy it your way</b><span>Public-cloud SaaS · Sector clouds · Sovereign on-premises (air-gapped)</span></div>
+      <div class="suite-foot-actions"><a href="pricing.html" class="btn-secondary" style="font-size:11px;padding:13px 22px">Compare Plans</a><a href="demo.html" class="btn-primary" style="font-size:11px;padding:14px 26px">Book a Demo →</a></div>
     </div>
   </div>
 </div>
@@ -582,6 +615,7 @@ footer{padding:44px;border-top:1px solid var(--wire-soft);background:var(--deep)
   <div class="cta-actions reveal">
     <a href="demo.html"   class="btn-primary"  style="font-size:11px;padding:14px 30px">Book a Demo →</a>
     <a href="landing.html"  class="btn-secondary" style="font-size:11px;padding:13px 22px">Request Access</a>
+    <a href="pricing.html" class="btn-secondary" style="font-size:11px;padding:13px 22px">View Pricing</a>
   </div>
   <p class="cta-note reveal">Encrypted in Transit &amp; at Rest · Role-Based Access Control · OAuth-Secured</p>
 </section>
