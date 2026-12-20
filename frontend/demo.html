@@ -122,6 +122,47 @@ select.inp option{background:#0a0f1c}
 @media(max-width:900px){.page{flex-direction:column;padding:80px 24px 40px}.left{flex:none}.inp-grid{grid-template-columns:1fr}.slot-grid{grid-template-columns:1fr 1fr}.nav{padding:0 24px}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 .page>*{animation:fadeUp .6s ease forwards}
+/* Editorial refinement: private platform briefing */
+:root{--void:#080909;--deep:#101211;--surface:#151715;--cobalt:#82B8D6;--cobalt-lo:rgba(130,184,214,.07);--cobalt-hi:rgba(130,184,214,.28);--ice:#E9E2D7;--steel:#A5A39B;--muted:#6C716D;--wire:rgba(233,226,215,.12)}
+body{background:#080909;color:var(--ice)}body::before{opacity:.014}
+.nav{height:64px;padding:0 clamp(22px,5vw,72px);background:rgba(8,9,9,.9);border-bottom-color:rgba(233,226,215,.1)}
+.nav-back,.nav-skip{font-family:var(--f-ui);font-size:11px;letter-spacing:.06em;text-transform:none;color:#aaa99f}
+.nav-wordmark{font-size:20px;letter-spacing:.18em;color:var(--ice)}.nav-product{font-size:7px;letter-spacing:.2em;color:#9caaa9}
+.nav-skip a{color:var(--ice);border-color:rgba(233,226,215,.25);background:transparent;padding:8px 14px}
+.nav-skip a:hover{background:rgba(233,226,215,.07);border-color:rgba(233,226,215,.45)}
+.page{max-width:1240px;padding:128px clamp(22px,5vw,72px) 76px;gap:clamp(42px,7vw,100px);align-items:flex-start}
+.left{flex:0 0 min(42%,480px);padding-top:8px}
+.left-eyebrow{font-size:9px;letter-spacing:.22em;color:#9caaa9;margin-bottom:24px}.left-eyebrow::before{background:#9caaa9;width:32px}
+.left-h1{font-size:clamp(48px,6vw,76px);letter-spacing:.025em;line-height:.94;color:var(--ice);margin-bottom:25px}
+.left-body{font-size:18px;line-height:1.65;color:#b4b2a9;max-width:470px;margin-bottom:34px}
+.demo-feature{padding:15px 0;margin:0;border:0;border-bottom:1px solid rgba(233,226,215,.1);border-radius:0;background:transparent;gap:16px}
+.demo-feature:first-of-type{border-top:1px solid rgba(233,226,215,.1)}
+.demo-feature-icon{width:30px;height:30px;border-radius:50%;background:rgba(130,184,214,.06);border:1px solid rgba(130,184,214,.2);color:#9caaa9}
+.demo-feature-title{font-family:var(--f-ui);font-size:13px;font-weight:500;letter-spacing:.025em;text-transform:none;color:var(--ice);margin-bottom:5px}
+.demo-feature-desc{font-size:13px;font-style:normal;color:#96988f;line-height:1.55}
+.demo-quote{margin-top:26px;padding:0 0 0 17px;border-left:1px solid #8c9d9b;background:transparent}
+.demo-quote-text{font-size:14px;font-style:normal;color:#96988f;line-height:1.6;margin-bottom:8px}.demo-quote-attr{font-size:8px;color:#6d7b78;letter-spacing:.14em}
+.form-card{background:linear-gradient(150deg,rgba(21,23,21,.96),rgba(12,13,12,.98));border:1px solid rgba(233,226,215,.15);border-radius:2px;box-shadow:0 25px 70px rgba(0,0,0,.22)}
+.form-card::before,.form-card::after{border-color:rgba(233,226,215,.2)}
+.form-tabs{border-bottom-color:rgba(233,226,215,.12)}
+.form-tab{font-family:var(--f-ui);font-size:11px;letter-spacing:.06em;text-transform:none;padding:17px 16px;color:#85877f}
+.form-tab.active{color:var(--ice);border-bottom-color:#9caaa9;background:rgba(233,226,215,.035)}
+.form-section-label{font-family:var(--f-ui);font-size:10px;letter-spacing:.12em;color:#9caaa9;margin:23px 0 15px}
+.field label{font-family:var(--f-ui);font-size:10px;letter-spacing:.07em;text-transform:none;color:#aaa99f;margin-bottom:8px}.field label .req{color:#9caaa9}
+.inp{background:rgba(0,0,0,.2);border:1px solid rgba(233,226,215,.16);color:var(--ice);font-family:var(--f-ui);font-size:13px;padding:12px 13px;border-radius:2px}
+.inp:focus{border-color:#9caaa9;box-shadow:0 0 0 3px rgba(156,170,169,.07)}.inp::placeholder{color:#666960}select.inp option{background:#151715}
+.module-select{gap:7px}.module-opt{font-family:var(--f-ui);font-size:12px;letter-spacing:0;padding:12px;border-color:rgba(233,226,215,.13);border-radius:2px;color:#a5a39b}
+.module-opt:hover,.module-opt.selected{border-color:rgba(156,170,169,.4);background:rgba(156,170,169,.06);color:var(--ice)}.module-opt-icon{font-size:12px}
+.slot-grid{gap:7px}.slot{font-family:var(--f-ui);font-size:11px;letter-spacing:0;padding:10px;border-color:rgba(233,226,215,.13);border-radius:2px;color:#a5a39b}
+.slot:hover,.slot.selected{border-color:rgba(156,170,169,.4);color:var(--ice);background:rgba(156,170,169,.06)}.slot.taken{opacity:.3}
+.divider-line{background:rgba(233,226,215,.12);margin:24px 0}
+.btn-submit{background:var(--ice);color:#101211;border-radius:2px;font-family:var(--f-ui);font-size:11px;font-weight:600;letter-spacing:.09em;padding:15px;box-shadow:none}
+.btn-submit:hover:not(:disabled){filter:brightness(.94);box-shadow:none}
+.form-note{font-family:var(--f-ui);font-size:10px;letter-spacing:.025em;text-transform:none;color:#777a72;line-height:1.7}
+.form-error{font-family:var(--f-ui);font-size:12px;letter-spacing:0}
+.success-title{font-size:34px;letter-spacing:.04em}.success-body{font-size:16px}.btn-platform{background:var(--ice);color:#101211;font-family:var(--f-ui);font-size:11px;border-radius:2px}
+@media(max-width:900px){.page{padding:100px 22px 45px;gap:35px}.left{flex:none;width:100%;padding-top:0}.left-h1{font-size:58px}.left-body{font-size:16px}.nav{padding:0 22px}}
+@media(max-width:560px){.nav{height:58px}.nav-wordmark{font-size:17px}.nav-product{font-size:6px}.nav-skip a{padding:6px 8px;font-size:9px}.page{padding-top:88px}.left-h1{font-size:48px}.inp-grid{grid-template-columns:1fr}.module-select{grid-template-columns:1fr 1fr}.slot-grid{grid-template-columns:1fr 1fr}.form-body{padding:22px 18px}}
 </style>
 </head>
 <body>
@@ -140,33 +181,31 @@ select.inp option{background:#0a0f1c}
   <!-- LEFT INFO -->
   <div class="left">
     <div class="left-eyebrow">Guided Demonstration</div>
-    <h1 class="left-h1">See the Platform<br/>in Action</h1>
+    <h1 class="left-h1">A Clearer View<br/>of Your Risk</h1>
     <p class="left-body">
-      A 45-minute guided session with a Prexus analyst. We walk through a real
-      asset portfolio, live satellite feeds, and a Monte Carlo scenario analysis
-      tailored to your organization.
+      Explore Meteorium with the Prexus team. See how satellite signals, climate scenarios and asset-level intelligence come together to help your organization act earlier.
     </p>
 
     <div class="demo-feature">
       <div class="demo-feature-icon">⬡</div>
-      <div><div class="demo-feature-title">Live Risk Scoring</div><div class="demo-feature-desc">We score your assets in real time against current satellite and climate data.</div></div>
+      <div><div class="demo-feature-title">Asset-Level Risk</div><div class="demo-feature-desc">See how physical climate signals become decision-ready risk scores.</div></div>
     </div>
     <div class="demo-feature">
       <div class="demo-feature-icon">⚡</div>
-      <div><div class="demo-feature-title">Compound Event Walkthrough</div><div class="demo-feature-desc">See how fire-climate compound events propagate through the risk chain.</div></div>
+      <div><div class="demo-feature-title">Compound Risk</div><div class="demo-feature-desc">Explore how connected hazards can amplify exposure across assets.</div></div>
     </div>
     <div class="demo-feature">
       <div class="demo-feature-icon">◉</div>
-      <div><div class="demo-feature-title">Scenario Modeling</div><div class="demo-feature-desc">Run Monte Carlo simulations across all IPCC SSP pathways live.</div></div>
+      <div><div class="demo-feature-title">Scenario Analysis</div><div class="demo-feature-desc">Compare potential outcomes across climate pathways and modeled scenarios.</div></div>
     </div>
     <div class="demo-feature">
       <div class="demo-feature-icon">✦</div>
-      <div><div class="demo-feature-title">AI Intelligence Assistant</div><div class="demo-feature-desc">Ask the AI questions about your portfolio in natural language.</div></div>
+      <div><div class="demo-feature-title">Intelligence Layer</div><div class="demo-feature-desc">Explore portfolio context and decision support through the platform's intelligence interface.</div></div>
     </div>
 
     <div class="demo-quote">
-      <p class="demo-quote-text">"The session lasts 45 minutes. By the end you will have a complete risk picture of at least three of your assets and a stress-tested scenario for each."</p>
-      <div class="demo-quote-attr">Prexus Analyst Team · Climate Risk Division</div>
+      <p class="demo-quote-text">A focused walkthrough built around your questions, your use case, and the decisions your team needs to make.</p>
+      <div class="demo-quote-attr">PREXUS · PLATFORM WALKTHROUGH</div>
     </div>
   </div>
 
@@ -231,9 +270,9 @@ select.inp option{background:#0a0f1c}
 
           <div class="divider-line"></div>
           <button class="btn-submit" id="demo-btn" onclick="submitDemo()">
-            Request Demonstration
+            Request a Private Walkthrough
           </button>
-          <p class="form-note">Confirmation within 24 hours · No commitment required<br/>Complimentary for qualified institutions</p>
+          <p class="form-note">A member of our team will follow up personally.<br/>No commitment required.</p>
         </div>
 
         <!-- SUCCESS -->
