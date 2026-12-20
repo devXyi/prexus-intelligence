@@ -381,18 +381,15 @@ figure.prexus-banner img {
   border: 1px solid rgba(255, 255, 255, .08);
 }
 
-/* PREXUS / liquid-chromatic navigation */
+/* PREXUS / smoked-graphite navigation */
 .nav {
   isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 12% -80%, rgba(111, 190, 255, .19), transparent 48%),
-    radial-gradient(ellipse at 88% 0%, rgba(184, 143, 255, .14), transparent 42%),
-    linear-gradient(110deg, rgba(13, 22, 31, .76), rgba(18, 19, 29, .58) 48%, rgba(12, 20, 30, .74));
-  border-bottom: 1px solid rgba(190, 220, 255, .17);
-  box-shadow: 0 12px 38px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .13);
-  backdrop-filter: blur(30px) saturate(1.9) contrast(1.04);
-  -webkit-backdrop-filter: blur(30px) saturate(1.9) contrast(1.04);
+  background: rgba(12, 12, 12, .88);
+  border-bottom: 1px solid rgba(232, 217, 200, .12);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .045);
+  backdrop-filter: blur(24px) saturate(1.12);
+  -webkit-backdrop-filter: blur(24px) saturate(1.12);
 }
 .nav::before {
   content: "";
@@ -400,50 +397,46 @@ figure.prexus-banner img {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: .72;
+  opacity: .55;
   background:
-    linear-gradient(112deg, transparent 8%, rgba(255,255,255,.055) 24%, transparent 39%),
-    linear-gradient(90deg, rgba(94, 190, 255, .045), transparent 36%, rgba(205, 159, 255, .055));
+    linear-gradient(180deg, rgba(255,255,255,.035), transparent 42%),
+    repeating-linear-gradient(115deg, transparent 0 38px, rgba(232,217,200,.012) 39px, transparent 40px);
 }
 .nav::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: 0;
+  left: 40px; right: 40px; bottom: 0;
   height: 1px;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(111, 202, 255, .55) 22%, rgba(235, 220, 255, .38) 52%, rgba(176, 144, 255, .48) 78%, transparent);
-  filter: blur(.2px);
+  background: linear-gradient(90deg, transparent, rgba(232,217,200,.2) 22%, rgba(232,217,200,.34) 50%, rgba(232,217,200,.2) 78%, transparent);
 }
 .nav > * {
   position: relative;
   z-index: 1;
 }
 .nav.scrolled {
-  background:
-    radial-gradient(ellipse at 12% -80%, rgba(111, 190, 255, .16), transparent 48%),
-    radial-gradient(ellipse at 88% 0%, rgba(184, 143, 255, .12), transparent 42%),
-    linear-gradient(110deg, rgba(9, 16, 24, .88), rgba(14, 15, 24, .82) 48%, rgba(9, 16, 24, .88));
-  border-bottom-color: rgba(190, 220, 255, .2);
+  background: rgba(8, 8, 8, .96);
+  border-bottom-color: rgba(232, 217, 200, .16);
 }
 .nav-logo-icon {
-  filter: drop-shadow(0 0 9px rgba(116, 194, 255, .18));
+  filter: drop-shadow(0 0 7px rgba(232,217,200,.12));
 }
 .nav-links a:hover, .nav-links a.active {
-  color: rgba(226, 241, 255, .88);
+  color: rgba(255,255,255,.9);
 }
 .nav-links a::after {
-  background: linear-gradient(90deg, rgba(110, 204, 255, .9), rgba(207, 173, 255, .9));
-  box-shadow: 0 0 9px rgba(125, 190, 255, .38);
+  background: rgba(232,217,200,.72);
+  box-shadow: 0 0 7px rgba(232,217,200,.12);
 }
 .nav-cta {
-  border-color: rgba(167, 211, 255, .25);
-  background: linear-gradient(135deg, rgba(117, 184, 255, .09), rgba(196, 153, 255, .07));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 18px rgba(100, 164, 255, .045);
+  border-color: rgba(232,217,200,.2);
+  background: rgba(232,217,200,.035);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
 }
 .nav-cta:hover {
-  border-color: rgba(169, 215, 255, .48);
-  background: linear-gradient(135deg, rgba(117, 184, 255, .16), rgba(196, 153, 255, .13));
+  border-color: rgba(232,217,200,.38);
+  background: rgba(232,217,200,.075);
 }
 @media (prefers-reduced-motion: reduce) {
   .nav, .nav-logo-icon { animation: none; transition: none; }
@@ -456,8 +449,8 @@ figure.prexus-banner img {
   font-size: 19px;
   letter-spacing: .16em;
   text-transform: none;
-  color: rgba(226, 239, 255, .94);
-  text-shadow: 0 0 14px rgba(112, 190, 255, .16);
+  color: #fff;
+  text-shadow: none;
 }
 </style>
 </head>
