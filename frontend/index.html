@@ -448,6 +448,17 @@ figure.prexus-banner img {
 @media (prefers-reduced-motion: reduce) {
   .nav, .nav-logo-icon { animation: none; transition: none; }
 }
+
+/* Robotic wordmark treatment */
+.nav-wordmark {
+  font-family: var(--f-data), "Arial", sans-serif;
+  font-weight: 500;
+  font-size: 19px;
+  letter-spacing: .16em;
+  text-transform: none;
+  color: rgba(226, 239, 255, .94);
+  text-shadow: 0 0 14px rgba(112, 190, 255, .16);
+}
 </style>
 </head>
 <body>
@@ -463,8 +474,7 @@ figure.prexus-banner img {
       <div class="logo-fallback" style="display:none">P</div>
     </div>
     <div>
-      <div class="nav-wordmark">PREXUS</div>
-      <div class="nav-product">Intelligence Platform</div>
+      <div class="nav-wordmark">Prexus</div>
     </div>
   </a>
   <div class="nav-links">
