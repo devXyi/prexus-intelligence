@@ -90,16 +90,19 @@ body::before{
 .menu-btn.open span:nth-child(1){transform:translateY(6px) rotate(45deg);width:20px}
 .menu-btn.open span:nth-child(2){opacity:0;transform:scaleX(0)}
 .menu-btn.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg);width:20px}
-.menu-dropdown{position:fixed;top:62px;right:32px;z-index:500;width:230px;background:rgba(10,10,10,.95);backdrop-filter:blur(32px) saturate(1.6);-webkit-backdrop-filter:blur(32px) saturate(1.6);border:1px solid var(--wire);border-radius:6px;padding:8px;box-shadow:0 24px 64px rgba(0,0,0,.75),0 0 0 1px rgba(232,217,200,.03);opacity:0;transform:translateY(-8px) scale(.97);pointer-events:none;transition:opacity .22s var(--ease-out5),transform .22s var(--ease-out5)}
-.menu-dropdown.visible{opacity:1;transform:translateY(0) scale(1);pointer-events:all}
-.menu-item{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-radius:3px;font-family:var(--f-data);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,217,200,.55);transition:background .14s,color .14s}
-.menu-item:hover{background:rgba(232,217,200,.07);color:var(--ice)}
-.menu-item .arr{opacity:.35;transition:transform .2s,opacity .2s;font-size:9px}
-.menu-item:hover .arr{transform:translateX(3px);opacity:.7}
-.menu-divider{height:1px;background:var(--wire-soft);margin:5px 12px}
-.menu-section-label{padding:7px 13px 3px;font-size:7px;letter-spacing:.25em;text-transform:uppercase;color:rgba(232,217,200,.2)}
-.menu-item.sub{padding-left:20px;font-size:9px;color:rgba(232,217,200,.38)}
-.menu-item.sub:hover{color:rgba(232,217,200,.6)}
+.menu-dropdown{position:fixed;top:66px;right:32px;z-index:500;width:min(320px,calc(100vw - 40px));padding:20px;background:rgba(12,15,18,.97);border:1px solid rgba(232,217,200,.16);border-radius:6px;box-shadow:0 22px 70px rgba(0,0,0,.6),0 0 0 1px rgba(232,217,200,.025);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);opacity:0;visibility:hidden;transform:translateY(-8px);pointer-events:none;transition:opacity .22s var(--ease-out5),transform .22s var(--ease-out5),visibility .22s}
+.menu-dropdown.visible{opacity:1;visibility:visible;transform:translateY(0);pointer-events:all}
+.menu-card-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;margin-bottom:8px;border-bottom:1px solid var(--wire);font-family:var(--f-data);font-size:8px;letter-spacing:.16em;color:rgba(232,217,200,.35)}
+.menu-card-head span:last-child{font-size:7px;letter-spacing:.2em;color:rgba(232,217,200,.2)}
+.menu-item{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid rgba(232,217,200,.055);border-radius:0;font-family:var(--f-ui);font-size:13px;letter-spacing:.015em;text-transform:none;color:rgba(232,217,200,.62);transition:color .18s,padding .18s}
+.menu-item:hover{background:transparent;color:var(--ice);padding-left:10px}
+.menu-item .arr{opacity:.35;transition:transform .2s,opacity .2s;font-family:var(--f-ui);font-size:13px}
+.menu-item:hover .arr{transform:translate(2px,-2px);opacity:.8}
+.menu-divider{height:1px;background:var(--wire);margin:12px 0}
+.menu-section-label{padding:0 4px 6px;font-family:var(--f-data);font-size:7px;letter-spacing:.2em;text-transform:uppercase;color:rgba(232,217,200,.25)}
+.menu-item.sub{padding:10px 4px;font-size:12px;color:rgba(232,217,200,.42)}
+.menu-item.sub:hover{color:rgba(232,217,200,.75);padding-left:10px}
+.menu-card-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--wire);font-family:var(--f-data);font-size:7px;letter-spacing:.15em;color:rgba(232,217,200,.22)}
 .menu-backdrop{position:fixed;inset:0;z-index:390;pointer-events:none}
 .menu-backdrop.active{pointer-events:all}
 
@@ -485,14 +488,18 @@ figure.prexus-banner img {
 <div class="menu-backdrop" id="menu-backdrop"></div>
 
 <nav class="menu-dropdown" id="menu-dropdown" aria-hidden="true">
-  <a href="landing.html"           class="menu-item">Registration     <span class="arr">→</span></a>
-  <a href="landing.html"    class="menu-item">Sign In          <span class="arr">→</span></a>
-  <a href="demo.html"            class="menu-item">Book Demo        <span class="arr">→</span></a>
+  <div class="menu-card-head">
+    <span>PREXUS</span>
+    <span>ACCESS PORTAL</span>
+  </div>
+  <a href="landing.html" class="menu-item">Registration <span class="arr">↗</span></a>
+  <a href="landing.html" class="menu-item">Sign In <span class="arr">↗</span></a>
+  <a href="demo.html" class="menu-item">Book a Demo <span class="arr">↗</span></a>
   <div class="menu-divider"></div>
-  <div class="menu-section-label">Be Prexisian</div>
-  <a href="pricing.html"         class="menu-item sub">Plans &amp; Pricing  <span class="arr">→</span></a>
-  <a href="careers.html"         class="menu-item sub">Careers              <span class="arr">→</span></a>
-  <a href="privacy-policy.html"  class="menu-item sub">Privacy Policy        <span class="arr">→</span></a>
+  <a href="pricing.html" class="menu-item sub">Plans &amp; Pricing <span class="arr">↗</span></a>
+  <a href="careers.html" class="menu-item sub">Careers <span class="arr">↗</span></a>
+  <a href="privacy-policy.html" class="menu-item sub">Privacy Policy <span class="arr">↗</span></a>
+  <div class="menu-card-foot">SOVEREIGN INTELLIGENCE PLATFORM</div>
 </nav>
 
 <!-- ════════════ HERO ════════════ -->
