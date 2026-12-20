@@ -74,12 +74,8 @@ body::before{
 .nav-logo:hover .nav-logo-icon{filter:drop-shadow(0 0 10px rgba(232,217,200,.35));animation-play-state:paused}
 .nav-wordmark{font-family:var(--f-display);font-size:22px;letter-spacing:.18em;color:var(--ice);line-height:1}
 .nav-product{font-family:var(--f-data);font-size:7.5px;letter-spacing:.22em;color:rgba(232,217,200,.35);text-transform:uppercase;line-height:1;margin-top:2px}
-.nav-actions{display:flex;align-items:center;gap:9px;margin-right:14px;flex-shrink:0}
-.nav-pricing,.nav-register{display:inline-flex;align-items:center;justify-content:center;padding:9px 15px;border:1px solid var(--wire-strong);border-radius:99px;font-family:var(--f-data);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(232,217,200,.78);white-space:nowrap;transition:background .2s,border-color .2s,color .2s,transform .2s}
-.nav-pricing:hover,.nav-register:hover{background:rgba(232,217,200,.07);border-color:rgba(232,217,200,.42);color:var(--ice)}
-.nav-cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 17px;border:1px solid var(--ice);border-radius:99px;background:var(--ice);color:#111;font-family:var(--f-data);font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;transition:background .2s,border-color .2s,transform .2s;flex-shrink:0;white-space:nowrap}
-.nav-cta:hover{background:#fff;border-color:#fff;color:#080808;transform:translateY(-1px)}
-.nav-cta span{font-family:var(--f-ui);font-size:12px;line-height:1}
+.nav-cta{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;margin-right:16px;border:1px solid var(--wire);border-radius:3px;font-family:var(--f-data);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(232,217,200,.75);transition:border-color .2s,background .2s,color .2s;flex-shrink:0;white-space:nowrap}
+.nav-cta:hover{border-color:rgba(232,217,200,.35);background:rgba(232,217,200,.06);color:var(--ice)}
 .nav-links{display:flex;align-items:center;gap:24px;font-family:var(--f-data);font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-right:20px}
 .nav-links a{color:rgba(232,217,200,.38);transition:color .2s;position:relative;padding-bottom:2px}
 .nav-links a::after{content:'';position:absolute;bottom:0;left:50%;right:50%;height:1px;background:var(--ice);transition:left .22s var(--ease-out3),right .22s var(--ease-out3)}
@@ -335,10 +331,8 @@ footer{padding:44px;border-top:1px solid var(--wire-soft);background:var(--deep)
   .footer-links{flex-wrap:wrap;justify-content:center;gap:14px}
   .nav-product{display:none}
   .nav-wordmark{font-size:18px}
-  .nav-actions{gap:5px;margin-right:7px}
-  .nav-pricing,.nav-register{padding:7px 9px;font-size:7.5px;letter-spacing:.06em}
-  .nav-cta{padding:8px 10px;font-size:7.5px;letter-spacing:.06em}
-  .nav{padding:0 9px}
+  .nav-cta{padding:7px 11px;font-size:8px;margin-right:8px}
+  .nav{padding:0 14px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -480,12 +474,9 @@ figure.prexus-banner img {
     <a href="#architecture" data-section="architecture">Architecture</a>
     <a href="#capabilities" data-section="capabilities">Capabilities</a>
     <a href="#modules"      data-section="modules">Modules</a>
+    <a href="pricing.html">Pricing</a>
   </div>
-  <div class="nav-actions">
-    <a href="pricing.html" class="nav-pricing">Pricing</a>
-    <a href="demo.html" class="nav-cta">Book a Demo <span aria-hidden="true">↗</span></a>
-    <a href="landing.html" class="nav-register">Registration</a>
-  </div>
+  <a href="demo.html" class="nav-cta">Book a Demo</a>
   <button class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false">
     <span></span><span></span><span></span>
   </button>
