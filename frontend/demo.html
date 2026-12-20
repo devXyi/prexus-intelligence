@@ -163,6 +163,54 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
 .success-title{font-size:34px;letter-spacing:.04em}.success-body{font-size:16px}.btn-platform{background:var(--ice);color:#101211;font-family:var(--f-ui);font-size:11px;border-radius:2px}
 @media(max-width:900px){.page{padding:100px 22px 45px;gap:35px}.left{flex:none;width:100%;padding-top:0}.left-h1{font-size:58px}.left-body{font-size:16px}.nav{padding:0 22px}}
 @media(max-width:560px){.nav{height:58px}.nav-wordmark{font-size:17px}.nav-product{font-size:6px}.nav-skip a{padding:6px 8px;font-size:9px}.page{padding-top:88px}.left-h1{font-size:48px}.inp-grid{grid-template-columns:1fr}.module-select{grid-template-columns:1fr 1fr}.slot-grid{grid-template-columns:1fr 1fr}.form-body{padding:22px 18px}}
+
+/* Institutional editorial direction — no decorative icon pack or stock SVG texture */
+body::before{display:none!important}
+.page{max-width:1280px;padding:118px clamp(22px,5vw,76px) 80px;gap:clamp(44px,7vw,104px)}
+.left{flex:0 0 min(43%,500px);padding-top:16px}
+.left-eyebrow{font-family:var(--f-data);font-size:9px;letter-spacing:.22em;color:#9caaa9;margin-bottom:25px}
+.left-h1{font-family:var(--f-display);font-size:clamp(50px,6.3vw,82px);line-height:.93;letter-spacing:.025em;color:#eee7dc;margin-bottom:26px}
+.left-body{font-family:var(--f-serif);font-size:18px;line-height:1.68;color:#b4b2a9;max-width:490px;margin-bottom:34px}
+.demo-feature{display:grid;grid-template-columns:38px 1fr;gap:16px;align-items:start;padding:17px 0;margin:0;border:0;border-top:1px solid rgba(233,226,215,.12);border-radius:0;background:transparent}
+.demo-feature:last-of-type{border-bottom:1px solid rgba(233,226,215,.12)}
+.demo-feature-icon{display:none}
+.demo-feature-index{font-family:var(--f-data);font-size:10px;letter-spacing:.12em;color:#9caaa9;padding-top:3px}
+.demo-feature-title{font-family:var(--f-ui);font-size:14px;font-weight:600;letter-spacing:.015em;text-transform:none;color:#eee7dc;margin-bottom:5px}
+.demo-feature-desc{font-family:var(--f-ui);font-size:13px;font-style:normal;color:#96988f;line-height:1.6}
+.institution-note{margin-top:30px;padding:21px 0 0;border-top:1px solid rgba(233,226,215,.2)}
+.institution-note-kicker{font-family:var(--f-data);font-size:8px;letter-spacing:.16em;color:#9caaa9;margin-bottom:12px}
+.institution-note p{font-family:var(--f-serif);font-size:16px;line-height:1.6;color:#bdb9af;max-width:430px}
+.institution-audiences{margin-top:17px;font-family:var(--f-data);font-size:8px;letter-spacing:.12em;color:#85877f}
+.institution-audiences span{color:#9caaa9;padding:0 5px}
+.demo-quote{display:none}
+.right{min-width:0;flex:1}
+.form-card{background:linear-gradient(155deg,rgba(23,24,22,.98),rgba(12,13,12,.99));border:1px solid rgba(233,226,215,.17);border-radius:2px;box-shadow:0 28px 80px rgba(0,0,0,.28)}
+.form-tabs{border-bottom:1px solid rgba(233,226,215,.13)}
+.form-tab{font-family:var(--f-ui);font-size:11px;letter-spacing:.045em;text-transform:none;color:#92938b;padding:18px 12px}
+.form-tab.active{color:#eee7dc;border-bottom-color:#9caaa9;background:rgba(233,226,215,.035)}
+.form-body{padding:clamp(22px,3vw,34px)}
+.form-section-label{font-family:var(--f-data);font-size:8px;letter-spacing:.17em;color:#9caaa9;margin:25px 0 14px}
+.field label{font-family:var(--f-ui);font-size:11px;letter-spacing:.015em;text-transform:none;color:#b6b3aa;margin-bottom:7px}
+.inp{background:rgba(0,0,0,.23);border:1px solid rgba(233,226,215,.16);border-radius:2px;color:#eee7dc;font-family:var(--f-ui);font-size:13px;padding:12px 13px}
+.inp:focus{border-color:#9caaa9;box-shadow:0 0 0 3px rgba(156,170,169,.07)}
+.inp::placeholder{color:#70736d}
+.module-select{gap:7px}
+.module-opt{font-family:var(--f-ui);font-size:12px;letter-spacing:0;border-radius:2px;padding:12px;color:#aaa99f;border-color:rgba(233,226,215,.14)}
+.module-opt.selected,.module-opt:hover{border-color:rgba(156,170,169,.48);background:rgba(156,170,169,.07);color:#eee7dc}
+.module-opt.locked{opacity:.48}
+.module-opt-icon{display:none}
+.module-opt-code{display:inline-block;min-width:30px;font-family:var(--f-data);font-size:8px;letter-spacing:.08em;color:#9caaa9}
+.slot{font-family:var(--f-ui);font-size:11px;letter-spacing:0;border-radius:2px;padding:11px 8px}
+.btn-submit{background:#e9e2d7;color:#111310;border-radius:2px;font-family:var(--f-ui);font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:none;box-shadow:none}
+.btn-submit:hover:not(:disabled){filter:brightness(.94);box-shadow:none}
+.form-note{font-family:var(--f-ui);font-size:10px;letter-spacing:.01em;text-transform:none;color:#85877f;line-height:1.65}
+.success-kicker{font-family:var(--f-data);font-size:9px;letter-spacing:.16em;color:#9caaa9;margin-bottom:22px}
+.success-title{font-family:var(--f-display);font-size:36px;letter-spacing:.04em;color:#eee7dc}
+.success-body{font-family:var(--f-serif);font-size:16px;color:#aaa99f}
+.btn-platform{background:#e9e2d7;color:#111310;border-radius:2px;font-family:var(--f-ui);text-transform:none}
+@media(max-width:900px){.page{padding:94px 24px 48px;gap:38px}.left{flex:none;width:100%;padding-top:0}.left-h1{font-size:60px}.left-body{font-size:16px}}
+@media(max-width:560px){.page{padding:88px 20px 40px}.left-h1{font-size:49px}.left-body{font-size:16px}.form-body{padding:22px 18px}.inp-grid{grid-template-columns:1fr}.module-select{grid-template-columns:1fr 1fr}.slot-grid{grid-template-columns:1fr 1fr}.institution-audiences{font-size:7px}}
+
 </style>
 </head>
 <body>
@@ -180,32 +228,33 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
 
   <!-- LEFT INFO -->
   <div class="left">
-    <div class="left-eyebrow">Guided Demonstration</div>
-    <h1 class="left-h1">A Clearer View<br/>of Your Risk</h1>
+    <div class="left-eyebrow">PREXUS / INSTITUTIONAL BRIEFING</div>
+    <h1 class="left-h1">See the Risk.<br/>Understand the Exposure.</h1>
     <p class="left-body">
-      Explore Meteorium with the Prexus team. See how satellite signals, climate scenarios and asset-level intelligence come together to help your organization act earlier.
+      A working session with the Prexus team, shaped around your organisation. Explore how satellite observations, geospatial context and scenario analysis can support clearer decisions across assets, portfolios and regions.
     </p>
 
     <div class="demo-feature">
-      <div class="demo-feature-icon">⬡</div>
-      <div><div class="demo-feature-title">Asset-Level Risk</div><div class="demo-feature-desc">See how physical climate signals become decision-ready risk scores.</div></div>
+      <div class="demo-feature-index">01</div>
+      <div><div class="demo-feature-title">Asset-level exposure</div><div class="demo-feature-desc">Understand how physical climate signals translate into location-specific risk.</div></div>
     </div>
     <div class="demo-feature">
-      <div class="demo-feature-icon">⚡</div>
-      <div><div class="demo-feature-title">Compound Risk</div><div class="demo-feature-desc">Explore how connected hazards can amplify exposure across assets.</div></div>
+      <div class="demo-feature-index">02</div>
+      <div><div class="demo-feature-title">Connected hazards</div><div class="demo-feature-desc">Examine how multiple events can compound across assets and operating regions.</div></div>
     </div>
     <div class="demo-feature">
-      <div class="demo-feature-icon">◉</div>
-      <div><div class="demo-feature-title">Scenario Analysis</div><div class="demo-feature-desc">Compare potential outcomes across climate pathways and modeled scenarios.</div></div>
+      <div class="demo-feature-index">03</div>
+      <div><div class="demo-feature-title">Scenario-based analysis</div><div class="demo-feature-desc">Explore modeled outcomes, uncertainty and potential financial exposure.</div></div>
     </div>
     <div class="demo-feature">
-      <div class="demo-feature-icon">✦</div>
-      <div><div class="demo-feature-title">Intelligence Layer</div><div class="demo-feature-desc">Explore portfolio context and decision support through the platform's intelligence interface.</div></div>
+      <div class="demo-feature-index">04</div>
+      <div><div class="demo-feature-title">Decision context</div><div class="demo-feature-desc">Bring evidence, assumptions and portfolio context into one analytical workflow.</div></div>
     </div>
 
-    <div class="demo-quote">
-      <p class="demo-quote-text">A focused walkthrough built around your questions, your use case, and the decisions your team needs to make.</p>
-      <div class="demo-quote-attr">PREXUS · PLATFORM WALKTHROUGH</div>
+    <div class="institution-note">
+      <div class="institution-note-kicker">BUILT FOR INDIA'S INSTITUTIONAL LANDSCAPE</div>
+      <p>For public institutions, infrastructure operators, financial organisations and research teams working with consequential risk.</p>
+      <div class="institution-audiences">PUBLIC SECTOR <span>／</span> ENTERPRISE <span>／</span> RESEARCH</div>
     </div>
   </div>
 
@@ -247,10 +296,10 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
 
           <div class="form-section-label">Modules of Interest</div>
           <div class="module-select">
-            <div class="module-opt selected" id="mod-met" onclick="toggleModule('met')"><span class="module-opt-icon">🌩</span>Meteorium</div>
-            <div class="module-opt locked" id="mod-hlt" title="Requires procurement"><span class="module-opt-icon">⚕</span>Healtho</div>
-            <div class="module-opt locked" id="mod-rak" title="Requires clearance"><span class="module-opt-icon">⊕</span>Raksha</div>
-            <div class="module-opt locked" id="mod-art" title="In development"><span class="module-opt-icon">📈</span>Artha</div>
+            <div class="module-opt selected" id="mod-met" onclick="toggleModule('met')"><span class="module-opt-code">MET</span>Meteorium</div>
+            <div class="module-opt locked" id="mod-hlt" title="Requires procurement"><span class="module-opt-code">HLT</span>Healtho</div>
+            <div class="module-opt locked" id="mod-rak" title="Requires clearance"><span class="module-opt-code">RSK</span>Raksha</div>
+            <div class="module-opt locked" id="mod-art" title="In development"><span class="module-opt-code">ART</span>Artha</div>
           </div>
 
           <div class="form-section-label">Preferred Time Slot</div>
@@ -277,7 +326,7 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
 
         <!-- SUCCESS -->
         <div class="success-screen" id="demo-success">
-          <div class="success-icon">✓</div>
+          <div class="success-kicker">PREXUS / REQUEST STATUS</div>
           <div class="success-title">Request Received</div>
           <p class="success-body">Your demonstration request has been logged. A Prexus analyst will confirm your session within 24 hours at your official email address.</p>
           <div class="success-ref" id="demo-ref">REF: —</div>
@@ -377,17 +426,17 @@ async function submitDemo() {
 
   errEl.className = 'form-error';
   if (!name || !title || !email || !org || !type) {
-    errEl.textContent = '✕ Please complete all required fields.';
+    errEl.textContent = 'Please complete all required fields.';
     errEl.className   = 'form-error show';
     return;
   }
   if (!email.includes('@') || !email.includes('.')) {
-    errEl.textContent = '✕ Enter a valid official email address.';
+    errEl.textContent = 'Enter a valid official email address.';
     errEl.className   = 'form-error show';
     return;
   }
   if (!selectedSlot) {
-    errEl.textContent = '✕ Please select a preferred time slot.';
+    errEl.textContent = 'Please select a preferred time slot.';
     errEl.className   = 'form-error show';
     return;
   }
@@ -491,9 +540,9 @@ async function submitRegister() {
     }
   } catch (err) {
     if (err.name === 'AbortError') {
-      errEl.textContent = '⏱ Server is waking up — please try again in a moment.';
+      errEl.textContent = 'The server is taking longer than expected. Please try again in a moment.';
     } else {
-      errEl.textContent = `✕ ${err.message}`;
+      errEl.textContent = `${err.message}`;
     }
     errEl.className = 'form-error show';
     btn.disabled = false;
