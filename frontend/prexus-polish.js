@@ -1,8 +1,11 @@
+/* Prexus polish: a light visual upgrade that sits on top of your original index.html.
+   Add this one line just before </head>:   <script src="prexus-polish.js"></script>
+   Nothing in your markup is replaced or removed. Delete the line to undo it. */
 (function () {
   'use strict';
 
   /* 1. Styles. Appended after the page's own, so they win the cascade. */
-  var css = `
+  var css = \`
 :root{color-scheme:dark;--muted:#85807a}
 ::selection{background:rgba(240,181,146,.35);color:#fff}
 a:focus-visible,button:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
@@ -50,7 +53,7 @@ footer{padding-bottom:max(44px,env(safe-area-inset-bottom))}
 body:has(.menu-dropdown.visible){overflow:hidden}
 .nav:has(.menu-btn.open){background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-bottom-color:transparent}
 .nav:has(.menu-btn.open)::before,.nav:has(.menu-btn.open)::after{opacity:0}
-@media(max-width:600px){.nav-cta{padding:8px 14px;margin-right:6px}}`;
+@media(max-width:600px){.nav-cta{padding:8px 14px;margin-right:6px}}\`;
 
   var st = document.createElement('style');
   st.textContent = css;
