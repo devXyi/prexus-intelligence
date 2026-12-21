@@ -5,7 +5,7 @@
   'use strict';
 
   /* 1. Styles. Appended after the page's own, so they win the cascade. */
-  var css = \`
+  var css = `
 :root{color-scheme:dark;--muted:#85807a}
 ::selection{background:rgba(240,181,146,.35);color:#fff}
 a:focus-visible,button:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
@@ -42,7 +42,7 @@ footer{padding-bottom:max(44px,env(safe-area-inset-bottom))}
 .nav-cta:hover{background:rgba(236,230,216,.08);border-color:rgba(236,230,216,.65);color:var(--ice)}
 /* Menu: the dropdown becomes a full-screen panel with large serif links */
 .menu-dropdown{top:0;right:0;bottom:0;left:0;width:auto;z-index:399;overflow-y:auto;padding:max(96px,16vh) clamp(20px,5vw,72px) 40px;background:rgba(7,9,11,.97);border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;visibility:hidden;transition:opacity .35s,visibility .35s}
-.menu-dropdown.visible{visibility:visible;transform:none;pointer-events:none}
+.menu-dropdown.visible{opacity:1;visibility:visible;transform:none;pointer-events:none}
 .menu-dropdown.visible a{pointer-events:auto}
 .menu-item{display:block;width:max-content;max-width:100%;padding:2px 0;border-radius:0;font:300 clamp(34px,7vw,66px)/1.14 'Fraunces',Georgia,serif;letter-spacing:-.025em;text-transform:none;color:var(--ice);transition:color .2s}
 .menu-item:hover{background:none;color:#f0b592}
@@ -53,7 +53,7 @@ footer{padding-bottom:max(44px,env(safe-area-inset-bottom))}
 body:has(.menu-dropdown.visible){overflow:hidden}
 .nav:has(.menu-btn.open){background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-bottom-color:transparent}
 .nav:has(.menu-btn.open)::before,.nav:has(.menu-btn.open)::after{opacity:0}
-@media(max-width:600px){.nav-cta{padding:8px 14px;margin-right:6px}}\`;
+@media(max-width:600px){.nav-cta{padding:8px 14px;margin-right:6px}}`;
 
   var st = document.createElement('style');
   st.textContent = css;
