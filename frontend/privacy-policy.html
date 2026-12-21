@@ -2,602 +2,210 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <meta name="theme-color" content="#080808"/>
-<title>Prexus Intelligence — Sovereign Governance Charter</title>
-<meta name="description" content="Prexus Intelligence Sovereign Infrastructure, Security & Operational Governance Charter."/>
-
+<title>Privacy, Security and Governance Charter — Prexus Intelligence</title>
+<meta name="description" content="The terms on which Prexus Intelligence provides, secures and governs access to its platform and infrastructure."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Martian+Mono:wght@300;400;500&family=Source+Serif+4:wght@300;400;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
-
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Fraunces:opsz,wght@9..144,300&family=IBM+Plex+Sans:wght@300;400;500&family=Martian+Mono:wght@300;400;500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet"/>
 <style>
-:root{
-  --void:#080808;
-  --deep:#0d0d0d;
-  --ice:#E8D9C8;
-  --muted:#8A9BAD;
-  --wire:rgba(232,217,200,.12);
-  --wire-soft:rgba(232,217,200,.05);
-  --green:#10B981;
-
-  --f-display:'Bebas Neue',sans-serif;
-  --f-data:'Martian Mono',monospace;
-  --f-serif:'Source Serif 4',serif;
-  --f-ui:'IBM Plex Sans',sans-serif;
-}
-
+:root{--void:#080808;--ice:#E8D9C8;--wire:rgba(232,217,200,.12);--wire-soft:rgba(232,217,200,.07);--f-display:'Bebas Neue',sans-serif;--f-data:'Martian Mono',monospace;--f-serif:'Source Serif 4',Georgia,serif;--f-ui:'IBM Plex Sans',sans-serif}
 *{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  background:var(--void);
-  color:var(--ice);
-  font-family:var(--f-ui);
-  line-height:1.75;
-  overflow-x:hidden;
-}
+html{scroll-behavior:smooth;background:var(--void)}
+body{background:var(--void);color:var(--ice);font:300 16px/1.75 var(--f-ui);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body.lock{overflow:hidden}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(240,181,146,.35)}
+:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
 
-a{text-decoration:none;color:inherit}
+/* header (same as index.html) */
+.nav{position:fixed;top:0;left:0;right:0;z-index:400;height:54px;display:flex;align-items:center;padding:0 40px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 12% -80%,rgba(111,190,255,.19),transparent 48%),radial-gradient(ellipse at 88% 0%,rgba(184,143,255,.14),transparent 42%),linear-gradient(110deg,rgba(13,22,31,.76),rgba(18,19,29,.58) 48%,rgba(12,20,30,.74));border-bottom:1px solid rgba(190,220,255,.17);box-shadow:0 12px 38px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.13);backdrop-filter:blur(30px) saturate(1.9) contrast(1.04);-webkit-backdrop-filter:blur(30px) saturate(1.9) contrast(1.04);transition:background .35s}
+.nav::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.72;background:linear-gradient(112deg,transparent 8%,rgba(255,255,255,.055) 24%,transparent 39%),linear-gradient(90deg,rgba(94,190,255,.045),transparent 36%,rgba(205,159,255,.055))}
+.nav::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;z-index:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(111,202,255,.55) 22%,rgba(235,220,255,.38) 52%,rgba(176,144,255,.48) 78%,transparent)}
+.nav>*{position:relative;z-index:1}
+.nav.scrolled{background:radial-gradient(ellipse at 12% -80%,rgba(111,190,255,.16),transparent 48%),radial-gradient(ellipse at 88% 0%,rgba(184,143,255,.12),transparent 42%),linear-gradient(110deg,rgba(9,16,24,.88),rgba(14,15,24,.82) 48%,rgba(9,16,24,.88))}
+.nav.mo{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-bottom-color:transparent}
+.nav.mo::before,.nav.mo::after{opacity:0}
+.nav-logo{display:flex;align-items:center;gap:12px;margin-right:auto}
+.nav-logo img{width:32px;height:32px;object-fit:contain;display:block;filter:drop-shadow(0 0 9px rgba(116,194,255,.18))}
+.logo-fallback{display:none;width:32px;height:32px;border-radius:6px;border:1px solid var(--wire);align-items:center;justify-content:center;font:400 15px var(--f-display);background:rgba(232,217,200,.04)}
+.nav-wordmark{font:500 19px var(--f-data);letter-spacing:.16em;color:rgba(226,239,255,.94);text-shadow:0 0 14px rgba(112,190,255,.16)}
+.nav-links{display:flex;align-items:center;gap:24px;margin-right:20px;font:400 10px var(--f-data);letter-spacing:.08em;text-transform:uppercase}
+.nav-links a{position:relative;padding-bottom:2px;color:rgba(232,217,200,.58);transition:color .2s}
+.nav-links a::after{content:'';position:absolute;bottom:0;left:50%;right:50%;height:1px;background:linear-gradient(90deg,rgba(110,204,255,.9),rgba(207,173,255,.9));box-shadow:0 0 9px rgba(125,190,255,.38);transition:left .22s,right .22s}
+.nav-links a:hover{color:rgba(226,241,255,.88)}
+.nav-links a:hover::after{left:0;right:0}
+.nav-cta{margin-right:16px;padding:9px 18px;border:1px solid rgba(236,230,216,.34);border-radius:99px;font:400 14px var(--f-ui);white-space:nowrap;transition:background .2s,border-color .2s}
+.nav-cta:hover{background:rgba(236,230,216,.08);border-color:rgba(236,230,216,.65)}
+.menu-btn{display:flex;flex-direction:column;justify-content:center;gap:5px;width:36px;height:36px;padding:8px;background:none;border:0;border-radius:3px;cursor:pointer;transition:background .2s}
+.menu-btn:hover{background:rgba(232,217,200,.07)}
+.menu-btn span{display:block;height:1px;background:var(--ice);transform-origin:center;transition:transform .3s cubic-bezier(.16,1,.3,1),opacity .3s}
+.menu-btn span:nth-child(odd){width:20px}
+.menu-btn span:nth-child(2){width:14px}
+.menu-btn.open span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.menu-btn.open span:nth-child(2){opacity:0;transform:scaleX(0)}
+.menu-btn.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+.menu-backdrop{position:fixed;inset:0;z-index:390;pointer-events:none}
+.menu-backdrop.active{pointer-events:all}
+.menu-dropdown{position:fixed;inset:0;z-index:399;overflow-y:auto;padding:max(96px,16vh) clamp(20px,5vw,72px) 40px;background:rgba(7,9,11,.97);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s,visibility .35s}
+.menu-dropdown.visible{opacity:1;visibility:visible}
+.menu-dropdown.visible a{pointer-events:auto}
+.menu-item{display:block;width:max-content;max-width:100%;padding:2px 0;font:300 clamp(34px,7vw,66px)/1.14 'Fraunces',Georgia,serif;letter-spacing:-.025em;color:var(--ice);transition:color .2s}
+.menu-item.sub{font-size:clamp(22px,3.4vw,32px);color:#a09b90}
+.menu-item:hover{color:#f0b592}
+.menu-label{margin:28px 0 6px;font:400 14px var(--f-ui);color:#6e6a61}
 
-body::before{
-  content:'';
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-  opacity:.02;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-}
-
-.nav{
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  height:58px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 40px;
-  background:rgba(8,8,8,.92);
-  backdrop-filter:blur(24px);
-  border-bottom:1px solid var(--wire-soft);
-  z-index:1000;
-}
-
-.nav-logo{
-  display:flex;
-  flex-direction:column;
-}
-
-.nav-wordmark{
-  font-family:var(--f-display);
-  font-size:24px;
-  letter-spacing:.18em;
-}
-
-.nav-sub{
-  font-family:var(--f-data);
-  font-size:7px;
-  letter-spacing:.24em;
-  text-transform:uppercase;
-  color:rgba(232,217,200,.35);
-}
-
-.nav-right{
-  font-family:var(--f-data);
-  font-size:8px;
-  letter-spacing:.18em;
-  text-transform:uppercase;
-  color:rgba(16,185,129,.65);
-}
-
-.hero{
-  padding:180px 48px 100px;
-  border-bottom:1px solid var(--wire-soft);
-  background:
-    radial-gradient(circle at top, rgba(232,217,200,.04), transparent 55%),
-    var(--void);
-}
-
-.hero-eyebrow{
-  font-family:var(--f-data);
-  font-size:9px;
-  letter-spacing:.28em;
-  text-transform:uppercase;
-  color:rgba(232,217,200,.4);
-  margin-bottom:20px;
-}
-
-.hero h1{
-  font-family:var(--f-display);
-  font-size:clamp(58px,8vw,110px);
-  line-height:.9;
-  letter-spacing:.04em;
-  text-transform:uppercase;
-  margin-bottom:28px;
-}
-
-.hero p{
-  max-width:720px;
-  color:rgba(232,217,200,.5);
-  font-size:17px;
-}
-
-.classification{
-  padding:10px 48px;
-  border-top:1px solid rgba(16,185,129,.12);
-  border-bottom:1px solid rgba(16,185,129,.12);
-  background:rgba(16,185,129,.04);
-  font-family:var(--f-data);
-  font-size:8px;
-  letter-spacing:.24em;
-  text-transform:uppercase;
-  color:rgba(16,185,129,.55);
-  text-align:center;
-}
-
-.container{
-  max-width:1100px;
-  margin:0 auto;
-  padding:90px 48px;
-}
-
-.section{
-  margin-bottom:90px;
-  border-bottom:1px solid var(--wire-soft);
-  padding-bottom:60px;
-}
-
-.section:last-child{
-  border-bottom:none;
-}
-
-.section-number{
-  font-family:var(--f-data);
-  font-size:10px;
-  letter-spacing:.2em;
-  color:rgba(232,217,200,.25);
-  margin-bottom:14px;
-}
-
-.section-title{
-  font-family:var(--f-display);
-  font-size:42px;
-  letter-spacing:.05em;
-  text-transform:uppercase;
-  margin-bottom:24px;
-}
-
-.section-body{
-  max-width:900px;
-  color:rgba(232,217,200,.5);
-  font-size:15px;
-  font-family:var(--f-serif);
-}
-
-.section-body p{
-  margin-bottom:18px;
-}
-
-.section-body ul{
-  margin:20px 0 20px 24px;
-}
-
-.section-body li{
-  margin-bottom:12px;
-}
-
-.highlight{
-  color:var(--ice);
-}
-
-.notice{
-  margin-top:28px;
-  border-left:2px solid rgba(232,217,200,.2);
-  background:rgba(232,217,200,.03);
-  padding:20px 24px;
-  font-family:var(--f-data);
-  font-size:10px;
-  letter-spacing:.08em;
-  text-transform:uppercase;
-  color:rgba(232,217,200,.58);
-}
-
-.footer{
-  padding:40px 48px;
-  border-top:1px solid var(--wire-soft);
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-}
-
-.footer-left{
-  font-family:var(--f-display);
-  font-size:22px;
-  letter-spacing:.18em;
-}
-
-.footer-right{
-  font-family:var(--f-data);
-  font-size:8px;
-  letter-spacing:.16em;
-  text-transform:uppercase;
-  color:rgba(232,217,200,.28);
-  text-align:right;
-}
-
-@media(max-width:768px){
-  .hero{padding:150px 24px 80px}
-  .container{padding:70px 24px}
-  .nav{padding:0 24px}
-  .footer{padding:32px 24px;flex-direction:column;gap:18px;text-align:center}
-  .hero h1{font-size:56px}
-}
+/* document */
+.w{max-width:868px;margin:0 auto;padding:0 24px}
+.hero{padding:150px 0 64px;border-bottom:1px solid var(--wire-soft);background:radial-gradient(circle at top,rgba(232,217,200,.04),transparent 55%),var(--void)}
+.eyebrow{margin-bottom:18px;font:400 9px var(--f-data);letter-spacing:.28em;text-transform:uppercase;color:rgba(232,217,200,.55)}
+h1{margin-bottom:26px;font:400 clamp(48px,8vw,96px)/.92 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.lede{max-width:660px;font:italic 300 19px/1.65 var(--f-serif);color:rgba(232,217,200,.74)}
+.ref{margin-top:28px;font:400 10px var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:rgba(232,217,200,.45)}
+main{padding-top:36px;padding-bottom:40px}
+section{padding:44px 0;border-bottom:1px solid var(--wire-soft)}
+section:last-child{border-bottom:0}
+h2{display:flex;gap:16px;align-items:baseline;margin-bottom:22px;font:400 30px/1.1 var(--f-display);letter-spacing:.05em;text-transform:uppercase}
+h2 i{font:400 12px var(--f-data);font-style:normal;letter-spacing:.1em;color:rgba(232,217,200,.4)}
+.cl{display:grid;grid-template-columns:52px 1fr;margin-bottom:14px;font:300 16.5px/1.8 var(--f-serif);color:rgba(232,217,200,.78)}
+.cl b{font:400 12px/2.4 var(--f-data);letter-spacing:.04em;color:rgba(232,217,200,.4)}
+footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:40px 48px max(40px,env(safe-area-inset-bottom));border-top:1px solid var(--wire-soft)}
+.fl{font:400 22px var(--f-display);letter-spacing:.18em}
+.fr{font:400 8px/1.8 var(--f-data);letter-spacing:.16em;text-transform:uppercase;color:rgba(232,217,200,.5);text-align:right}
+@media(max-width:900px){.nav{padding:0 16px}.nav-links{display:none}}
+@media(max-width:600px){.nav-cta{padding:8px 14px;margin-right:6px}.nav-wordmark{font-size:18px}.cl{grid-template-columns:40px 1fr}h2{font-size:26px}footer{flex-direction:column;padding:32px 24px;text-align:center}.fr{text-align:center}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
-<nav class="nav">
-  <a href="/" class="nav-logo">
-    <div class="nav-wordmark">PREXUS</div>
-    <div class="nav-sub">Sovereign Intelligence Platform</div>
+<nav class="nav" id="nav">
+  <a href="index.html" class="nav-logo">
+    <img src="logo.png" alt="Prexus" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/><div class="logo-fallback">P</div>
+    <div class="nav-wordmark">Prexus</div>
   </a>
-  <div class="nav-right">Authorized Infrastructure</div>
+  <div class="nav-links">
+    <a href="index.html#architecture">Architecture</a><a href="index.html#capabilities">Capabilities</a><a href="index.html#modules">Modules</a><a href="pricing.html">Pricing</a>
+  </div>
+  <a href="demo.html" class="nav-cta">Book a demo</a>
+  <button class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu-dropdown"><span></span><span></span><span></span></button>
+</nav>
+<div class="menu-backdrop" id="menu-backdrop"></div>
+<nav class="menu-dropdown" id="menu-dropdown" aria-hidden="true">
+  <a href="landing.html" class="menu-item">Registration</a>
+  <a href="landing.html" class="menu-item">Sign in</a>
+  <a href="demo.html" class="menu-item">Book a demo</a>
+  <div class="menu-label">Be Prexisian</div>
+  <a href="pricing.html" class="menu-item sub">Plans &amp; pricing</a>
+  <a href="careers.html" class="menu-item sub">Careers</a>
+  <a href="privacy-policy.html" class="menu-item sub">Privacy policy</a>
 </nav>
 
-<section class="hero">
-  <div class="hero-eyebrow">Sovereign Governance Charter</div>
-  <h1>Privacy.<br/>Security.<br/>Authority.</h1>
-  <p>
-    Prexus Intelligence operates as a sovereign-grade intelligence infrastructure environment designed for governments, strategic institutions, regulated enterprises, and authorized operational entities functioning within high-security and mission-critical environments.
-  </p>
+<header class="hero"><div class="w">
+  <div class="eyebrow">Sovereign Governance Charter</div>
+  <h1>Privacy, Security and Governance</h1>
+  <p class="lede">The terms on which Prexus Intelligence provides, secures and governs access to its platform and infrastructure, and the obligations of the institutions that use them.</p>
+  <p class="ref">Document reference PX-SGC-RX/1.1 · Last revised December 2026</p>
+</div></header>
+
+<main class="w">
+
+<section><h2><i>1</i>Scope and Nature of the Platform</h2>
+<div class="cl"><b>1.1</b><p>This Charter sets out the terms on which Prexus Intelligence (“Prexus”) provides, secures and governs access to its intelligence and operational infrastructure (the “Platform”). It applies to every government, institution, enterprise, agency, contractor, operator and other person that accesses, integrates, licenses, evaluates, deploys or uses the Platform (each a “User”).</p></div>
+<div class="cl"><b>1.2</b><p>The Platform is designed for governments, strategic institutions, regulated enterprises and other authorized entities that operate in high-security and mission-critical environments. It is not a public social platform, a consumer application or an unrestricted network environment.</p></div>
+<div class="cl"><b>1.3</b><p>The Platform operates as a controlled operational environment and a predictive systems architecture, and it serves as a secure framework for institutional coordination.</p></div>
+<div class="cl"><b>1.4</b><p>Prexus maintains its own standards of governance for the protection of infrastructure, the continuity of operations, the validation of identity, the integrity of systems, the security of the Platform and the containment of strategic risk. Those standards apply to every User.</p></div>
+<div class="cl"><b>1.5</b><p>Access to the Platform is conditional, monitored and compartmentalized, and it is kept under continuing review in accordance with this Charter. Access is granted by Prexus and shall never be presumed.</p></div>
 </section>
 
-<div class="classification">
-  Institutional / Government / Authorized Strategic Operators · Document Version: PX-SGC-RX/1.0 · Prexus Intelligence
-</div>
+<section><h2><i>2</i>Authorized Access</h2>
+<div class="cl"><b>2.1</b><p>Prexus classifies each User as an Authorized Operator, Verified Institutional Personnel, a Governmental Entity, a Restricted Guest, an Approved Contractor or a Temporary Access Holder. Each User may exercise only the access that corresponds to that classification.</p></div>
+<div class="cl"><b>2.2</b><p>Access is conditional and revocable. It is subject to continuing revalidation and to adaptive assessment of trust, including assessment of the conduct of the User.</p></div>
+<div class="cl"><b>2.3</b><p>Prexus may suspend, restrict, isolate or terminate access without prior notice where it considers that operational integrity, institutional trust or the security of its infrastructure may be affected.</p></div>
+</section>
 
-<div class="container">
+<section><h2><i>3</i>Ownership and Control of Data</h2>
+<div class="cl"><b>3.1</b><p>The Platform is designed on a model of sovereign separation. Institutional, governmental and operational datasets processed within the Platform remain under the authority and control of the authorized entity to which they belong, unless a written agreement provides otherwise.</p></div>
+<div class="cl"><b>3.2</b><p>Prexus does not claim ownership of sovereign operational datasets, institutional intelligence records, mission directives, tactical environments, classified operational material or other strategic information controlled by a client.</p></div>
+<div class="cl"><b>3.3</b><p>Prexus retains exclusive ownership of the architecture of the Platform, its predictive engines, infrastructure systems, orchestration frameworks, analytical models and authentication systems, and of its security infrastructure and associated proprietary technologies.</p></div>
+</section>
 
-  <!-- PREAMBLE -->
-  <section class="section">
-    <div class="section-number">Preamble</div>
-    <h2 class="section-title">Governing Framework</h2>
-    <div class="section-body">
-      <p>
-        Prexus Intelligence is a sovereign-grade intelligence and operational infrastructure environment designed for governments, institutions, strategic enterprises, authorized agencies, and controlled organizational deployments operating within high-security, mission-critical, geopolitical, analytical, and defense-sensitive environments.
-      </p>
-      <p>
-        Prexus is not a public social platform, consumer application, or unrestricted network environment.
-      </p>
-      <p>
-        Access to Prexus infrastructure is conditional, monitored, compartmentalized, continuously evaluated, and subject to institutional governance controls defined within this Charter.
-      </p>
-      <p>
-        All identities, systems, organizations, agencies, integrations, operators, and environments interacting with Prexus infrastructure enter under governed operational authority.
-      </p>
-    </div>
-  </section>
+<section><h2><i>4</i>Raksha: Restricted Access Environment</h2>
+<div class="cl"><b>4.1</b><p>Raksha is a restricted operational environment within the Platform. It is made available exclusively to authorized governmental departments, defense agencies, sovereign security operators, institutional defense research environments and approved strategic coordination entities.</p></div>
+<div class="cl"><b>4.2</b><p>Raksha is not available for public, commercial, civilian or unauthorized use, and any such use is prohibited.</p></div>
+</section>
 
-  <!-- SECTION 01 -->
-  <section class="section">
-    <div class="section-number">01 · Operational Status</div>
-    <h2 class="section-title">Sovereign Infrastructure Environment</h2>
-    <div class="section-body">
-      <p>Prexus Intelligence operates as:</p>
-      <ul>
-        <li>A sovereign-style intelligence infrastructure</li>
-        <li>A controlled operational environment</li>
-        <li>A predictive systems architecture</li>
-        <li>A secure institutional coordination framework</li>
-      </ul>
-      <p>Prexus maintains autonomous governance standards regarding:</p>
-      <ul>
-        <li>Infrastructure protection</li>
-        <li>Operational continuity</li>
-        <li>Identity validation</li>
-        <li>System integrity</li>
-        <li>Platform security</li>
-        <li>Strategic risk containment</li>
-      </ul>
-      <div class="notice">
-        Access is granted. Access is never assumed.
-      </div>
-    </div>
-  </section>
+<section><h2><i>5</i>Separation of Operational Authority</h2>
+<div class="cl"><b>5.1</b><p>Raksha operates under a strict separation between the provision of technology and the exercise of sovereign authority.</p></div>
+<div class="cl"><b>5.2</b><p>Prexus does not command sovereign operations, initiate tactical action, authorize military deployment, supervise operational decisions, determine engagement protocols, define sovereign objectives or participate in any structure of command authority.</p></div>
+<div class="cl"><b>5.3</b><p>Raksha provides secure orchestration architecture, simulation infrastructure, frameworks for the coordination of autonomous systems, encrypted synchronization environments, operational modeling systems and strategic infrastructure tools. Each of them is controlled exclusively by the authorized sovereign or institutional operator.</p></div>
+<div class="cl"><b>5.4</b><p>Authority for the execution of any mission rests solely with the governmental or authorized institutional entity concerned.</p></div>
+</section>
 
-  <!-- SECTION 02 -->
-  <section class="section">
-    <div class="section-number">02 · Authorized Access Principle</div>
-    <h2 class="section-title">Continuous Trust Validation</h2>
-    <div class="section-body">
-      <p>All users entering Prexus environments are classified as:</p>
-      <ul>
-        <li>Authorized Operators</li>
-        <li>Verified Institutional Personnel</li>
-        <li>Governmental Entities</li>
-        <li>Restricted Guests</li>
-        <li>Approved Contractors</li>
-        <li>Temporary Access Holders</li>
-      </ul>
-      <p>Access authority is conditional, revocable, behavior-sensitive, continuously revalidated, and subject to adaptive trust evaluation.</p>
-      <p>
-        Prexus reserves the right to suspend, restrict, isolate, or terminate access without prior notice where operational integrity, institutional trust, or infrastructure security may be affected.
-      </p>
-    </div>
-  </section>
+<section><h2><i>6</i>Confidentiality of Client Operations and Limited Retention of Data</h2>
+<div class="cl"><b>6.1</b><p>The Platform is engineered on the principle of compartmentalized operational isolation. Except where required by lawful agreement or by its obligation to protect the infrastructure, Prexus does not inspect sovereign mission payloads, review operational intent, monitor tactical execution, access classified strategic directives, observe sovereign simulation environments or collect intelligence generated within client-controlled Raksha deployments.</p></div>
+<div class="cl"><b>6.2</b><p>Operational datasets remain within environments controlled by the client institution, within sovereign infrastructure boundaries or within authorized deployment zones.</p></div>
+<div class="cl"><b>6.3</b><p>Prexus may retain limited system-level telemetry that is strictly necessary for authentication validation, infrastructure reliability, forensic integrity, the prevention of abuse, compliance with law and the preservation of operational security.</p></div>
+</section>
 
-  <!-- SECTION 03 -->
-  <section class="section">
-    <div class="section-number">03 · Sovereign Data Separation</div>
-    <h2 class="section-title">Client-Controlled Intelligence</h2>
-    <div class="section-body">
-      <p>
-        Prexus infrastructure is designed under a sovereign separation model. Institutional, governmental, and operational datasets processed within Prexus environments remain under the authority and control of the respective authorized entity unless otherwise defined by written agreement.
-      </p>
-      <p>Prexus does not claim ownership over:</p>
-      <ul>
-        <li>Sovereign operational datasets</li>
-        <li>Institutional intelligence records</li>
-        <li>Mission directives</li>
-        <li>Tactical environments</li>
-        <li>Classified operational material</li>
-        <li>Client-controlled strategic information</li>
-      </ul>
-      <p>Prexus retains ownership exclusively over:</p>
-      <ul>
-        <li>Platform architecture</li>
-        <li>Predictive engines</li>
-        <li>Infrastructure systems</li>
-        <li>Orchestration frameworks</li>
-        <li>Analytical models</li>
-        <li>Authentication systems</li>
-        <li>Security infrastructure and associated proprietary technologies</li>
-      </ul>
-    </div>
-  </section>
+<section><h2><i>7</i>Segmentation of Access</h2>
+<div class="cl"><b>7.1</b><p>The Platform, including Raksha, may be operated under a segmented architecture in which operator visibility is divided, mission environments are kept isolated from one another, movement between domains is restricted, access authority is assessed on a continuing basis, and system permissions are adjusted in the light of continuing assessment of operational trust.</p></div>
+<div class="cl"><b>7.2</b><p>No person is entitled to unrestricted visibility within the Platform. Access extends only to the scope that has been authorized.</p></div>
+</section>
 
-  <!-- SECTION 04 -->
-  <section class="section">
-    <div class="section-number">04 · Raksha Strategic Defense Environment</div>
-    <h2 class="section-title">Restricted Strategic Access</h2>
-    <div class="section-body">
-      <p>Raksha is a restricted sovereign operational environment within Prexus infrastructure intended exclusively for:</p>
-      <ul>
-        <li>Authorized governmental departments</li>
-        <li>Defense agencies</li>
-        <li>Sovereign security operators</li>
-        <li>Institutional defense research environments</li>
-        <li>Approved strategic coordination entities</li>
-      </ul>
-      <div class="notice">
-        Raksha is not available for public, commercial, civilian, or unauthorized operational usage.
-      </div>
-    </div>
-  </section>
+<section><h2><i>8</i>Security Measures and Enforcement</h2>
+<div class="cl"><b>8.1</b><p>Prexus may, without prior notice and by automated means, take measures to preserve the security of the Platform where it detects anomalous behavior, attempted unauthorized extraction, hostile activity, manipulation of infrastructure, compromise of identity or any other threat to operational integrity.</p></div>
+<div class="cl"><b>8.2</b><p>Such measures may include the isolation of an environment, the revocation of credentials, the suspension of synchronization, the preservation of forensic evidence, the lockdown of integrations, the invalidation of sessions, automated containment and the emergency segmentation of operations.</p></div>
+<div class="cl"><b>8.3</b><p>The protection of the integrity of sovereign operations takes precedence over uninterrupted availability of the Platform.</p></div>
+</section>
 
-  <!-- SECTION 05 -->
-  <section class="section">
-    <div class="section-number">05 · Raksha Operational Separation</div>
-    <h2 class="section-title">Operational Separation Doctrine</h2>
-    <div class="section-body">
-      <p>Raksha operates under a strict sovereign-separation architecture.</p>
-      <p>Prexus does not:</p>
-      <ul>
-        <li>Command sovereign operations</li>
-        <li>Initiate tactical actions</li>
-        <li>Authorize military deployment</li>
-        <li>Supervise operational decisions</li>
-        <li>Determine engagement protocols</li>
-        <li>Define sovereign objectives</li>
-        <li>Participate in command authority structures</li>
-      </ul>
-      <p>Raksha provides secure orchestration architecture, simulation infrastructure, autonomous systems coordination frameworks, encrypted synchronization environments, operational modeling systems, and strategic infrastructure tooling — controlled exclusively by authorized sovereign or institutional operators.</p>
-      <div class="notice">
-        All mission execution authority remains solely under the respective governmental or authorized institutional entity.
-      </div>
-    </div>
-  </section>
+<section><h2><i>9</i>Prohibited Uses</h2>
+<div class="cl"><b>9.1</b><p>No User shall use the Platform for unlawful warfare, terrorism, the unauthorized targeting of civilians, prohibited biological or chemical operations, transnational criminal coordination, the evasion of sanctions, unlawful surveillance, the destabilization of elections or hostile cybercrime, or for any activity that violates applicable international law.</p></div>
+<div class="cl"><b>9.2</b><p>Where Prexus determines that an entity is acting outside authorized legal and sovereign frameworks, it may restrict that entity permanently, isolate it from access to the infrastructure and preserve forensic records of its activity. Prexus may also report the entity to the competent authorities where the law so requires.</p></div>
+</section>
 
-  <!-- SECTION 06 -->
-  <section class="section">
-    <div class="section-number">06 · Zero-Visibility Operational Model</div>
-    <h2 class="section-title">Compartmentalized Operational Isolation</h2>
-    <div class="section-body">
-      <p>
-        Prexus infrastructure is engineered around compartmentalized operational isolation. Unless explicitly required by lawful agreement or infrastructure protection obligations, Prexus does not:
-      </p>
-      <ul>
-        <li>Inspect sovereign mission payloads</li>
-        <li>Review operational intent</li>
-        <li>Monitor tactical execution</li>
-        <li>Access classified strategic directives</li>
-        <li>Observe sovereign simulation environments</li>
-        <li>Collect intelligence generated within client-controlled Raksha deployments</li>
-      </ul>
-      <p>Operational datasets remain within institution-controlled environments, sovereign infrastructure boundaries, or authorized deployment zones.</p>
-      <p>Prexus may retain limited system-level telemetry strictly necessary for authentication validation, infrastructure reliability, forensic integrity, abuse prevention, lawful compliance, and operational security preservation.</p>
-    </div>
-  </section>
+<section><h2><i>10</i>Continuity and Incident Response</h2>
+<div class="cl"><b>10.1</b><p>In the event of institutional collapse, hostile takeover, escalation of sanctions, sovereign instability, compromise of leadership, a cyberwarfare incident, a breach of infrastructure or unauthorized infiltration of operations, Prexus may isolate operational environments, suspend access systems, freeze synchronization pipelines, preserve audit records, revoke credentials and activate emergency continuity arrangements.</p></div>
+</section>
 
-  <!-- SECTION 07 -->
-  <section class="section">
-    <div class="section-number">07 · Compartmentalized Access Doctrine</div>
-    <h2 class="section-title">Segmented Visibility Architecture</h2>
-    <div class="section-body">
-      <p>Prexus and Raksha environments may operate under compartmentalized visibility architecture where:</p>
-      <ul>
-        <li>Operator visibility is segmented</li>
-        <li>Mission environments remain isolated</li>
-        <li>Cross-domain movement is restricted</li>
-        <li>Access authority is dynamically evaluated</li>
-        <li>System permissions continuously evolve based on operational trust assessment</li>
-      </ul>
-      <p>No identity is guaranteed unrestricted visibility within Prexus infrastructure. Access exists only within authorized operational scope.</p>
-    </div>
-  </section>
+<section><h2><i>11</i>Authentication and Monitoring</h2>
+<div class="cl"><b>11.1</b><p>Prexus may apply adaptive identity validation, behavioral anomaly analysis, session trust scoring, forensic telemetry, infrastructure risk evaluation and continuous authorization systems.</p></div>
+<div class="cl"><b>11.2</b><p>These measures are used to preserve the integrity of the Platform and the security of sovereign operations. Monitoring is carried out only within the limits of applicable law and the relevant contractual terms.</p></div>
+</section>
 
-  <!-- SECTION 08 -->
-  <section class="section">
-    <div class="section-number">08 · Autonomous Security Enforcement</div>
-    <h2 class="section-title">Security Before Accessibility</h2>
-    <div class="section-body">
-      <p>
-        Prexus may autonomously activate security preservation mechanisms where anomalous behavior, unauthorized extraction attempts, hostile activity, infrastructure manipulation, identity compromise, or operational integrity threats are detected.
-      </p>
-      <p>Such measures may include:</p>
-      <ul>
-        <li>Environment isolation</li>
-        <li>Credential revocation</li>
-        <li>Synchronization suspension</li>
-        <li>Forensic preservation</li>
-        <li>Integration lockdown</li>
-        <li>Session invalidation</li>
-        <li>Autonomous containment</li>
-        <li>Emergency operational segmentation</li>
-      </ul>
-      <p>Protection of sovereign operational integrity takes precedence over uninterrupted accessibility.</p>
-    </div>
-  </section>
+<section><h2><i>12</i>Jurisdiction and Regulatory Compliance</h2>
+<div class="cl"><b>12.1</b><p>Users in North America, South America, Europe, Asia, Africa, Oceania and any other sovereign jurisdiction acknowledge that access to the Platform remains subject to applicable law, sovereign restrictions, export controls, cybersecurity frameworks, sanctions regulations and the operational risk assessment procedures of Prexus.</p></div>
+<div class="cl"><b>12.2</b><p>Prexus may determine, in its sole discretion, whether a User in any jurisdiction is eligible for operational access.</p></div>
+</section>
 
-  <!-- SECTION 09 -->
-  <section class="section">
-    <div class="section-number">09 · Prohibited Operational Usage</div>
-    <h2 class="section-title">Restricted Use Categories</h2>
-    <div class="section-body">
-      <p>Prexus infrastructure shall not be used for:</p>
-      <ul>
-        <li>Unlawful warfare activities</li>
-        <li>Terrorism</li>
-        <li>Unauthorized civilian targeting</li>
-        <li>Prohibited biological or chemical operations</li>
-        <li>Transnational criminal coordination</li>
-        <li>Sanctions evasion</li>
-        <li>Unlawful surveillance operations</li>
-        <li>Election destabilization</li>
-        <li>Hostile cybercrime</li>
-        <li>Activities violating applicable international law</li>
-      </ul>
-      <p>
-        Any entity determined to be operating outside authorized legal and sovereign frameworks may be permanently restricted, isolated from infrastructure access, subjected to forensic preservation protocols, and reported where legally required.
-      </p>
-    </div>
-  </section>
+<section><h2><i>13</i>Limitation of Responsibility</h2>
+<div class="cl"><b>13.1</b><p>Prexus provides infrastructure architecture, coordination systems, predictive tools and secure operational environments.</p></div>
+<div class="cl"><b>13.2</b><p>To the fullest extent permitted by applicable law, Prexus accepts no responsibility for sovereign operational decisions, governmental directives, mission outcomes, tactical execution, misuse by an institution or strategic action taken under the control of an operator.</p></div>
+<div class="cl"><b>13.3</b><p>Operational authority remains exclusively with the authorized deploying entity.</p></div>
+</section>
 
-  <!-- SECTION 10 -->
-  <section class="section">
-    <div class="section-number">10 · Critical Event & Entity Failure Protocol</div>
-    <h2 class="section-title">Continuity & Breach Response</h2>
-    <div class="section-body">
-      <p>In the event of:</p>
-      <ul>
-        <li>Institutional collapse</li>
-        <li>Hostile takeover</li>
-        <li>Sanctions escalation</li>
-        <li>Sovereign instability</li>
-        <li>Leadership compromise</li>
-        <li>Cyberwarfare incident</li>
-        <li>Infrastructure breach</li>
-        <li>Unauthorized operational infiltration</li>
-      </ul>
-      <p>Prexus reserves authority to isolate operational environments, suspend access systems, freeze synchronization pipelines, preserve audit records, revoke credentials, and activate emergency continuity architecture.</p>
-    </div>
-  </section>
+<section><h2><i>14</i>Reservation of Rights and Acceptance</h2>
+<div class="cl"><b>14.1</b><p>Prexus reserves final authority over operational eligibility, access to infrastructure, classification of trust, segmentation of systems, isolation of environments and the measures taken to protect the Platform. All access to the Platform exists under conditional institutional trust.</p></div>
+<div class="cl"><b>14.2</b><p>By accessing, integrating, licensing, evaluating, deploying or operating within the Platform, each User acknowledges that the Platform is a sovereign operational environment and accepts the principles of continuous security governance, the segmented access architecture and all operational, jurisdictional, security and enforcement standards set out in this Charter.</p></div>
+</section>
 
-  <!-- SECTION 11 -->
-  <section class="section">
-    <div class="section-number">11 · Continuous Authentication & Monitoring</div>
-    <h2 class="section-title">Adaptive Identity Validation</h2>
-    <div class="section-body">
-      <p>Prexus environments may deploy:</p>
-      <ul>
-        <li>Adaptive identity validation</li>
-        <li>Behavioral anomaly analysis</li>
-        <li>Session trust scoring</li>
-        <li>Forensic telemetry</li>
-        <li>Infrastructure risk evaluation</li>
-        <li>Continuous authorization systems</li>
-      </ul>
-      <p>
-        These mechanisms exist for preservation of platform integrity and sovereign operational security. Monitoring exists solely within authorized legal and contractual boundaries.
-      </p>
-    </div>
-  </section>
+</main>
 
-  <!-- SECTION 12 -->
-  <section class="section">
-    <div class="section-number">12 · Regional Sovereign Compliance</div>
-    <h2 class="section-title">Jurisdictional Governance</h2>
-    <div class="section-body">
-      <p>Entities operating within North America, South America, Europe, Asia, Africa, Oceania, and associated sovereign jurisdictions acknowledge that access to Prexus infrastructure remains subject to:</p>
-      <ul>
-        <li>Applicable law</li>
-        <li>Sovereign restrictions</li>
-        <li>Export controls</li>
-        <li>Cybersecurity frameworks</li>
-        <li>Strategic sanctions regulations</li>
-        <li>Operational risk assessment protocols</li>
-      </ul>
-      <p>Prexus reserves autonomous discretion regarding jurisdictional operational eligibility.</p>
-    </div>
-  </section>
-
-  <!-- SECTION 13 -->
-  <section class="section">
-    <div class="section-number">13 · Limitation of Platform Responsibility</div>
-    <h2 class="section-title">Scope of Infrastructure Liability</h2>
-    <div class="section-body">
-      <p>
-        Prexus provides infrastructure architecture, coordination systems, predictive tooling, and secure operational environments.
-      </p>
-      <p>Prexus does not assume responsibility for:</p>
-      <ul>
-        <li>Sovereign operational decisions</li>
-        <li>Governmental directives</li>
-        <li>Mission outcomes</li>
-        <li>Tactical execution</li>
-        <li>Institutional misuse</li>
-        <li>Operator-controlled strategic actions</li>
-      </ul>
-      <p>Operational authority remains exclusively with the authorized deploying entity.</p>
-    </div>
-  </section>
-
-  <!-- SECTION 14 -->
-  <section class="section">
-    <div class="section-number">14 · Final Authority</div>
-    <h2 class="section-title">Conditional Institutional Trust</h2>
-    <div class="section-body">
-      <p>Prexus reserves final authority regarding:</p>
-      <ul>
-        <li>Operational eligibility</li>
-        <li>Infrastructure access</li>
-        <li>Trust classification</li>
-        <li>System segmentation</li>
-        <li>Environment isolation</li>
-        <li>Platform protection measures</li>
-      </ul>
-      <p>All access to Prexus infrastructure exists under conditional institutional trust.</p>
-
-      <div class="notice">
-        By accessing, integrating, licensing, evaluating, deploying, or operating within Prexus infrastructure environments, all entities acknowledge and accept the sovereign operational nature of the platform, continuous security governance principles, compartmentalized access architecture, and all operational, jurisdictional, security, and enforcement standards defined within this Charter.
-      </div>
-
-      <div class="notice" style="margin-top:16px;">
-        PREXUS INTELLIGENCE · Predict Beyond Systems.
-      </div>
-    </div>
-  </section>
-
-</div>
-
-<footer class="footer">
-  <div class="footer-left">PREXUS</div>
-  <div class="footer-right">
-    © 2026 PREXUS SYSTEMS<br/>
-    Sovereign Intelligence Infrastructure
-  </div>
+<footer>
+  <div class="fl">PREXUS</div>
+  <div class="fr">© 2026 Prexus Systems<br/>Sovereign Intelligence Infrastructure</div>
 </footer>
 
+<script>
+(function(){
+var nav=document.getElementById('nav'),mb=document.getElementById('menu-btn'),dd=document.getElementById('menu-dropdown'),bk=document.getElementById('menu-backdrop');
+addEventListener('scroll',function(){nav.classList.toggle('scrolled',scrollY>20)},{passive:true});
+function tm(o){mb.classList.toggle('open',o);dd.classList.toggle('visible',o);bk.classList.toggle('active',o);nav.classList.toggle('mo',o);document.body.classList.toggle('lock',o);mb.setAttribute('aria-expanded',o);dd.setAttribute('aria-hidden',!o)}
+mb.onclick=function(){tm(!mb.classList.contains('open'))};
+bk.onclick=function(){tm(false)};
+addEventListener('keydown',function(e){if(e.key==='Escape')tm(false)});
+})();
+</script>
 </body>
 </html>
