@@ -33,7 +33,7 @@ function harness(demo = false) {
 
 test('all inline and workspace scripts parse', () => {
   assert.ok(app);
-  for (const code of [app, telemetry,read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
+  for (const code of [app, telemetry,read('modules/meteorium/globe.js'),read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
     new vm.Script(code);
   }
 });
@@ -100,4 +100,16 @@ test('chat sends the newest question without the local welcome or portfolio',()=
   assert.deepEqual(body.messages,[{role:'user',content:'What causes <heat>?'}]);
   assert.doesNotMatch(JSON.stringify(body),/PRIVATE-ASSET|Private welcome/);
   assert.doesNotMatch(get('ai-chat').innerHTML,/<heat>/);
+});
+
+test('new assets stay unassessed and fractional million amounts survive rendering',()=>{
+  const c={};
+  vm.runInNewContext(app.slice(app.indexOf('function markUnassessed'), app.indexOf('function rcl(')),c);
+  const asset=c.markUnassessed({cr:0,pr:0,tr:0});
+  assert.equal(c.rl(asset.cr),'UNASSESSED');
+  assert.equal(c.pct(asset.cr),'—');
+  assert.equal(c.markUnassessed({cr:0,pr:0.04,tr:0}).cr,0);
+  assert.equal(c.pct(0),'0.0%');
+  assert.equal(c.usd(.25),'$250K');
+  assert.equal(c.usd(10.6),'$10.6M');
 });

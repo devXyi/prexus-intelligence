@@ -6,6 +6,8 @@ Use non-sensitive public sites for evaluation. This cloud build calls external s
 
 Signals sends coordinates only when an operator checks a location. Up to ten checks are retained in page memory and refreshed every ten minutes while visible. Remove a location to stop its future refreshes. The JSON download contains coordinates and provider data. Handle it as sensitive. Demo mode uses illustrative data and disables telemetry and AI. Exit it with `?demo=0` and sign in.
 
+The legacy asset API stores three zeros when no score has been supplied. The dashboard treats that combination as unassessed and excludes it from the weighted score. This conservative convention also hides a genuine triple-zero result until the schema distinguishes it. Registration and location checks do not write calculated risk scores. A simulation for an unassessed asset discloses its illustrative default.
+
 ## Before rollout
 
 1. Run `node frontend/tests/meteorium.test.cjs` and the repository CI jobs. Require the gateway tests, database integration, engine tests, Rust tests, audits, secret checks and static analysis to pass.

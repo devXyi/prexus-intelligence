@@ -47,6 +47,7 @@ var HEATWAVE_SOURCES = [
    HELPERS
    ────────────────────────────────────────────── */
 function riskScore(s) {
+  if (!Number.isFinite(s)) return { label:'UNASSESSED', col:'#90A8BF', gCol:{r:144,g:168,b:191} };
   if (s >= .85) return { label:'CRITICAL', col:'#EF4444', gCol:GLOBE_COLORS.CRITICAL };
   if (s >= .65) return { label:'HIGH',     col:'#F59E0B', gCol:GLOBE_COLORS.HIGH };
   if (s >= .45) return { label:'ELEVATED', col:'#F97316', gCol:GLOBE_COLORS.ELEVATED };
@@ -54,7 +55,7 @@ function riskScore(s) {
   return { label:'LOW', col:'#10B981', gCol:GLOBE_COLORS.LOW };
 }
 
-function pct(v) { return (((v || 0) * 100).toFixed(1)) + '%'; }
+function pct(v) { return Number.isFinite(v) ? (v * 100).toFixed(1) + '%' : '—'; }
 
 function latLonToCartesian3(lat, lon, alt) {
   alt = alt || 0;
