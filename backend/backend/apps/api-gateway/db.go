@@ -199,13 +199,14 @@ func handleGetAssets(c *gin.Context) {
 		return
 	}
 	defer rows.Close()
-	var assets []Asset
+	assets := make([]Asset, 0)
 	for rows.Next() {
 		var a Asset
 		a.UserID = userID
 		if err := rows.Scan(&a.ID, &a.Name, &a.Type, &a.Country, &a.CC, &a.Lat, &a.Lon, &a.ValueMM, &a.PR, &a.TR, &a.CR, &a.Alerts, &a.UpdatedAt); err != nil {
 			log.Printf("Scan error: %v", err)
-			continue
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			return
 		}
 		assets = append(assets, a)
 	}

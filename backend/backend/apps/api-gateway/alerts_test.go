@@ -45,3 +45,20 @@ func TestAlerts_DerivedFromCallersAssetsOnly(t *testing.T) {
 		t.Fatalf("args: %v", f.Queries[0].args)
 	}
 }
+
+func TestUnreadableRowsDoNotBecomeEmptyLists(t *testing.T) {
+	for _, path := range []string{"/assets", "/alerts"} {
+		t.Run(path, func(t *testing.T) {
+			f := newFakeDB(t)
+			f.QueryCols = []string{"id"}
+			f.QueryRows = [][]driver.Value{{"incomplete"}}
+			r := gin.New()
+			r.Use(func(c *gin.Context) { c.Set("user_id", "u1"); c.Next() })
+			r.GET("/assets", handleGetAssets)
+			r.GET("/alerts", handleAlerts)
+			if w := doJSON(r, "GET", path, nil, nil); w.Code != 500 {
+				t.Fatalf("unreadable row must fail, got %d %s", w.Code, w.Body.String())
+			}
+		})
+	}
+}

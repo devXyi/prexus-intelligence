@@ -54,7 +54,8 @@ func handleAlerts(c *gin.Context) {
 		var ts time.Time
 		if err := rows.Scan(&id, &name, &pr, &tr, &cr, &ts); err != nil {
 			log.Printf("alerts scan: %v", err)
-			continue
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			return
 		}
 		typ := "PHYSICAL"
 		if tr > pr {
