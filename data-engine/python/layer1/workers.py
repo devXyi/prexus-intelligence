@@ -69,7 +69,8 @@ class OpenMeteoWorker:
     def health(self) -> dict:
         return {
             "source":    self.SOURCE_ID,
-            "available": self._adapter is not None,
+            "configured": self._adapter is not None,
+            "available": self._last_ok is not None and self._last_err is None,
             "last_ok":   self._last_ok,
             "last_err":  self._last_err,
         }
@@ -121,13 +122,16 @@ class FIRMSWorker:
         except Exception as e:
             self._last_err = str(e)
             raise
-        self._last_ok, self._last_err = time.time(), None
+        self._last_err = "Partial instrument coverage" if any(v != "ok" for v in instruments.values()) else None
+        if not self._last_err:
+            self._last_ok = time.time()
         return found, instruments, self._adapter.radius_km
 
     def health(self) -> dict:
         return {
             "source":    self.SOURCE_ID,
-            "available": self._adapter is not None,
+            "configured": self._adapter is not None,
+            "available": self._last_ok is not None and self._last_err is None,
             "last_ok":   self._last_ok,
             "last_err":  self._last_err,
         }
@@ -173,7 +177,8 @@ class CarbonMonitorWorker:
     def health(self) -> dict:
         return {
             "source":    self.SOURCE_ID,
-            "available": self._adapter is not None,
+            "configured": self._adapter is not None,
+            "available": self._last_ok is not None and self._last_err is None,
             "last_ok":   self._last_ok,
             "last_err":  self._last_err,
         }

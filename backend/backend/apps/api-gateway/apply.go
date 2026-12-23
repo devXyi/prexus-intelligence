@@ -23,6 +23,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log"
 	"mime"
@@ -171,15 +172,16 @@ func handleApply(c *gin.Context) {
 		log.Printf("[apply] persist failed ref=%s: %v", ref, err)
 	}
 
-	emailOK := smtpConfigured()
-	if !persisted && !emailOK {
+	// Notifications carry only a reference and cannot recover an unsaved lead.
+	emailOK := mailConfigured()
+	if !persisted {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "applications are temporarily unavailable — please retry shortly"})
 		return
 	}
 	if emailOK {
 		go notifyApplication(req, ref, persisted)
 	} else {
-		log.Printf("[apply] stored ref=%s (email not configured: set SMTP_* and NOTIFY_EMAILS)", ref)
+		log.Printf("[apply] stored ref=%s (notification email unavailable)", ref)
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "submitted", "ref": ref})
 }
@@ -232,7 +234,48 @@ Applicant details are not sent by email. Read them with an admin token:
 `, time.Now().UTC().Format("2006-01-02 15:04:05"), ref, ref)
 }
 
+func resendConfigured() bool {
+	_, err := mail.ParseAddress(os.Getenv("NOTIFY_FROM"))
+	return err == nil && strings.TrimSpace(os.Getenv("RESEND_API_KEY")) != "" && len(notifyRecipients()) > 0
+}
+
+func mailConfigured() bool { return resendConfigured() || smtpConfigured() }
+
+// HTTPS alternative for hosting plans that block SMTP. The provider receives
+// a reference only. No applicant fields, messages or IPs leave the gateway.
+func sendReference(client *http.Client, ref string) error {
+	payload, err := json.Marshal(map[string]any{
+		"from": os.Getenv("NOTIFY_FROM"), "to": notifyRecipients(),
+		"subject": applicationSubject(ref), "text": applicationBody(ref),
+	})
+	if err != nil {
+		return err
+	}
+	request, err := http.NewRequest(http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(payload))
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", "Bearer "+os.Getenv("RESEND_API_KEY"))
+	request.Header.Set("Idempotency-Key", "prexus/"+safeRef(ref))
+	response, err := client.Do(request)
+	if err != nil {
+		return fmt.Errorf("notification provider unreachable")
+	}
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return fmt.Errorf("notification provider returned HTTP %d", response.StatusCode)
+	}
+	return nil
+}
+
 func sendApplicationEmail(req ApplyRequest, ref string) error {
+	if resendConfigured() {
+		return sendReference(&http.Client{
+			Timeout: 10 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		}, ref)
+	}
 	host, port := os.Getenv("SMTP_HOST"), os.Getenv("SMTP_PORT")
 	user, pass := os.Getenv("SMTP_USER"), os.Getenv("SMTP_PASS")
 	if host == "" || user == "" || pass == "" {

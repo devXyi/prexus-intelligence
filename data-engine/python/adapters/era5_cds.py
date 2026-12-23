@@ -53,6 +53,8 @@ _CACHE_TTL   = 12 * 3600
 _ERROR_TTL   = 300
 _MAX_ENTRIES = 256
 _MAX_PENDING = 20
+_MAX_DOWNLOAD = 4 * 1024 * 1024
+_MAX_UNPACKED = 12 * 1024 * 1024
 
 
 class CDSError(RuntimeError):
@@ -61,7 +63,11 @@ class CDSError(RuntimeError):
 
 def _base_url() -> str:
     url = (os.environ.get("CDS_URL") or "https://cds.climate.copernicus.eu/api").strip().rstrip("/")
-    return url[: -len("/v2")] if url.endswith("/api/v2") else url   # retired v2 endpoint
+    if url.endswith("/api/v2"):
+        url = url[:-3]
+    if url != "https://cds.climate.copernicus.eu/api":
+        raise CDSError("Use the Copernicus HTTPS API endpoint for CDS_URL")
+    return url
 
 
 def _token() -> str:
@@ -91,7 +97,7 @@ def _check(resp: httpx.Response, step: str) -> None:
         raise CDSError(f"CDS licence not accepted. Accept it at {LICENCE_URL}")
     if resp.status_code == 401:
         raise CDSError("CDS rejected the token in CDS_KEY")
-    raise CDSError(f"CDS {step} failed (HTTP {resp.status_code}): {detail}")
+    raise CDSError(f"CDS {step} failed (HTTP {resp.status_code})")
 
 
 async def retrieve_point(
@@ -117,6 +123,8 @@ async def retrieve_point(
                              json={"inputs": inputs}, headers=headers)
     _check(resp, "submit")
     job_id = resp.json()["jobID"]
+    if not isinstance(job_id, str) or not job_id.replace("-", "").isalnum():
+        raise CDSError("Invalid CDS job identifier")
 
     deadline, delay = time.monotonic() + _JOB_TIMEOUT, first_delay
     while True:
@@ -127,7 +135,8 @@ async def retrieve_point(
             break
         if status in ("failed", "rejected", "dismissed", "deleted"):
             why = await client.get(f"{root}/jobs/{job_id}/results", headers=headers)
-            raise CDSError(f"CDS job {status}: {_detail(why)}")
+            _check(why, "job")
+            raise CDSError(f"CDS job {status}")
         if time.monotonic() > deadline:
             raise CDSError("CDS job was still queued after 10 minutes")
         await asyncio.sleep(delay)
@@ -137,19 +146,30 @@ async def retrieve_point(
     _check(resp, "results")
     href = resp.json()["asset"]["value"]["href"]
     # The download lives on object storage: do not forward the token to it.
-    download = await client.get(urljoin(str(resp.url), href), follow_redirects=True)
-    _check(download, "download")
-    return download.content
+    target = urljoin(str(resp.url), href)
+    if not target.startswith("https://"):
+        raise CDSError("CDS returned an invalid download address")
+    async with client.stream("GET", target, follow_redirects=False) as download:
+        if not download.is_success:
+            raise CDSError(f"CDS download failed (HTTP {download.status_code})")
+        data = bytearray()
+        async for chunk in download.aiter_bytes():
+            data.extend(chunk)
+            if len(data) > _MAX_DOWNLOAD:
+                raise CDSError("CDS download exceeds the point series limit")
+        return bytes(data)
 
 
 def parse_payload(content: bytes) -> list[dict]:
     """Zip of CSVs (or a bare CSV) -> one dict per timestamp, oldest first."""
     if content[:2] == b"PK":
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            texts = [archive.read(n).decode("utf-8")
+            if sum(entry.file_size for entry in archive.infolist()) > _MAX_UNPACKED:
+                raise CDSError("CDS archive exceeds the point series limit")
+            texts = [archive.read(n).decode("utf-8-sig")
                      for n in archive.namelist() if n.lower().endswith(".csv")]
     else:
-        texts = [content.decode("utf-8")]
+        texts = [content.decode("utf-8-sig")]
 
     rows: dict[str, dict] = {}
     for text in texts:
@@ -167,7 +187,7 @@ def parse_payload(content: bytes) -> list[dict]:
                         value = float(raw)
                     except ValueError:
                         continue
-                    if not math.isnan(value):
+                    if math.isfinite(value):
                         out[short] = value
                     break
     if not rows:
@@ -241,6 +261,13 @@ class ERA5Service:
             self._tasks[cell] = asyncio.get_running_loop().create_task(self._run(cell, token))
         return {"status": "pending"}
 
+    async def close(self) -> None:
+        tasks = list(self._tasks.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._tasks.clear()
+
     async def wait(self, lat: float, lon: float, seconds: float) -> None:
         task = self._tasks.get(grid_cell(lat, lon))
         if task:
@@ -271,8 +298,8 @@ class ERA5Service:
             self._put(self._cache, cell, (data, time.monotonic() + _CACHE_TTL))
             self._errors.pop(cell, None)
         except Exception as e:
-            message = (str(e) or type(e).__name__).replace(token, "***")[:300]
-            logger.warning("[ERA5] %s,%s failed: %s", lat, lon, message)
+            message = str(e) if isinstance(e, CDSError) else "CDS retrieval failed. Retry later."
+            logger.warning("[ERA5] retrieval failed (%s)", type(e).__name__)
             self._put(self._errors, cell, (message, time.monotonic() + _ERROR_TTL))
         finally:
             self._tasks.pop(cell, None)

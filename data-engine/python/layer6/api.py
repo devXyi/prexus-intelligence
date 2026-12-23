@@ -6,7 +6,7 @@ Every response includes provenance, freshness, and confidence metadata.
 
 FIXES:
  - CORS: removed wildcard+credentials combo (invalid); explicit origin list
- - cache_key: always initialized before use, not just inside if req.use_cache
+ - response caching is scoped to the authenticated gateway
 """
 
 import asyncio
@@ -15,6 +15,7 @@ import os
 import sys
 import time
 from contextlib import asynccontextmanager
+from collections import OrderedDict
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -29,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from core.config import (
     API_HOST, API_PORT, API_WORKERS, API_RELOAD,
-    ENGINE_SECRET, MONTE_CARLO_DRAWS, RISK_CACHE_TTL_SEC
+    MONTE_CARLO_DRAWS
 )
 from core.security import assert_auth_configured, require_engine_auth
 from adapters.era5_cds import ERA5Service
@@ -44,6 +45,8 @@ logging.basicConfig(
     format  = "%(asctime)s [%(name)s] %(levelname)s: %(message)s",
 )
 logger = logging.getLogger("meteorium.layer6")
+# HTTPX logs full signed storage URLs at INFO.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 # ─── Globals ──────────────────────────────────────────────────────────────────
 _lake:     Optional[DataLake]               = None
@@ -52,8 +55,10 @@ _store:    Optional[FeatureStore]           = None
 _workers:  Optional[WorkerRegistry]        = None
 _engine:   Optional[RiskEngine]            = None
 _era5:     Optional[ERA5Service]            = None
-_live_cache: dict = {}   # {(source, lat, lon): (block, expires_at)}
-_risk_cache: dict = {}   # {cache_key: (result_dict, expires_at)}
+_live_cache = OrderedDict()
+_pending: dict = {}
+_MAX_FETCHES = 24
+_MAX_BLOCKS = 256
 
 
 # ─── Startup / shutdown ───────────────────────────────────────────────────────
@@ -82,9 +87,18 @@ async def lifespan(app: FastAPI):
     logger.info(f"✓ Layer 6: API ready on {API_HOST}:{API_PORT}")
     logger.info(f"✓ Monte Carlo draws: {MONTE_CARLO_DRAWS:,}")
 
-    yield
-
-    logger.info("Meteorium Engine shutting down.")
+    _live_cache.clear()
+    try:
+        yield
+    finally:
+        tasks = list(_pending.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        _pending.clear()
+        _live_cache.clear()
+        await _era5.close()
+        logger.info("Meteorium Engine shutting down.")
 
 
 # ─── App ──────────────────────────────────────────────────────────────────────
@@ -92,7 +106,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title       = "Meteorium Engine",
     description = "Prexus Intelligence — 7-Layer Climate Risk Intelligence System",
-    version     = "2.0.0",
+    version     = "2.1.0",
     lifespan    = lifespan,
     docs_url    = "/docs"  if os.environ.get("ENGINE_ENABLE_DOCS") == "1" else None,
     redoc_url   = None,
@@ -181,7 +195,7 @@ protected = APIRouter(dependencies=[Depends(require_engine_auth)])
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "meteorium-engine", "version": "2.0.0"}
+    return {"status": "ok", "service": "meteorium-engine", "version": "2.1.0"}
 
 
 @protected.get("/risk/health")
@@ -245,18 +259,20 @@ async def _fire_block(lat: float, lon: float) -> dict:
     except asyncio.TimeoutError:
         return {"status": "error", "error": "NASA FIRMS did not answer in time"}
     except Exception as e:
-        message = str(e)[:300]
-        return {"status": "not_configured" if "is not set" in message else "error", "error": message}
+        if "is not set" in str(e):
+            return {"status": "not_configured", "error": "NASA FIRMS access is not configured"}
+        return {"status": "error", "error": "NASA FIRMS unavailable. Check the map key and quota."}
 
     nearest = sorted(found, key=lambda d: d["distance_km"])
     return {
-        "status":          "live",
+        "status":          "live" if all(v == "ok" for v in instruments.values()) else "partial",
+        "lookback_days":   2,
         "radius_km":       radius,
         "count":           len(found),
         "max_frp_mw":      max((d["frp"] for d in found), default=0.0),
         "nearest_km":      nearest[0]["distance_km"] if nearest else None,
         "latest_acquired": max(d["acq_dt"] for d in found).isoformat() if found else None,
-        "instruments":     instruments,
+        "instruments":     {k: "ok" if v == "ok" else "error" for k, v in instruments.items()},
         "fires": [
             {"lat": d["lat"], "lon": d["lon"], "frp": d["frp"], "distance_km": d["distance_km"],
              "acquired": d["acq_dt"].isoformat(), "instrument": d["instrument"]}
@@ -272,37 +288,53 @@ async def _weather_block(lat: float, lon: float) -> dict:
     except asyncio.TimeoutError:
         return {"status": "error", "error": "Open-Meteo did not answer in time"}
     if not records:
-        return {"status": "error", "error": str(worker.health()["last_err"] or "no data returned")[:300]}
+        return {"status": "error", "error": "Open-Meteo returned no usable forecast"}
     return {"status": "live", "readings": [
         {"variable": r.variable, "value": r.value, "unit": r.unit, "detail": r.metadata}
         for r in records
     ]}
 
 
+async def _fetch_block(key, fetch) -> dict:
+    """One bounded request per exact location and source, independent of client lifetime."""
+    try:
+        try:
+            block = await fetch(key[1], key[2])
+        except Exception as exc:
+            logger.warning("Telemetry source %s failed (%s)", key[0], type(exc).__name__)
+            block = {"status": "error", "error": "Source temporarily unavailable"}
+        block["fetched_at"] = datetime.now(timezone.utc).isoformat()
+        # Cool down failures briefly so a provider outage does not exhaust its quota.
+        ttl = LIVE_TTL_SEC if block["status"] == "live" else 30
+        _live_cache[key] = (block, time.monotonic() + ttl)
+        if len(_live_cache) > _MAX_BLOCKS:
+            _live_cache.popitem(last=False)
+        return block
+    finally:
+        _pending.pop(key, None)
+
+
 async def _cached_block(name: str, lat: float, lon: float, fetch) -> dict:
-    """Cache good answers only, so a fixed key or a recovered source shows at once."""
-    key = (name, round(lat, 3), round(lon, 3))
+    key = (name, lat, lon)
     hit = _live_cache.get(key)
-    if hit and hit[1] > time.time():
+    if hit and hit[1] > time.monotonic():
+        _live_cache.move_to_end(key)
         return hit[0]
-    block = await fetch(lat, lon)
-    block["fetched_at"] = datetime.now(timezone.utc).isoformat()
-    if block["status"] == "live":
-        if len(_live_cache) >= 500:
-            _live_cache.clear()
-        _live_cache[key] = (block, time.time() + LIVE_TTL_SEC)
-    return block
+    if key not in _pending:
+        if len(_pending) >= _MAX_FETCHES:
+            return {"status": "error", "error": "Source busy. Retry shortly."}
+        _pending[key] = asyncio.create_task(_fetch_block(key, fetch))
+    return await asyncio.shield(_pending[key])
 
 
 @protected.post("/telemetry")
 async def telemetry(req: TelemetryRequest):
     """Fire, weather and ERA5 state for one location. Each source reports its own status."""
+    _era5.status(req.lat, req.lon)  # Queue reanalysis without slowing down current feeds.
     fires, weather = await asyncio.gather(
         _cached_block("firms",      req.lat, req.lon, _fire_block),
         _cached_block("open_meteo", req.lat, req.lon, _weather_block),
     )
-    _era5.status(req.lat, req.lon)               # starts the CDS job if needed
-    await _era5.wait(req.lat, req.lon, 4)        # fast jobs land in this response
     return {
         "lat": req.lat, "lon": req.lon,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -325,19 +357,9 @@ async def score_asset(
     """
     start = time.perf_counter()
 
-    # FIX: cache_key always initialized — was only set inside if req.use_cache
-    # but written to _risk_cache unconditionally at the end of the function.
-    cache_key = f"{req.asset_id}:{req.scenario}:{req.horizon_days}"
-
-    # ── Cache check ───────────────────────────────────────────────────────────
-    if req.use_cache and cache_key in _risk_cache:
-        cached_result, expires = _risk_cache[cache_key]
-        if time.time() < expires:
-            cached_result["from_cache"] = True
-            return cached_result
-
-    logger.info(f"[/risk/asset] {req.asset_id} @ ({req.lat},{req.lon}) [{req.country_code}] "
-                f"scenario={req.scenario} horizon={req.horizon_days}d")
+    # The gateway already scopes its response cache by caller and full input.
+    # Never share a second result cache keyed by the user-supplied asset ID.
+    logger.info("[/risk/asset] scenario=%s horizon=%dd", req.scenario, req.horizon_days)
 
     # ── Layer 1: Fetch telemetry ───────────────────────────────────────────────
     telemetry = await _workers.fetch_all_features(
@@ -376,6 +398,8 @@ async def score_asset(
         "telemetry_records": len(telemetry),
         "elapsed_ms":        round(elapsed_ms, 1),
         "from_cache":        False,
+        "calibrated":        False,
+        "disclaimer":        "Illustrative model. No validation against observed losses.",
         "pipeline": {
             "layer1": f"{len(telemetry)} records from {len({r.source for r in telemetry})} sources",
             "layer3": "H3 tiles updated",
@@ -383,10 +407,6 @@ async def score_asset(
             "layer5": f"engine={result.engine}",
         }
     }
-
-    # Cache result
-    if req.use_cache:
-        _risk_cache[cache_key] = (response, time.time() + RISK_CACHE_TTL_SEC)
 
     return response
 
@@ -415,6 +435,8 @@ async def score_portfolio(
             tel = await _workers.fetch_all_features(
                 a.lat, a.lon, a.country_code
             )
+            if not tel:
+                raise HTTPException(503, "Asset telemetry unavailable")
             feat = _store.extract(
                 asset_id=a.asset_id, lat=a.lat, lon=a.lon,
                 country_code=a.country_code, telemetry=tel,
@@ -438,14 +460,16 @@ async def score_portfolio(
             return_exceptions=True,
         )
         for r in batch_results:
-            if isinstance(r, dict):
-                asset_scores.append(r)
+            if not isinstance(r, dict):
+                raise HTTPException(503, "Portfolio incomplete. An asset could not be scored.")
+            asset_scores.append(r)
 
     portfolio = _engine.score_portfolio(asset_scores, req.scenario)
     elapsed   = (time.perf_counter() - start) * 1000
 
     return {
         **portfolio.to_dict(),
+        "calibrated": False,
         "elapsed_ms": round(elapsed, 1),
     }
 

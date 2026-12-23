@@ -155,3 +155,74 @@ def test_telemetry_endpoint(monkeypatch):
         assert data["firms"]["status"] == "live" and data["firms"]["count"] == 3
         assert data["weather"]["status"] == "error"
         assert data["era5"]["status"] == "not_configured"
+
+
+@pytest.mark.parametrize("bad", [
+    FIRE.replace("12.5", "nan"), FIRE.replace("0730", "9900"),
+    FIRE.replace("19.10", "-99"), FIRE.replace("2026-12-22", "invalid"),
+])
+def test_bad_observations_are_never_reported_as_zero(monkeypatch, bad):
+    fake_firms(monkeypatch, 200, f"{HEADER}\n{bad}\n")
+    with pytest.raises(RuntimeError, match="Invalid FIRMS observation"):
+        asyncio.run(FIRMSAdapter().detections(19, 73))
+
+
+def test_bounded_source_cache_and_isolation(monkeypatch):
+    from layer6 import api
+
+    async def run():
+        api._live_cache.clear()
+        monkeypatch.setattr(api, "_MAX_BLOCKS", 2)
+        calls = []
+
+        async def get(lat, lon):
+            calls.append((lat, lon))
+            await asyncio.sleep(0)
+            return {"status": "live", "lat": lat}
+
+        async def broken(lat, lon):
+            raise ValueError("sensitive upstream detail")
+
+        first, second, other, error = await asyncio.gather(
+            api._cached_block("f", 1, 1, get),
+            api._cached_block("f", 1, 1, get),
+            api._cached_block("f", 1.0001, 1, get),
+            api._cached_block("w", 1, 1, broken),
+        )
+        assert len(calls) == 2 and first == second and first["lat"] != other["lat"]
+        assert error["status"] == "error" and "sensitive" not in error["error"]
+        assert len(api._live_cache) <= 2 and not api._pending
+        api._live_cache.clear()
+
+    asyncio.run(run())
+
+
+def test_weather_ignores_missing_values():
+    from adapters.open_meteo import OpenMeteoAdapter
+    adapter = OpenMeteoAdapter()
+    data = {"daily": {"temperature_2m_min": [None], "temperature_2m_max": [39],
+                      "precipitation_sum": [None] * 7},
+            "hourly": {"temperature_2m": [36, None, 20], "wind_gusts_10m": [None]}}
+    records = {r.variable: r for r in adapter._parse(19, 73, data)}
+    assert set(records) == {"heat_stress_prob_7d"}
+    assert records["heat_stress_prob_7d"].value == 0.5
+
+
+def test_era5_rejects_large_archives(monkeypatch):
+    monkeypatch.setattr(era5_cds, "_MAX_UNPACKED", 10)
+    with pytest.raises(era5_cds.CDSError, match="limit"):
+        era5_cds.parse_payload(cds_zip())
+
+
+def test_partial_source_coverage(monkeypatch):
+    from layer6 import api
+    from types import SimpleNamespace
+
+    async def detections(lat, lon):
+        return [], {"a": "ok", "b": "private provider detail"}, 100
+
+    worker = SimpleNamespace(detections=detections)
+    monkeypatch.setattr(api, "_workers", SimpleNamespace(workers={"firms": worker}))
+    block = asyncio.run(api._fire_block(19, 73))
+    assert block["status"] == "partial"
+    assert block["instruments"]["b"] == "error"

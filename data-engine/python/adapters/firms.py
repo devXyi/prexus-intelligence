@@ -119,8 +119,8 @@ class FIRMSAdapter(BaseAdapter):
             records    = self._compute_risk_records(lat, lon, detections)
             self._mark_success((time.monotonic() - t0) * 1000)
             logger.info(
-                "[FIRMS] %.4f,%.4f → %d detections → %d records",
-                lat, lon, len(detections), len(records),
+                "[FIRMS] %d detections → %d records",
+                len(detections), len(records),
             )
             return records
         except Exception as e:
@@ -162,14 +162,18 @@ class FIRMSAdapter(BaseAdapter):
             raise RuntimeError("; ".join(sorted(set(status.values()))))
 
         for d in found:
-            d["distance_km"] = round(_haversine_km(lat, lon, d["lat"], d["lon"]), 1)
+            d["distance_km"] = _haversine_km(lat, lon, d["lat"], d["lon"])
         found = [d for d in found if d["distance_km"] <= self.radius_km]
+        for d in found:
+            d["distance_km"] = round(d["distance_km"], 1)
 
         # Cross-instrument validation: boost confidence for dual detections
         return self._cross_validate(found), status
 
     async def _fetch_raw(self, lat: float, lon: float, **kwargs) -> list[dict]:
-        found, _ = await self.detections(lat, lon)
+        found, status = await self.detections(lat, lon)
+        if not found and any(v != "ok" for v in status.values()):
+            raise RuntimeError("Incomplete FIRMS coverage")
         return found
 
     async def _fetch_instrument(
@@ -188,11 +192,11 @@ class FIRMSAdapter(BaseAdapter):
                 async with self._semaphore:
                     timeout = aiohttp.ClientTimeout(total=self.TIMEOUT_SECONDS)
                     async with aiohttp.ClientSession(timeout=timeout) as session:
-                        async with session.get(url) as resp:
+                        async with session.get(url, allow_redirects=False) as resp:
                             text = await resp.text()
                             if resp.status == 200:
                                 return self._parse_csv(text, label, conf_base)
-                            message = f"FIRMS HTTP {resp.status}: {text.strip()[:120]}"
+                            message = "Invalid MAP_KEY" if "invalid map_key" in text.lower() else f"FIRMS HTTP {resp.status}"
                             if resp.status < 500 and resp.status != 429:
                                 raise FIRMSRejected(message)
                             raise RuntimeError(message)
@@ -204,7 +208,7 @@ class FIRMSAdapter(BaseAdapter):
                 if attempt < self.MAX_RETRIES:
                     await asyncio.sleep(2 ** (attempt - 1))
 
-        reason = self._redact(str(last_e) or type(last_e).__name__)
+        reason = "FIRMS request failed (" + type(last_e).__name__ + ")"
         logger.warning("[FIRMS] %s failed: %s", src_key, reason)
         raise RuntimeError(reason)
 
@@ -225,18 +229,22 @@ class FIRMSAdapter(BaseAdapter):
           satellite, instrument, confidence, version, bright_t31, frp, daynight
         """
         detections = []
-        body = (text or "").strip()
-        header = body.split("\n", 1)[0].lower()
-        if "latitude" not in header or "longitude" not in header:
-            # e.g. "Invalid MAP_KEY." arrives as a plain-text body
-            raise FIRMSRejected(f"FIRMS returned no CSV: {body[:120] or 'empty response'}")
+        body = (text or "").strip().lstrip("\ufeff")
+        reader = csv.DictReader(io.StringIO(body))
+        required = {"latitude", "longitude", "acq_date", "acq_time", "frp"}
+        if not required.issubset(reader.fieldnames or []):
+            if "invalid map_key" in body.lower():
+                raise FIRMSRejected("Invalid MAP_KEY")
+            raise FIRMSRejected("FIRMS returned an invalid CSV header")
 
-        reader = csv.DictReader(io.StringIO(text))
         for row in reader:
             try:
                 det_lat = float(row.get("latitude",  0))
                 det_lon = float(row.get("longitude", 0))
                 frp     = float(row.get("frp", 0) or 0)
+                if not (-90 <= det_lat <= 90 and -180 <= det_lon <= 180
+                        and math.isfinite(frp) and frp >= 0):
+                    raise ValueError("Invalid FIRMS values")
                 acq_date = row.get("acq_date", "")
                 acq_time = row.get("acq_time", "0000")
 
@@ -250,14 +258,11 @@ class FIRMSAdapter(BaseAdapter):
                     except (ValueError, TypeError):
                         conf = conf_base
 
-                # Parse acquisition datetime
-                try:
-                    acq_dt = datetime.strptime(
-                        f"{acq_date} {acq_time.zfill(4)}",
-                        "%Y-%m-%d %H%M",
-                    ).replace(tzinfo=timezone.utc)
-                except ValueError:
-                    acq_dt = datetime.now(timezone.utc)
+                acq_dt = datetime.strptime(
+                    f"{acq_date} {acq_time.zfill(4)}", "%Y-%m-%d %H%M"
+                ).replace(tzinfo=timezone.utc)
+                if not 0 <= conf <= 1:
+                    raise ValueError("Invalid FIRMS confidence")
 
                 detections.append({
                     "lat":       det_lat,
@@ -268,8 +273,8 @@ class FIRMSAdapter(BaseAdapter):
                     "acq_dt":    acq_dt,
                     "validated": False,
                 })
-            except (ValueError, KeyError):
-                continue
+            except (ValueError, KeyError, TypeError, AttributeError):
+                raise FIRMSRejected("Invalid FIRMS observation") from None
 
         return detections
 
