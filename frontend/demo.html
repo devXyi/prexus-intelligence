@@ -220,7 +220,7 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
     <div class="nav-wordmark">PREXUS</div>
     <div class="nav-product">Intelligence Platform</div>
   </div>
-  <div class="nav-skip">Already registered? <a href="/frontend/index.html">Sign In →</a></div>
+  <div class="nav-skip">Already registered? <a href="landing.html">Sign In →</a></div>
 </nav>
 
 <div class="page">
@@ -293,6 +293,7 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
             </div>
           </div>
 
+          <div class="field" style="margin:14px 0"><label for="d-country">Country <span class="req">*</span></label><input id="d-country" class="inp" autocomplete="country-name" maxlength="80" placeholder="India" required/></div>
           <div class="form-section-label">Modules of Interest</div>
           <div class="module-select">
             <div class="module-opt selected" id="mod-met" onclick="toggleModule('met')"><span class="module-opt-code">MET</span>Meteorium</div>
@@ -301,20 +302,20 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
             <div class="module-opt locked" id="mod-art" title="In development"><span class="module-opt-code">ART</span>Artha</div>
           </div>
 
-          <div class="form-section-label">Preferred Time Slot</div>
+          <div class="form-section-label">Preferred time · subject to confirmation</div>
           <div class="slot-grid" id="slot-grid">
             <div class="slot" onclick="selectSlot(this)">Mon 10:00 IST</div>
             <div class="slot" onclick="selectSlot(this)">Mon 15:00 IST</div>
-            <div class="slot taken">Tue 10:00 IST</div>
+            <div class="slot" onclick="selectSlot(this)">Tue 10:00 IST</div>
             <div class="slot" onclick="selectSlot(this)">Tue 15:00 IST</div>
             <div class="slot" onclick="selectSlot(this)">Wed 11:00 IST</div>
             <div class="slot" onclick="selectSlot(this)">Wed 16:00 IST</div>
-            <div class="slot taken">Thu 10:00 IST</div>
+            <div class="slot" onclick="selectSlot(this)">Thu 10:00 IST</div>
             <div class="slot" onclick="selectSlot(this)">Thu 14:00 IST</div>
             <div class="slot" onclick="selectSlot(this)">Fri 10:00 IST</div>
           </div>
 
-          <div class="field" style="margin-top:14px"><label>Additional Context</label><textarea class="inp" id="d-context" rows="2" placeholder="Which assets or regions are you most focused on?" style="resize:none;line-height:1.5"></textarea></div>
+          <div class="field" style="margin-top:14px"><label>Additional Context</label><textarea class="inp" id="d-context" rows="2" maxlength="3800" placeholder="Describe your use case. Leave out personal, borrower and confidential information." style="resize:none;line-height:1.5"></textarea></div>
 
           <div class="divider-line"></div>
           <button class="btn-submit" id="demo-btn" onclick="submitDemo()">
@@ -327,7 +328,7 @@ body{background:#080909;color:var(--ice)}body::before{opacity:.014}
         <div class="success-screen" id="demo-success">
           <div class="success-kicker">PREXUS / REQUEST STATUS</div>
           <div class="success-title">Request Received</div>
-          <p class="success-body">Your demonstration request has been logged. A Prexus analyst will confirm your session within 24 hours at your official email address.</p>
+          <p class="success-body">Your request was saved. Keep this reference for follow-up. The proposed time still needs confirmation.</p>
           <div class="success-ref" id="demo-ref">REF: —</div>
           <br/>
           <a href="/frontend/index.html" class="btn-platform">Explore the Platform →</a>
@@ -420,11 +421,12 @@ async function submitDemo() {
   const email = document.getElementById('d-email').value.trim();
   const org   = document.getElementById('d-org').value.trim();
   const type  = document.getElementById('d-type').value;
+  const country = document.getElementById('d-country').value.trim();
   const errEl = document.getElementById('demo-error');
   const btn   = document.getElementById('demo-btn');
 
   errEl.className = 'form-error';
-  if (!name || !title || !email || !org || !type) {
+  if (!name || !title || !email || !org || !type || !country) {
     errEl.textContent = 'Please complete all required fields.';
     errEl.className   = 'form-error show';
     return;
@@ -432,6 +434,11 @@ async function submitDemo() {
   if (!email.includes('@') || !email.includes('.')) {
     errEl.textContent = 'Enter a valid official email address.';
     errEl.className   = 'form-error show';
+    return;
+  }
+  if (!selectedModules.has('met')) {
+    errEl.textContent = 'Select Meteorium to request a walkthrough.';
+    errEl.className = 'form-error show';
     return;
   }
   if (!selectedSlot) {
@@ -443,20 +450,31 @@ async function submitDemo() {
   btn.disabled = true;
   btn.textContent = 'Submitting…';
 
-  // Simulate API call (replace with real backend endpoint when built)
-  await new Promise(r => setTimeout(r, 1200));
-
-  const ref = 'PRX-DEMO-' + Date.now().toString(36).toUpperCase();
-
-  // Store demo request in localStorage for reference
   try {
-    localStorage.setItem('prexus_demo_ref', ref);
-    localStorage.setItem('prexus_demo_email', email);
-  } catch {}
-
-  document.querySelector('#panel-demo .form-body').style.display = 'none';
-  document.getElementById('demo-ref').textContent = ref;
-  document.getElementById('demo-success').classList.add('show');
+    const context = document.getElementById('d-context').value.trim();
+    const response = await fetch(API + '/apply', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        module:'Meteorium', plan:'Demo', name, title, email, org, country, org_type:type,
+        use_case: ['Preferred time ' + selectedSlot, context].filter(Boolean).join('\n')
+      }),
+      signal: AbortSignal.timeout(45000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || result?.status !== 'submitted' ||
+        typeof result.ref !== 'string' || !result.ref.trim()) {
+      throw new Error(response.status === 429 ? 'Please wait a few minutes and retry.' :
+        'Could not confirm your request. Check the details and try again.');
+    }
+    document.querySelector('#panel-demo .form-body').style.display = 'none';
+    document.getElementById('demo-ref').textContent = result.ref;
+    document.getElementById('demo-success').classList.add('show');
+  } catch (error) {
+    errEl.textContent = error.message || 'Unable to confirm your request. Please retry.';
+    errEl.className = 'form-error show';
+    btn.disabled = false;
+    btn.textContent = 'Request a Private Walkthrough';
+  }
 }
 
 // ── Register submit ───────────────────────
@@ -510,13 +528,15 @@ async function submitRegister() {
         errEl.style.color = 'var(--amber)';
         errEl.style.background = 'rgba(245,158,11,.08)';
         errEl.style.borderColor = 'rgba(245,158,11,.25)';
-        setTimeout(() => { window.location.href = '/frontend/index.html'; }, 1500);
+        setTimeout(() => { window.location.href = 'landing.html'; }, 1500);
         return;
       }
       throw new Error(data.error || 'Registration failed');
     }
 
+    if (!data.token || !data.user?.id) throw new Error('Please sign in to continue.');
     if (data.token) {
+      localStorage.removeItem('prx_demo');
       // Save session
       localStorage.setItem('prx_token', data.token);
       localStorage.setItem('prx_user', JSON.stringify(data.user));
@@ -535,7 +555,7 @@ async function submitRegister() {
       btn.classList.add('success');
 
       // Go to platform — auth.js will detect session and go to org onboarding or hub
-      setTimeout(() => { window.location.href = '/frontend/index.html'; }, 900);
+      setTimeout(() => { window.location.href = 'landing.html'; }, 900);
     }
   } catch (err) {
     if (err.name === 'AbortError') {
@@ -549,17 +569,6 @@ async function submitRegister() {
   }
 }
 
-// ── Check existing session ────────────────
-// If already logged in, skip this page
-try {
-  const tok = localStorage.getItem('prx_token');
-  const usr = localStorage.getItem('prx_user');
-  if (tok && usr) {
-    // Show "you're already registered" hint
-    const skip = document.querySelector('.nav-skip');
-    if (skip) skip.innerHTML = 'Signed in · <a href="/frontend/index.html">Go to Platform →</a>';
-  }
-} catch {}
 </script>
 </body>
 </html>

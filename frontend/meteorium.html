@@ -304,7 +304,7 @@ select.fi option{background:#04101f}
     <div class="ri" data-view="pipeline" title="Pipeline">L</div>
     <div class="ri" data-view="sources" title="Sources">R</div>
     <div class="rsep"></div>
-    <div class="ri" title="Back to Hub" onclick="location.href='index.html'" style="margin-top:auto">&#8592;</div>
+    <div class="ri" title="Back to Hub" onclick="location.href='landing.html'" style="margin-top:auto">&#8592;</div>
   </div>
   <div id="sidebar" aria-label="Navigation and map layers">
     <div class="ss"><div class="sl">Command</div>
@@ -624,7 +624,7 @@ select.fi option{background:#04101f}
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="modules/meteorium/globe.js?v=2"></script>
-<script src="modules/meteorium/demo-mode.js?v=2"></script>
+<script src="modules/meteorium/demo-mode.js?v=3"></script>
 <link rel="stylesheet" href="modules/meteorium/workspace.css?v=2">
 <script defer src="modules/meteorium/workspace.js?v=2"></script>
 <script defer src="modules/meteorium/telemetry.js?v=2"></script>
@@ -659,14 +659,15 @@ function usd(v){
 function rc(s){if(!Number.isFinite(s))return'#90a8bf';if(s>=.85)return'#EF4444';if(s>=.65)return'#F59E0B';if(s>=.45)return'#F97316';if(s>=.25)return'#0EA5E9';return'#10B981';}
 function rl(s){if(!Number.isFinite(s))return'UNASSESSED';if(s>=.85)return'CRITICAL';if(s>=.65)return'HIGH';if(s>=.45)return'ELEVATED';if(s>=.25)return'MODERATE';return'LOW';}
 function rcl(s){if(s>=.85)return'critical';if(s>=.65)return'high';if(s>=.45)return'elevated';return'nominal';}
-function tok(){return localStorage.getItem('prx_token')||'';}
+function tok(){return localStorage.getItem('prx_demo')==='1'?'':(localStorage.getItem('prx_token')||'');}
 function authH(){var h={'Content-Type':'application/json'};if(tok())h['Authorization']='Bearer '+tok();return h;}
 function qs(id){return document.getElementById(id);}
 
 /* If token expires mid-session, clear and go back to landing */
 function handleExpired(){
   localStorage.removeItem('prx_token');
-  window.location.replace('/');
+  localStorage.removeItem('prx_user');
+  window.location.replace('landing.html');
 }
 
 /* ── State ── */
@@ -689,7 +690,7 @@ var STATE  = { view:'globe', time:2025, globe:null, apiOnline:false, assetsLoade
 /* ── Session user → topbar avatar shows ORG initials ── */
 function loadSession(){
   try{
-    var u = JSON.parse(localStorage.getItem('prx_user') || '{}');
+    var u = localStorage.getItem('prx_demo')==='1'?{full_name:'Demo Operator'}:JSON.parse(localStorage.getItem('prx_user') || '{}');
     var o = JSON.parse(localStorage.getItem('prexus_org_' + (u.email||'')) || '{}');
 
     var userName = u.full_name  || o.fullName  || '';
@@ -1192,7 +1193,7 @@ function buildCtx(){
 function getWelcome(model){
   var cfg=MODEL_CFG[model];
   try{
-    var u=JSON.parse(localStorage.getItem('prx_user')||'{}');
+    var u=localStorage.getItem('prx_demo')==='1'?{full_name:'Demo Operator'}:JSON.parse(localStorage.getItem('prx_user')||'{}');
     var o=JSON.parse(localStorage.getItem('prexus_org_'+(u.email||''))||'{}');
     var first=(u.full_name||o.fullName||'').split(' ')[0]||'there';
     if(localStorage.getItem('prx_demo')==='1') return 'This is an illustrative portfolio. Use the simulation below to compare hazards. AI chat is off in the demo.';
@@ -1923,8 +1924,8 @@ window.addEventListener('load', function(){
 
   /* Auth guard — must have token from login, else back to landing */
   var token = tok();
-  if (!token) {
-    window.location.replace('/');
+  if (!token && localStorage.getItem('prx_demo') !== '1') {
+    window.location.replace('landing.html');
     return;
   }
 
