@@ -1184,8 +1184,10 @@ function getWelcome(model){
     var u=JSON.parse(localStorage.getItem('prx_user')||'{}');
     var o=JSON.parse(localStorage.getItem('prexus_org_'+(u.email||''))||'{}');
     var first=(u.full_name||o.fullName||'').split(' ')[0]||'there';
+    if(localStorage.getItem('prx_demo')==='1') return 'This is an illustrative portfolio. Use the simulation below to compare hazards. AI chat is off in the demo.';
+    if(!STATE.assetsLoaded) return 'Portfolio status is unverified. You can ask general questions about climate risk.';
     if(ASSETS.length===0){
-      return 'Hello '+first+'. I am Meto AI on '+cfg.name+'. Your portfolio has no assets yet. Add your first asset using the + button on the globe to start receiving real climate risk intelligence.';
+      return 'Hello '+first+'. Use Add Asset on the globe to register a site, or check public coordinates in Signals.';
     }
     var top=[].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;})[0];
     return 'Hello '+first+'. I am Meto AI on '+cfg.name+'. Your portfolio has '+ASSETS.length+' assets on the globe. '+
@@ -1199,7 +1201,7 @@ function getWelcome(model){
 /* Initialize welcome messages */
 function initChat(){
   Object.keys(MODEL_CFG).forEach(function(m){
-    if(CHAT[m].length===0) CHAT[m]=[{r:'b',t:getWelcome(m)}];
+    if(CHAT[m].length<=1) CHAT[m]=[{r:'b',t:getWelcome(m)}];
   });
   renderChat();
 }
@@ -1716,7 +1718,7 @@ function buildDash(el){
         '<h1 class="ov-title">Portfolio overview</h1>'+
         '<div class="ov-subtitle">Current exposure, scored assets and unresolved exceptions.</div>'+
       '</div><div class="ov-head-meta">'+
-        '<span class="ov-status '+(STATE.apiOnline?'ok':'')+'"><i class="ov-status-dot"></i>'+(STATE.apiOnline?'API HEALTHCHECK PASS':'API HEALTH NOT CONFIRMED')+'</span>'+
+        '<span class="ov-status '+(STATE.apiOnline?'ok':'')+'"><i class="ov-status-dot"></i>'+(localStorage.getItem('prx_demo')==='1'?'ILLUSTRATIVE DEMO':STATE.apiOnline?'API HEALTHCHECK PASS':'API HEALTH NOT CONFIRMED')+'</span>'+
         '<span>VIEW RENDERED '+renderTime+'</span>'+
         '<div class="ov-actions"><button class="ov-btn" type="button" data-ov-refresh>Refresh data</button><button class="ov-btn primary" type="button" data-ov-add>Add asset</button></div>'+
       '</div></header>'+

@@ -81,3 +81,9 @@ body #mxd{right:312px;bottom:120px;max-height:calc(100dvh - 190px);max-width:cal
  body #mxd .h{position:sticky;top:0;background:#061527;z-index:1}
  #panel-alerts .dec-hd,#panel-alerts .dec-meta{gap:6px}
 }
+
+#rpanel{--ghost:#90a8c0}
+#model-status-text,#rpanel .rpsec-t,#rpanel .ai-bub{color:#aec6dc}
+#rpanel .ai-bub{font-size:12px;line-height:1.5}
+#rpanel .model-tab:not(:disabled):not(.active){color:#87b4d7!important}
+#rpanel .ai-in::placeholder{color:#88a0b9}
