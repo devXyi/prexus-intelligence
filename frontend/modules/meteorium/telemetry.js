@@ -40,6 +40,7 @@
     }).then(function () {
       p.busy = false;
       // ERA5 jobs queue on the Copernicus side, so check back for a while.
+      if (all().indexOf(p) < 0) return;
       if (!p.error && p.data && p.data.era5.status === 'pending' && p.polls < MAX_POLLS) {
         p.polls++;
         p.timer = setTimeout(function () { if (!document.hidden) enqueue(p); }, POLL_MS);
@@ -148,9 +149,7 @@
       '<div class="tm-detail">' + (h || 'Waiting in queue…') + '</div></div>';
   }
   function ordered() {   // locations checked by hand first, newest on top
-    var keys = Object.keys(places);
-    var custom = keys.filter(function (k) { return k.indexOf('pt:') === 0; }).reverse();
-    return custom.concat(keys.filter(function (k) { return k.indexOf('asset:') === 0; })).map(function (k) { return places[k]; });
+    return all().reverse();
   }
   function sourceRows() {
     var out = [['NASA FIRMS VIIRS / MODIS', 'firms'], ['Open-Meteo', 'weather'], ['Copernicus ERA5 (CDS)', 'era5']].map(function (s) {
@@ -263,6 +262,10 @@
     fetch(API_BASE + '/health', { signal: AbortSignal.timeout(attempt === 1 ? 10000 : 45000) })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (health) {
+        if (health.status !== 'ok' || health.service !== 'prexus-api-gateway') throw new Error('Unexpected gateway response');
         STATE.apiOnline = true;
         setApi('live', 'API ONLINE', 'LIVE');
       })

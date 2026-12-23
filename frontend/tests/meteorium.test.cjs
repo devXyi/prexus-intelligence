@@ -6,7 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const html = read('meteorium.html');
-const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+// Parse the checked-in page for syntax tests only. Match HTML tag names
+// case-insensitively, including whitespace before the closing bracket.
+const inlineScripts = source => [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(m => m[1]);
+const scripts = inlineScripts(html);
 const app = scripts.find(s => s.includes('function sendAI('));
 const telemetry = read('modules/meteorium/telemetry.js');
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -28,6 +31,7 @@ function harness(demo = false) {
 
 test('all inline and workspace scripts parse', () => {
   assert.ok(app);
+  assert.deepEqual(inlineScripts('<SCRIPT>1</sCRipt >'), ['1']);
   for (const code of [...scripts, telemetry,read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
     new vm.Script(code);
   }
