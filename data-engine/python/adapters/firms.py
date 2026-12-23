@@ -95,13 +95,19 @@ class FIRMSAdapter(BaseAdapter):
 
     def __init__(self, radius_km: float = 100.0):
         super().__init__()
-        self._api_key = (os.environ.get("NASA_FIRMS_KEY") or os.environ.get("FIRMS_API_KEY", "")).strip()
+        primary = os.getenv("NASA_FIRMS_KEY", "").strip()
+        legacy = os.getenv("FIRMS_API_KEY", "").strip()
+        self._api_key = primary or legacy
+        self._legacy_key = legacy if primary and legacy != primary else ""
         self.radius_km = float(radius_km)   # fails loudly if anything but a number is passed
         if not self._api_key:
             logger.warning("[FIRMS] NASA_FIRMS_KEY not set — fire data will be unavailable")
 
     def _redact(self, message: str) -> str:
-        return message.replace(self._api_key, "***") if self._api_key else message
+        for key in (self._api_key, self._legacy_key):
+            if key:
+                message = message.replace(key, "***")
+        return message
 
     async def fetch(
         self,
@@ -144,16 +150,31 @@ class FIRMSAdapter(BaseAdapter):
             raise RuntimeError("NASA_FIRMS_KEY is not set")
 
         area = self._bbox(lat, lon)
-        results = await asyncio.gather(*[
-            self._fetch_instrument(area, src_key, label, conf_base)
-            for src_key, label, _, conf_base in _INSTRUMENTS
-        ], return_exceptions=True)
+        async def scan(key):
+            return await asyncio.gather(*[
+                self._fetch_instrument(area, src_key, label, conf_base, key)
+                for src_key, label, _, conf_base in _INSTRUMENTS
+            ], return_exceptions=True)
+
+        active = self._api_key
+        results = await scan(active)
+        # The legacy setting is also a FIRMS MAP_KEY. Never change keys on
+        # quota, permission, network or parsing failures.
+        if self._legacy_key and active != self._legacy_key and all(
+            isinstance(r, FIRMSRejected) and str(r) == "Invalid MAP_KEY" for r in results
+        ):
+            logger.warning("[FIRMS] primary MAP_KEY rejected, checking legacy configuration")
+            results = await scan(self._legacy_key)
+            if any(isinstance(r, list) for r in results):
+                self._api_key = self._legacy_key
 
         found: list[dict] = []
         status: dict[str, str] = {}
         for (src_key, *_), result in zip(_INSTRUMENTS, results):
             if isinstance(result, BaseException):
-                status[src_key] = self._redact(str(result) or type(result).__name__)
+                reason = str(result) if isinstance(result, FIRMSRejected) else type(result).__name__
+                status[src_key] = self._redact(reason)
+                logger.warning("[FIRMS] %s unavailable (%s)", src_key, status[src_key])
             else:
                 status[src_key] = "ok"
                 found.extend(result)
@@ -182,35 +203,41 @@ class FIRMSAdapter(BaseAdapter):
         src_key:    str,
         label:      str,
         conf_base:  float,
+        key:        Optional[str] = None,
     ) -> list[dict]:
         # /api/area/csv/{MAP_KEY}/{SOURCE}/{west,south,east,north}/{DAY_RANGE}
-        url    = f"{_BASE_URL}/{self._api_key}/{src_key}/{area}/{_LOOKBACK_DAYS}"
-        last_e: Optional[Exception] = None
+        key = self._api_key if key is None else key
+        if not key.isascii() or not key.replace("-", "").replace("_", "").isalnum():
+            raise FIRMSRejected("Malformed MAP_KEY setting")
+        url = f"{_BASE_URL}/{key}/{src_key}/{area}/{_LOOKBACK_DAYS}"
+        reason = "FIRMS request failed"
 
         for attempt in range(1, self.MAX_RETRIES + 1):
             try:
                 async with self._semaphore:
                     timeout = aiohttp.ClientTimeout(total=self.TIMEOUT_SECONDS)
-                    async with aiohttp.ClientSession(timeout=timeout) as session:
+                    async with aiohttp.ClientSession(timeout=timeout, headers={
+                        "User-Agent": "Meteorium/2.1 (+https://prexus.in)"
+                    }) as session:
                         async with session.get(url, allow_redirects=False) as resp:
                             text = await resp.text()
                             if resp.status == 200:
                                 return self._parse_csv(text, label, conf_base)
-                            message = "Invalid MAP_KEY" if "invalid map_key" in text.lower() else f"FIRMS HTTP {resp.status}"
-                            if resp.status < 500 and resp.status != 429:
+                            message = f"FIRMS HTTP {resp.status}"
+                            if resp.status in (400, 401) and "invalid map_key" in text.lower():
+                                message = "Invalid MAP_KEY"
+                            if resp.status < 500:
                                 raise FIRMSRejected(message)
-                            raise RuntimeError(message)
+                            reason = message
 
             except FIRMSRejected:
                 raise
             except Exception as e:
-                last_e = e
-                if attempt < self.MAX_RETRIES:
-                    await asyncio.sleep(2 ** (attempt - 1))
+                reason = "FIRMS request failed (" + type(e).__name__ + ")"
+            if attempt < self.MAX_RETRIES:
+                await asyncio.sleep(2 ** (attempt - 1))
 
-        reason = "FIRMS request failed (" + type(last_e).__name__ + ")"
-        logger.warning("[FIRMS] %s failed: %s", src_key, reason)
-        raise RuntimeError(reason)
+        raise FIRMSRejected(reason)
 
     def _parse_csv(
         self,

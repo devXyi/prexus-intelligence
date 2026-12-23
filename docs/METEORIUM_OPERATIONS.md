@@ -19,9 +19,9 @@ The legacy asset API stores three zeros when no score has been supplied. The das
 
 | Setting | Location and purpose |
 | --- | --- |
-| NASA_FIRMS_KEY | Engine. [FIRMS area API](https://firms.modaps.eosdis.nasa.gov/api/area/). Detections are thermal anomalies, including repeated observations. A blank, invalid or rejected response is a failure. |
+| NASA_FIRMS_KEY | Engine. [FIRMS area API](https://firms.modaps.eosdis.nasa.gov/api/area/). Detections are thermal anomalies, including repeated observations. A blank, invalid or rejected response is a failure. A distinct legacy FIRMS_API_KEY is checked only if every instrument explicitly rejects the primary map key. Quota errors never switch keys. |
 | CDS_KEY | Engine. Accept the [ERA5 time-series licence](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-timeseries?tab=download) as the licensed account holder. Use a CDS personal token. Jobs run asynchronously. Restarting discards pending jobs and in-memory caches. |
-| OPEN_METEO_API_KEY | Engine. Selects the customer forecast endpoint. The [free service](https://open-meteo.com/en/terms) permits non-commercial use only. Verify commercial rights before a commercial pilot. |
+| OPEN_METEO_API_KEY | Engine. Selects the customer forecast endpoint. HTTP 429 pauses new forecast calls on that worker for one minute. The [free service](https://open-meteo.com/en/terms) permits non-commercial use only. Verify commercial rights before a commercial pilot. |
 | NOTIFY_EMAILS, NOTIFY_FROM, RESEND_API_KEY | Gateway. HTTPS delivery via [Resend](https://resend.com/docs/api-reference/emails/send-email) with a verified sender. SMTP remains available on networks that allow it. Notifications include only a reference. Review pending notifications via the admin applications endpoint. Delivery is best effort. |
 | ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY | Gateway. Configure approved providers only. Provider selection reflects configuration. It cannot verify quota, billing or model access. |
 

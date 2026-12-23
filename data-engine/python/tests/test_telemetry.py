@@ -226,3 +226,54 @@ def test_partial_source_coverage(monkeypatch):
     block = asyncio.run(api._fire_block(19, 73))
     assert block["status"] == "partial"
     assert block["instruments"]["b"] == "error"
+
+
+def test_firms_legacy_only_after_explicit_key_rejection(monkeypatch, caplog):
+    seen = []
+    primary, legacy = "a" * 32, "b" * 32
+
+    def get(self, url, **kwargs):
+        seen.append(url)
+        if primary in url:
+            return FakeResp(200, "Invalid MAP_KEY.")
+        return FakeResp(200, HEADER + "\n" + FIRE)
+
+    monkeypatch.setenv("NASA_FIRMS_KEY", primary)
+    monkeypatch.setenv("FIRMS_API_KEY", legacy)
+    monkeypatch.setattr(aiohttp.ClientSession, "get", get)
+    adapter = FIRMSAdapter()
+    assert asyncio.run(adapter.detections(19, 73))[0]
+    assert len(seen) == 6
+    seen.clear()
+    assert asyncio.run(adapter.detections(19, 73))[0]
+    assert len(seen) == 3 and all(legacy in url for url in seen)
+    assert primary not in caplog.text and legacy not in caplog.text
+
+
+def test_firms_quota_does_not_use_second_key(monkeypatch, caplog):
+    urls = fake_firms(monkeypatch, 429, "private details")
+    monkeypatch.setenv("FIRMS_API_KEY", "z" * 32)
+    with pytest.raises(RuntimeError, match="FIRMS HTTP 429"):
+        asyncio.run(FIRMSAdapter().detections(19, 73))
+    assert len(urls) == 3 and all("z" * 32 not in url for url in urls)
+    assert "private details" not in caplog.text and "k" * 32 not in caplog.text
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 429])
+def test_weather_safe_errors_and_retry_budget(monkeypatch, caplog, status):
+    from adapters.open_meteo import OpenMeteoAdapter
+    calls = []
+
+    def get(self, url, **kwargs):
+        calls.append(url)
+        return FakeResp(status, "private details")
+
+    monkeypatch.setattr(aiohttp.ClientSession, "get", get)
+    monkeypatch.setenv("OPEN_METEO_API_KEY", "private-details")
+    adapter = OpenMeteoAdapter()
+    assert asyncio.run(adapter.fetch(19, 73)) == []
+    assert adapter.health_check().error == f"Forecast HTTP {status}"
+    if status == 429:
+        assert asyncio.run(adapter.fetch(20, 72)) == []
+    assert calls == ["https://customer-api.open-meteo.com/v1/forecast"]
+    assert "private details" not in caplog.text and "private-details" not in caplog.text

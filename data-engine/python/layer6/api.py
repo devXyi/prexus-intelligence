@@ -261,7 +261,15 @@ async def _fire_block(lat: float, lon: float) -> dict:
     except Exception as e:
         if "is not set" in str(e):
             return {"status": "not_configured", "error": "NASA FIRMS access is not configured"}
-        return {"status": "error", "error": "NASA FIRMS unavailable. Check the map key and quota."}
+        logger.warning("FIRMS scan failed (%s)", type(e).__name__)
+        reason = {
+            "Invalid MAP_KEY": "NASA FIRMS rejected the configured map key",
+            "Malformed MAP_KEY setting": "NASA FIRMS map key format is invalid",
+            "FIRMS HTTP 429": "NASA FIRMS quota reached. Try again later.",
+            "FIRMS returned an invalid CSV header": "NASA FIRMS did not return a detection table",
+            "Invalid FIRMS observation": "NASA FIRMS returned an invalid observation",
+        }.get(str(e), "NASA FIRMS unavailable. Check the map key and quota.")
+        return {"status": "error", "error": reason}
 
     nearest = sorted(found, key=lambda d: d["distance_km"])
     return {
@@ -288,7 +296,10 @@ async def _weather_block(lat: float, lon: float) -> dict:
     except asyncio.TimeoutError:
         return {"status": "error", "error": "Open-Meteo did not answer in time"}
     if not records:
-        return {"status": "error", "error": "Open-Meteo returned no usable forecast"}
+        reason = "Open-Meteo returned no usable forecast"
+        if hasattr(worker, "health") and worker.health().get("last_err") == "Forecast HTTP 429":
+            reason = "Open-Meteo quota reached. Try again later."
+        return {"status": "error", "error": reason}
     return {"status": "live", "readings": [
         {"variable": r.variable, "value": r.value, "unit": r.unit, "detail": r.metadata}
         for r in records
