@@ -1,5 +1,6 @@
 """FIRMS request format and failure handling, CDS protocol, and /telemetry. No network."""
 import asyncio
+from datetime import datetime, timezone
 import io
 import json
 import zipfile
@@ -137,13 +138,16 @@ def test_telemetry_endpoint(monkeypatch):
     from fastapi.testclient import TestClient
     from layer6 import api
 
-    fake_firms(monkeypatch, 200, f"{HEADER}\n{FIRE}\n")
+    stamp = datetime.now(timezone.utc)
+    live_row = FIRE.replace("2026-12-22,0730", stamp.strftime("%Y-%m-%d,%H%M"))
+    fake_firms(monkeypatch, 200, f"{HEADER}\n{live_row}\n")
     monkeypatch.setenv("ENGINE_SECRET", "s" * 40)
     monkeypatch.delenv("CDS_KEY", raising=False)
 
     async def no_weather(lat, lon):
         return {"status": "error", "error": "offline in tests"}
 
+    monkeypatch.setenv("OPEN_METEO_API_KEY", "fixture")
     monkeypatch.setattr(api, "_weather_block", no_weather)
     api._live_cache.clear()
     with TestClient(api.app) as client:
@@ -204,7 +208,9 @@ def test_weather_ignores_missing_values():
                       "precipitation_sum": [None] * 7},
             "hourly": {"temperature_2m": [36, None, 20], "wind_gusts_10m": [None]}}
     records = {r.variable: r for r in adapter._parse(19, 73, data)}
-    assert set(records) == {"heat_stress_prob_7d"}
+    assert set(records) == {"heat_stress_prob_7d", "temperature_2m_max"}
+    assert records["temperature_2m_max"].value == 39
+    assert "precipitation_sum" not in records and "temp_anomaly_c" not in records
     assert records["heat_stress_prob_7d"].value == 0.5
 
 

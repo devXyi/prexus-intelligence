@@ -173,8 +173,8 @@ func TestPG_AuthAndAlerts_TenantIsolation(t *testing.T) {
 	if code, b := get(tb); code != 200 || len(b) != 0 {
 		t.Fatalf("tenant leak: B sees %v", b)
 	}
-	if w := doJSON(r, "GET", "/assets", nil, map[string]string{"Authorization": "Bearer " + tb}); strings.Contains(w.Body.String(), "AST-1") {
-		t.Fatal("B can list A's assets")
+	if w := doJSON(r, "GET", "/assets", nil, map[string]string{"Authorization": "Bearer " + tb}); w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != "[]" {
+		t.Fatalf("B should see an empty asset array, got %d %s", w.Code, w.Body.String())
 	}
 	if w := doJSON(r, "GET", "/alerts", nil, nil); w.Code != 401 {
 		t.Fatalf("unauthenticated alerts: %d", w.Code)

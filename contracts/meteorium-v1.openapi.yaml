@@ -1,0 +1,107 @@
+openapi: 3.1.0
+info:
+  title: Meteorium point observations
+  version: 1.0.0
+paths:
+  /api/v1/observations:
+    post:
+      operationId: checkLocation
+      summary: Inspect environmental evidence for one authorized point
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lat, lon]
+              properties:
+                lat: {type: number, minimum: -90, maximum: 90}
+                lon: {type: number, minimum: -180, maximum: 180}
+      responses:
+        '200':
+          description: A successful lookup may have no usable evidence. Inspect each source separately.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Observation'}
+        '401': {description: Sign-in required}
+        '403': {description: Missing risk permission}
+        '422': {description: Invalid point}
+        '429': {description: Rate limited}
+        '503': {description: Engine unavailable}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Observation:
+      type: object
+      required: [schema_version, generated_at, lat, lon, status, calibrated, evidence, warnings, firms, weather, era5]
+      properties:
+        schema_version: {const: '1.0'}
+        generated_at: {type: string, format: date-time}
+        lat: {type: number, minimum: -90, maximum: 90}
+        lon: {type: number, minimum: -180, maximum: 180}
+        status: {enum: [complete, partial, unavailable]}
+        calibrated: {const: false}
+        warnings: {type: array, items: {type: string}}
+        evidence:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: {$ref: '#/components/schemas/Evidence'}
+        firms: {$ref: '#/components/schemas/Block'}
+        weather: {$ref: '#/components/schemas/Block'}
+        era5: {$ref: '#/components/schemas/Block'}
+    Block:
+      type: object
+      required: [status]
+      properties:
+        status: {enum: [live, partial, pending, stale, not_configured, error]}
+        error: {type: string}
+        count: {type: [integer, 'null'], minimum: 0}
+        fires:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required: [lat, lon, acquired, instrument, distance_km, frp]
+            properties:
+              acquired: {type: string, format: date-time}
+              instrument: {type: string}
+              distance_km: {type: number, minimum: 0}
+              frp: {type: number, minimum: 0}
+              lat: {type: number}
+              lon: {type: number}
+        readings:
+          type: array
+          items:
+            type: object
+            required: [variable, value, unit, detail]
+            properties:
+              variable: {type: string}
+              value: {type: number}
+              unit: {type: string}
+              detail: {type: object}
+    Evidence:
+      type: object
+      required: [source_id, field, provider, dataset, dataset_version, spatial_resolution,
+        licence, units, data_class, observed_at, valid_from, valid_to, retrieved_at,
+        expires_at, quality, quality_flags, normalized_sha256]
+      properties:
+        source_id: {enum: [firms, open_meteo, era5]}
+        field: {enum: [firms, weather, era5]}
+        provider: {type: string}
+        dataset: {type: string}
+        dataset_version: {type: [string, 'null']}
+        spatial_resolution: {type: [string, 'null']}
+        licence: {type: string, format: uri}
+        units: {type: object, additionalProperties: {type: string}}
+        data_class: {enum: [OBSERVED, FORECAST, MODELLED, ILLUSTRATIVE, STALE, UNAVAILABLE]}
+        observed_at: {type: [string, 'null'], format: date-time}
+        valid_from: {type: [string, 'null'], format: date}
+        valid_to: {type: [string, 'null'], format: date}
+        retrieved_at: {type: [string, 'null'], format: date-time}
+        expires_at: {type: [string, 'null'], format: date-time}
+        quality: {enum: [live, partial, pending, stale, not_configured, error]}
+        quality_flags: {type: array, items: {type: string}}
+        normalized_sha256: {type: [string, 'null'], pattern: '^[a-f0-9]{64}$'}
