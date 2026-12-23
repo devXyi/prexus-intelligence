@@ -129,33 +129,39 @@ class AssetFeatures:
     country_code: str
 
     # Physical hazard features
-    temp_anomaly_c:       float = 0.0
-    precip_anomaly_pct:   float = 0.0
-    heat_stress_prob:     float = 0.0
-    drought_index:        float = 0.0
-    extreme_wind_prob:    float = 0.0
-    fire_prob_25km:       float = 0.0
-    fire_prob_100km:      float = 0.0
-    fire_hazard_score:    float = 0.0
-    flood_susceptibility: float = 0.0
-    soil_moisture:        float = 0.25
-    wind_speed_ms:        float = 5.0
+    temp_anomaly_c:       Optional[float] = None
+    precip_anomaly_pct:   Optional[float] = None
+    heat_stress_prob:     Optional[float] = None
+    drought_index:        Optional[float] = None
+    extreme_wind_prob:    Optional[float] = None
+    fire_prob_25km:       Optional[float] = None
+    fire_prob_100km:      Optional[float] = None
+    fire_hazard_score:    Optional[float] = None
+    flood_susceptibility: Optional[float] = None
+    soil_moisture:        Optional[float] = None
+    wind_speed_ms:        Optional[float] = None
 
     # Transition risk features
-    co2_intensity_norm:    float = 0.5
-    transition_risk_score: float = 0.4
-    carbon_policy_risk:    float = 0.4
-    emissions_yoy_pct:     float = 0.0
+    co2_intensity_norm:    Optional[float] = None
+    transition_risk_score: Optional[float] = None
+    carbon_policy_risk:    Optional[float] = None
+    emissions_yoy_pct:     Optional[float] = None
 
     # Scenario projections
-    temp_delta_2050_c:         float = 0.0
-    extreme_heat_days_2050:    float = 0.0
-    precip_change_2050_pct:    float = 0.0
+    temp_delta_2050_c:         Optional[float] = None
+    extreme_heat_days_2050:    Optional[float] = None
+    precip_change_2050_pct:    Optional[float] = None
+
+    burn_scar_signal: Optional[float] = None
+    vegetation_stress: Optional[float] = None
+    ndvi: Optional[float] = None
+    flood_signal: Optional[float] = None
+    sea_level: Optional[float] = None
 
     # Source metadata
     sources:      Dict[str, str] = field(default_factory=dict)
     computed_at:  datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    confidence:   float = 0.5
+    confidence:   Optional[float] = None
 
     @property
     def freshness_score(self) -> float:

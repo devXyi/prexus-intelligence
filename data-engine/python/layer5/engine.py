@@ -46,6 +46,20 @@ except ImportError:
 # RiskEngine
 # ─────────────────────────────────────────────────────────────────────────────
 
+REQUIRED_SIGNALS = (
+    "temp_anomaly_c", "heat_stress_prob", "drought_index", "precip_anomaly_pct",
+    "fire_prob_100km", "fire_hazard_score", "extreme_wind_prob", "wind_speed_ms",
+    "flood_signal", "burn_scar_signal", "vegetation_stress", "ndvi", "sea_level",
+    "co2_intensity_norm", "carbon_policy_risk", "transition_risk_score",
+)
+
+
+class InsufficientEvidence(ValueError):
+    def __init__(self, missing):
+        self.missing = missing
+        super().__init__("Required assessment inputs unavailable")
+
+
 class RiskEngine:
     """
     Feature-store–based risk scoring engine.
@@ -88,6 +102,10 @@ class RiskEngine:
         .transition_risk, .composite_risk, .engine.
         """
         fmap = _to_feature_map(features)
+        missing = [k for k in REQUIRED_SIGNALS
+                   if type(fmap.get(k)) not in (int, float) or not math.isfinite(fmap[k])]
+        if missing:
+            raise InsufficientEvidence(missing)
 
         physical_risk   = self._physical_risk(fmap, asset_type)
         transition_risk = self._transition_risk(fmap, scenario, horizon_days)
@@ -118,10 +136,6 @@ class RiskEngine:
                 value_mm, scenario, horizon_days, self.n_draws,
             )
             engine_tag = "python"
-
-        # Blend in FeatureStore confidence if available
-        feature_conf = float(fmap.get("confidence", 1.0))
-        confidence   = confidence * (0.7 + 0.3 * feature_conf)
 
         return AssetRiskResult(
             asset_id         = asset_id,
@@ -202,12 +216,12 @@ class RiskEngine:
     def _physical_risk(self, f: dict, asset_type: str) -> float:
         vuln = ASSET_VULNERABILITY.get(asset_type.lower(), 1.0)
 
-        def get(k: str, default: float = 0.0) -> float:
-            return float(f.get(k, default))
+        def get(k: str) -> float:
+            return float(f[k])
 
         heat = max(
             _sigmoid(get("temp_anomaly_c"), center=1.5, steepness=0.8),
-            get("heat_stress_prob_7d"),
+            get("heat_stress_prob"),
         )
         drought = min(
             1.0,
@@ -217,7 +231,7 @@ class RiskEngine:
         fire  = min(1.0, get("fire_prob_100km") * 0.6 + get("fire_hazard_score") * 0.4)
         wind  = min(
             1.0,
-            get("extreme_wind_prob_7d") * 0.7
+            get("extreme_wind_prob") * 0.7
             + max(0.0, (get("wind_speed_ms") - 15.0) / 25.0) * 0.3,
         )
         precip_flood = max(0.0, get("precip_anomaly_pct") / 80.0)
@@ -227,10 +241,10 @@ class RiskEngine:
         # Satellite confirmation (orthogonal signals only)
         fire    = min(1.0, fire    * (1.0 + get("burn_scar_signal")  * 0.40))
         drought = min(1.0, drought * (1.0 + get("vegetation_stress") * 0.30))
-        ndvi_stress = max(0.0, 0.5 - get("ndvi", 0.5))
+        ndvi_stress = max(0.0, 0.5 - get("ndvi"))
         heat    = min(1.0, heat    * (1.0 + ndvi_stress              * 0.20))
 
-        sea_level = 0.0  # TODO: NOAA SLR projections
+        sea_level = get("sea_level")
 
         composite = (
             heat      * 0.22
@@ -243,8 +257,8 @@ class RiskEngine:
         return min(1.0, max(0.0, composite * vuln))
 
     def _transition_risk(self, f: dict, scenario: str, horizon_days: int) -> float:
-        def get(k: str, default: float = 0.0) -> float:
-            return float(f.get(k, default))
+        def get(k: str) -> float:
+            return float(f[k])
 
         carbon_price = {
             "ssp119": 250.0, "paris": 250.0,

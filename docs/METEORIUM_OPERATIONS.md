@@ -36,3 +36,19 @@ The legacy asset API stores three zeros when no score has been supplied. The das
 ## Conditions for institutional use
 
 Require observed-loss backtesting, model versioning, source licences, independent access-control review, an approved data region and provider list, durable audit and backup storage, alerting, load tests, recovery drills and a verified egress policy. The repository's offline control-plane checks cover that component only.
+
+## Foundation v0.4 rollout
+
+The reference baseline was 92f2a69. The portal session and demo submission repair landed in 9296d5e. Deploy the gateway and engine before switching clients. Keep the same ENGINE_SECRET on both. POST /api/v1/observations and POST /telemetry share authentication, risk:run permission, rate limits and response shape. Use the [OpenAPI contract](../contracts/meteorium-v1.openapi.yaml). No database migration is required. The next lookup replaces old local feature entries. Old entries without the nullable-v1 marker are ignored.
+
+The v1 envelope identifies the provider, product, resolution, units, evidence class and quality for each block. Times are UTC. observed_at is the most recent satellite acquisition in range. Validity dates describe forecasts or historical periods. A null version means the connector has no authoritative product version. normalized_sha256 covers the UTF-8 JSON object with keys lat, lon, source_id and block, encoded with Python json.dumps using sorted keys, ASCII escaping and compact separators. This fingerprint covers a transformed response. It cannot verify raw upstream bytes. Cache freshness is ten minutes for weather and fires, twelve hours for historical reanalysis. Do not use generated_at as the data acquisition time.
+
+### Source controls
+
+- Use a valid NASA FIRMS map key. A partial scan with no reported detections has null count. No detection does not prove absence of fire.
+- Hosted Open-Meteo needs OPEN_METEO_API_KEY. Only a local, non-production process explicitly marked METEORIUM_USAGE=noncommercial can use the free service. Forecast hour fractions describe samples and have no claim to calibrated probability.
+- The licence holder must accept the CDS dataset terms. Only then set CDS_LICENCE_ACCEPTED=1 and CDS_KEY on the engine. The flag records an operator assertion. The service cannot independently verify the agreement.
+- NASA POWER, NOAA GFS and direct ECMWF Open Data have descriptors only. Carbon Monitor is disabled pending review. For each future adapter, record rights and limits, validate schemas, units and times, add fixture and live acceptance tests and implement admission before enabling retrieval. /sources reports a catalogue separately from runtime connector status.
+- The multi-hazard model requires inputs that current connectors cannot supply. Incomplete assessments return HTTP 503 with missing fields and a null result. The interactive scenario endpoint remains illustrative. Do not turn stored user-entered scores into scientific measurements.
+
+If the release regresses, roll the static client back first, then roll back both services to the preceding reviewed revision. Retain the current secrets and commercial restrictions. Disable unlicensed feeds before reverting admission code. Discard local feature caches instead of reusing old computed defaults. Repeat /ready, authenticated observations, denied-access and missing-data checks. A successful CI run or valid HTTP response alone cannot establish provider or scientific validity.

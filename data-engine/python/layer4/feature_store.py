@@ -6,6 +6,8 @@ For each registered asset: extract all environmental signals,
 construct feature vector, compute confidence, cache for risk engine.
 """
 
+import math
+from dataclasses import fields
 import hashlib
 import json
 import logging
@@ -105,21 +107,18 @@ class FeatureStore:
         """
         now = datetime.now(timezone.utc)
 
-        # Step 1: Push records into Layer 3 tiles
-        self.preprocessor.process_telemetry(telemetry, lat, lon)
-
-        # Step 2: Build flat feature dict from telemetry
-        flat: dict[str, float] = {}
-        sources: dict[str, str] = {}
-        for rec in telemetry:
-            flat[rec.variable]    = rec.value
+        # Raw values are not interchangeable with normalized, unversioned tile data.
+        valid = [r for r in telemetry if r.source and r.unit and
+                 type(r.value) in (int, float) and math.isfinite(r.value) and
+                 r.metadata.get("status") not in {"unavailable", "stale", "partial"} and
+                 isinstance(r.timestamp, datetime) and r.timestamp.tzinfo is not None and 0 <= (now-r.timestamp).total_seconds() < 86400 and
+                 type(r.freshness_hours) in (float, int) and 0 <= r.freshness_hours < 24 and r.lat == lat and r.lon == lon and
+                 r.metadata.get("valid_samples") == r.metadata.get("expected_samples")]
+        self.preprocessor.process_telemetry(valid, lat, lon)
+        flat, sources = {}, {}
+        for rec in sorted(valid, key=lambda r: r.timestamp):
+            flat[rec.variable] = rec.value
             sources[rec.variable] = rec.source
-
-        # Step 3: Also pull any cached tile features from Layer 3
-        tile_feats = self.preprocessor.get_features_for_cell(lat, lon, scenario)
-        for k, v in tile_feats.items():
-            if k not in flat:   # telemetry is fresher than tiles
-                flat[k] = v
 
         # Step 4: Construct AssetFeatures
         h3_idx = self.preprocessor.lat_lon_to_h3(lat, lon)
@@ -132,77 +131,59 @@ class FeatureStore:
             country_code = country_code,
 
             # Physical hazards
-            temp_anomaly_c       = flat.get("temp_anomaly_c",        0.0),
-            precip_anomaly_pct   = flat.get("precip_anomaly_pct",    0.0),
-            heat_stress_prob     = flat.get("heat_stress_prob_7d",   0.0),
-            drought_index        = flat.get("drought_index",         0.0),
-            extreme_wind_prob    = flat.get("extreme_wind_prob_7d",  0.0),
-            fire_prob_25km       = flat.get("fire_prob_25km",        0.0),
-            fire_prob_100km      = flat.get("fire_prob_100km",       0.0),
-            fire_hazard_score    = flat.get("fire_hazard_score",     0.0),
+            temp_anomaly_c       = flat.get("temp_anomaly_c"),
+            precip_anomaly_pct   = flat.get("precip_anomaly_pct"),
+            heat_stress_prob     = flat.get("heat_stress_prob_7d"),
+            drought_index        = flat.get("drought_index"),
+            extreme_wind_prob    = flat.get("extreme_wind_prob_7d"),
+            fire_prob_25km       = flat.get("fire_prob_25km"),
+            fire_prob_100km      = flat.get("fire_prob_100km"),
+            fire_hazard_score    = flat.get("fire_hazard_score"),
             flood_susceptibility = self._estimate_flood(flat),
-            soil_moisture        = flat.get("soil_moisture",         0.25),
-            wind_speed_ms        = flat.get("wind_speed_ms",         5.0),
+            soil_moisture        = flat.get("soil_moisture"),
+            wind_speed_ms        = flat.get("wind_speed_ms"),
 
             # Transition risk
-            co2_intensity_norm    = flat.get("co2_intensity_norm",    0.5),
-            transition_risk_score = flat.get("transition_risk_score", 0.4),
-            carbon_policy_risk    = flat.get("carbon_policy_risk",    0.4),
-            emissions_yoy_pct     = flat.get("emissions_yoy_change_pct", 0.0),
+            co2_intensity_norm    = flat.get("co2_intensity_norm"),
+            transition_risk_score = flat.get("transition_risk_score"),
+            carbon_policy_risk    = flat.get("carbon_policy_risk"),
+            emissions_yoy_pct     = flat.get("emissions_yoy_change_pct"),
 
             # Scenario projections (from CMIP6 tiles if available)
-            temp_delta_2050_c      = flat.get("temp_projection_2050", 0.0),
-            extreme_heat_days_2050 = flat.get("extreme_heat_days_2050", 0.0),
-            precip_change_2050_pct = flat.get("precip_projection_2050", 0.0),
+            temp_delta_2050_c      = flat.get("temp_projection_2050"),
+            extreme_heat_days_2050 = flat.get("extreme_heat_days_2050"),
+            precip_change_2050_pct = flat.get("precip_projection_2050"),
 
+            burn_scar_signal = flat.get("burn_scar_signal"),
+            vegetation_stress = flat.get("vegetation_stress"),
+            ndvi = flat.get("ndvi"),
+            flood_signal = flat.get("flood_signal"),
+            sea_level = flat.get("sea_level"),
             sources     = sources,
             computed_at = now,
-            confidence  = self._calc_confidence(telemetry),
+            confidence  = None,
         )
 
         # Step 5: Cache it
         self._cache(features)
         return features
 
-    def _estimate_flood(self, flat: dict) -> float:
+    def _estimate_flood(self, flat: dict) -> Optional[float]:
         """Estimate flood susceptibility from available signals."""
-        precip_anom = flat.get("precip_anomaly_pct", 0.0)
-        soil        = flat.get("soil_moisture", 0.25)
+        precip_anom = flat.get("precip_anomaly_pct")
+        soil        = flat.get("soil_moisture")
+        if precip_anom is None or soil is None:
+            return None
         flood_from_precip = max(0.0, precip_anom / 100.0) * 0.7
         soil_sat          = max(0.0, (soil - 0.3) / 0.4)
         return min(1.0, flood_from_precip + soil_sat * 0.3)
 
-    def _calc_confidence(self, telemetry: list[TelemetryRecord]) -> float:
-        """Overall confidence from source freshness and coverage."""
-        if not telemetry:
-            return 0.1
-        source_types = {rec.source for rec in telemetry}
-        base_conf    = min(1.0, len(source_types) / 3.0)   # 3+ sources = full conf
-        avg_rec_conf = sum(r.confidence for r in telemetry) / len(telemetry)
-        freshness    = sum(1 for r in telemetry if r.freshness_hours < 24) / len(telemetry)
-        return round(base_conf * 0.3 + avg_rec_conf * 0.4 + freshness * 0.3, 4)
-
-    # ── Cache operations ──────────────────────────────────────────────────────
-
     def _cache(self, features: AssetFeatures):
-        feat_dict = {
-            "temp_anomaly_c":        features.temp_anomaly_c,
-            "precip_anomaly_pct":    features.precip_anomaly_pct,
-            "heat_stress_prob":      features.heat_stress_prob,
-            "drought_index":         features.drought_index,
-            "extreme_wind_prob":     features.extreme_wind_prob,
-            "fire_prob_25km":        features.fire_prob_25km,
-            "fire_prob_100km":       features.fire_prob_100km,
-            "fire_hazard_score":     features.fire_hazard_score,
-            "flood_susceptibility":  features.flood_susceptibility,
-            "soil_moisture":         features.soil_moisture,
-            "wind_speed_ms":         features.wind_speed_ms,
-            "co2_intensity_norm":    features.co2_intensity_norm,
-            "transition_risk_score": features.transition_risk_score,
-            "carbon_policy_risk":    features.carbon_policy_risk,
-            "emissions_yoy_pct":     features.emissions_yoy_pct,
-            "temp_delta_2050_c":     features.temp_delta_2050_c,
+        attrs = {f.name for f in fields(features)} - {
+            "asset_id", "h3_index", "lat", "lon", "country_code", "computed_at", "sources", "confidence"
         }
+        feat_dict = {k: getattr(features, k) for k in attrs}
+        feat_dict["_schema"] = "nullable-v1"
         with self._conn() as conn:
             conn.execute("""
                 INSERT OR REPLACE INTO asset_features
@@ -239,6 +220,8 @@ class FeatureStore:
             return None
 
         feat_dict = json.loads(row["features_json"])
+        if feat_dict.pop("_schema", None) != "nullable-v1":
+            return None  # old caches cannot distinguish missing from imputed values
         sources   = json.loads(row["sources_json"] or "{}")
         computed  = datetime.fromisoformat(row["computed_at"])
 
@@ -262,16 +245,9 @@ class FeatureStore:
 
     def get_feature_snapshot(self, features: AssetFeatures) -> dict:
         """Compact snapshot for API response."""
-        return {
-            "temp_anomaly_c":      round(features.temp_anomaly_c,       3),
-            "fire_prob_100km":     round(features.fire_prob_100km,       3),
-            "drought_index":       round(features.drought_index,         3),
-            "heat_stress_prob":    round(features.heat_stress_prob,      3),
-            "co2_intensity_norm":  round(features.co2_intensity_norm,    3),
-            "carbon_policy_risk":  round(features.carbon_policy_risk,    3),
-            "flood_susceptibility":round(features.flood_susceptibility,  3),
-            "wind_speed_ms":       round(features.wind_speed_ms,         2),
-        }
+        return {f.name: getattr(features, f.name) for f in fields(features)
+                if f.name not in {"asset_id", "h3_index", "lat", "lon", "country_code",
+                                  "computed_at", "confidence", "sources"}}
 
     def stats(self) -> dict:
         with self._conn() as conn:

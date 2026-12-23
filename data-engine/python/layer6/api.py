@@ -38,7 +38,8 @@ from layer1.workers import WorkerRegistry
 from layer2.lake import DataLake
 from layer3.preprocessor import GeospatialPreprocessor
 from layer4.feature_store import FeatureStore
-from layer5.engine import RiskEngine, RUST_AVAILABLE
+from layer5.engine import RiskEngine, RUST_AVAILABLE, InsufficientEvidence
+from core.observations import ingest, envelope, catalog
 
 logging.basicConfig(
     level   = logging.INFO,
@@ -193,6 +194,15 @@ protected = APIRouter(dependencies=[Depends(require_engine_auth)])
 
 # ─── Health ───────────────────────────────────────────────────────────────────
 
+@app.exception_handler(InsufficientEvidence)
+async def incomplete_assessment(request, exc):
+    return JSONResponse(status_code=503, content={
+        "schema_version": "1.0", "data_class": "UNAVAILABLE", "status": "unavailable",
+        "result": None, "calibrated": False, "missing": exc.missing,
+        "error": "Required assessment inputs unavailable.",
+    })
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "service": "meteorium-engine", "version": "2.1.0"}
@@ -220,6 +230,8 @@ async def list_sources():
     """Layer 0: Return full source registry."""
     from layer0.sources import REGISTRY, FREE_SOURCES, KEYED_SOURCES
     return {
+        "inventory_only": True,
+        "connectors": catalog(),
         "total":        len(REGISTRY),
         "free":         len(FREE_SOURCES),
         "keyed":        len(KEYED_SOURCES),
@@ -300,7 +312,12 @@ async def _weather_block(lat: float, lon: float) -> dict:
         if hasattr(worker, "health") and worker.health().get("last_err") == "Forecast HTTP 429":
             reason = "Open-Meteo quota reached. Try again later."
         return {"status": "error", "error": reason}
-    return {"status": "live", "readings": [
+    period = records[0].metadata.get("period", {})
+    incomplete = len(records) < 5 or not period or any(
+        r.metadata.get("valid_samples") != r.metadata.get("expected_samples") for r in records)
+    return {"status": "partial" if incomplete else "live",
+            "period": period, "quality_flags": ["incomplete_forecast"] if incomplete else [],
+            "readings": [
         {"variable": r.variable, "value": r.value, "unit": r.unit, "detail": r.metadata}
         for r in records
     ]}
@@ -338,21 +355,23 @@ async def _cached_block(name: str, lat: float, lon: float, fetch) -> dict:
     return await asyncio.shield(_pending[key])
 
 
+@protected.post("/api/v1/observations")
 @protected.post("/telemetry")
 async def telemetry(req: TelemetryRequest):
-    """Fire, weather and ERA5 state for one location. Each source reports its own status."""
-    _era5.status(req.lat, req.lon)  # Queue reanalysis without slowing down current feeds.
-    fires, weather = await asyncio.gather(
-        _cached_block("firms",      req.lat, req.lon, _fire_block),
-        _cached_block("open_meteo", req.lat, req.lon, _weather_block),
+    """Authenticated point lookup. Check each source policy before cache or egress."""
+    async def lookup(key, loader):
+        async def fetch(lat, lon):
+            return await _cached_block(key, lat, lon, loader)
+        return await ingest(key, fetch, req.lat, req.lon)
+
+    async def history(lat, lon):
+        return _era5.status(lat, lon)
+
+    fires, weather, era5 = await asyncio.gather(
+        lookup("firms", _fire_block), lookup("open_meteo", _weather_block),
+        ingest("era5", history, req.lat, req.lon),
     )
-    return {
-        "lat": req.lat, "lon": req.lon,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "firms": fires,
-        "weather": weather,
-        "era5": _era5.status(req.lat, req.lon),
-    }
+    return envelope(req.lat, req.lon, fires, weather, era5)
 
 
 # ─── Main risk endpoints ──────────────────────────────────────────────────────
@@ -378,9 +397,7 @@ async def score_asset(
     )
 
     if not telemetry:
-        raise HTTPException(
-            503, "All telemetry sources unavailable — cannot compute risk"
-        )
+        raise InsufficientEvidence(["telemetry"])
 
     # ── Layer 4: Extract features ─────────────────────────────────────────────
     features = _store.extract(
@@ -409,12 +426,14 @@ async def score_asset(
         "telemetry_records": len(telemetry),
         "elapsed_ms":        round(elapsed_ms, 1),
         "from_cache":        False,
+        "data_class": "ILLUSTRATIVE", "schema_version": "1.0",
+        "confidence": None, "sources": features.sources,
         "calibrated":        False,
         "disclaimer":        "Illustrative model. No validation against observed losses.",
         "pipeline": {
             "layer1": f"{len(telemetry)} records from {len({r.source for r in telemetry})} sources",
             "layer3": "H3 tiles updated",
-            "layer4": f"confidence={features.confidence:.2f}",
+            "layer4": "Inputs present. Accuracy unvalidated.",
             "layer5": f"engine={result.engine}",
         }
     }
@@ -447,7 +466,7 @@ async def score_portfolio(
                 a.lat, a.lon, a.country_code
             )
             if not tel:
-                raise HTTPException(503, "Asset telemetry unavailable")
+                raise InsufficientEvidence(["telemetry"])
             feat = _store.extract(
                 asset_id=a.asset_id, lat=a.lat, lon=a.lon,
                 country_code=a.country_code, telemetry=tel,
@@ -471,6 +490,8 @@ async def score_portfolio(
             return_exceptions=True,
         )
         for r in batch_results:
+            if isinstance(r, InsufficientEvidence):
+                raise r
             if not isinstance(r, dict):
                 raise HTTPException(503, "Portfolio incomplete. An asset could not be scored.")
             asset_scores.append(r)
@@ -480,7 +501,7 @@ async def score_portfolio(
 
     return {
         **portfolio.to_dict(),
-        "calibrated": False,
+        "calibrated": False, "data_class": "ILLUSTRATIVE", "confidence": None,
         "elapsed_ms": round(elapsed, 1),
     }
 
@@ -510,6 +531,7 @@ async def stress_test(
     )
 
     return {
+        "calibrated": False, "data_class": "ILLUSTRATIVE",
         "asset_id": req.asset_id,
         "scenarios": [
             {"label": l, "composite_risk": round(c, 4),
@@ -543,6 +565,7 @@ async def loss_histogram(
     )
 
     return {
+        "calibrated": False, "data_class": "ILLUSTRATIVE",
         "asset_id": req.asset_id,
         "histogram": [
             {"lower": b[0], "upper": b[1], "frequency": round(b[2], 6)}
@@ -619,11 +642,16 @@ class SimulateRequest(BaseModel):
 async def simulate_event(req: SimulateRequest):
     """Scenario simulation used by the UI's Run Simulation button (CAT v0)."""
     from catmodel.simulate import simulate_event as _sim
-    return _sim(
+    result = _sim(
         hazard=req.scenario, intensity=req.intensity, duration_days=req.duration_days,
         target_year=req.rcp_year, rcp=req.rcp_scenario, value_mm=req.value_usd_mm,
         composite_risk=req.composite_risk, asset_type=req.asset_type, seed=req.seed,
     )
+    fields = getattr(req, "model_fields_set", None)
+    if fields is None:
+        fields = req.__fields_set__
+    return {**result, "schema_version": "1.0", "data_class": "ILLUSTRATIVE", "calibrated": False,
+            "default_inputs": {k: v for k, v in vars(req).items() if k not in fields and v is not None}}
 
 
 app.include_router(protected)

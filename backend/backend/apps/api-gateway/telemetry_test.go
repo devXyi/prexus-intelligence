@@ -12,7 +12,7 @@ import (
 func TestTelemetryEndToEnd(t *testing.T) {
 	var hits atomic.Int32
 	engine := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/telemetry" || r.Header.Get("Authorization") != "Bearer engine-test" {
+		if (r.URL.Path != "/telemetry" && r.URL.Path != "/api/v1/observations") || r.Header.Get("Authorization") != "Bearer engine-test" {
 			t.Error("incorrect upstream request")
 		}
 		hits.Add(1)
@@ -43,8 +43,17 @@ func TestTelemetryEndToEnd(t *testing.T) {
 			t.Errorf("role %s: status %d", role, w.Code)
 		}
 	}
-	if hits.Load() != 1 {
-		t.Fatal("expected only one authenticated engine request")
+	if w := doJSON(r, "POST", "/api/v1/observations", map[string]int{"lat": 0, "lon": 0}, nil); w.Code != 401 {
+		t.Fatal("v1 accepted anonymous access")
+	}
+	token, err := issueToken("sample", "test@example.org", "user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w = doJSON(r, "POST", "/api/v1/observations", map[string]int{"lat": 0, "lon": 0},
+		map[string]string{"Authorization": "Bearer " + token})
+	if w.Code != 200 || w.Header().Get("Cache-Control") != "private, no-store" || hits.Load() != 2 {
+		t.Fatal("expected two authenticated and uncached engine requests")
 	}
 }
 

@@ -193,7 +193,7 @@ class FIRMSAdapter(BaseAdapter):
 
     async def _fetch_raw(self, lat: float, lon: float, **kwargs) -> list[dict]:
         found, status = await self.detections(lat, lon)
-        if not found and any(v != "ok" for v in status.values()):
+        if any(v != "ok" for v in status.values()):
             raise RuntimeError("Incomplete FIRMS coverage")
         return found
 
@@ -268,7 +268,7 @@ class FIRMSAdapter(BaseAdapter):
             try:
                 det_lat = float(row.get("latitude",  0))
                 det_lon = float(row.get("longitude", 0))
-                frp     = float(row.get("frp", 0) or 0)
+                frp     = float(row["frp"])
                 if not (-90 <= det_lat <= 90 and -180 <= det_lon <= 180
                         and math.isfinite(frp) and frp >= 0):
                     raise ValueError("Invalid FIRMS values")
