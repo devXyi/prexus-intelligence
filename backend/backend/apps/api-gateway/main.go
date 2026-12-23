@@ -27,7 +27,7 @@ import (
 	"golang.org/x/time/rate"
 )
 
-const VERSION = "2.2.0"
+const VERSION = "2.3.0"
 
 // ── Per-IP rate limiting ──────────────────────────────────────────────────────
 
@@ -159,7 +159,7 @@ func validateConfig(env string) (fatal, warn []string) {
 	if s := os.Getenv("JWT_SECRET"); s == "" {
 		fatal = append(fatal, "JWT_SECRET is not set")
 	} else if len(s) < 32 {
-		if prod {
+		if prod || os.Getenv("RENDER") == "true" {
 			fatal = append(fatal, "JWT_SECRET must be at least 32 characters")
 		} else {
 			warn = append(warn, "JWT_SECRET is shorter than 32 characters")
@@ -182,8 +182,8 @@ func validateConfig(env string) (fatal, warn []string) {
 			warn = append(warn, "TRUSTED_PROXIES is unset behind a proxy — every client will share one rate-limit bucket")
 		}
 	}
-	if !smtpConfigured() {
-		warn = append(warn, "SMTP_* / NOTIFY_EMAILS not fully set — applications are stored but not emailed")
+	if !mailConfigured() {
+		warn = append(warn, "Application email is not configured. Applications are stored in the database.")
 	}
 	return
 }
@@ -240,6 +240,8 @@ func buildRouter() *gin.Engine {
 		auth.POST("/risk/portfolio", RequirePermission("risk:run"), proxyToDataEngine("/risk/portfolio"))
 		auth.POST("/risk/stress-test", RequirePermission("risk:run"), proxyToDataEngine("/risk/stress-test"))
 		auth.POST("/risk/simulate", RequirePermission("risk:run"), proxyToDataEngine("/risk/simulate"))
+		auth.POST("/telemetry", RequirePermission("risk:run"), telemetryLimit(), proxyToDataEngine("/telemetry"))
+		auth.GET("/ai/providers", RequirePermission("risk:run"), handleAIProviders)
 		auth.GET("/risk/health", RequirePermission("risk:run"), proxyToDataEngineGET("/risk/health"))
 		auth.GET("/sources", RequirePermission("risk:run"), proxyToDataEngineGET("/sources"))
 		auth.GET("/lake/stats", RequirePermission("risk:run"), proxyToDataEngineGET("/lake/stats"))
@@ -267,7 +269,7 @@ func main() {
 		port = "8080"
 	}
 	env := os.Getenv("ENV")
-	if env == "production" {
+	if env == "production" || os.Getenv("RENDER") == "true" {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
@@ -321,6 +323,9 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 	go cleanupLimiters(ctx)
+	if os.Getenv("METEORIUM_VERIFY_FEEDS") == "1" {
+		go verifyFeeds(ctx)
+	}
 
 	r := buildRouter()
 	log.Printf("🚀 Prexus API Gateway v%s running on :%s (env=%s)", VERSION, port, env)

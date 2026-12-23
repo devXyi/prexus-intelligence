@@ -56,7 +56,7 @@ func TestReadyProbe(t *testing.T) {
 
 func TestProtectedRoutesRequireAuth(t *testing.T) {
 	r := newTestRouter(t)
-	for _, p := range [][2]string{{"GET", "/alerts"}, {"GET", "/assets"}, {"POST", "/claude"}, {"POST", "/openai"}, {"POST", "/gemini"}, {"POST", "/chat"}, {"POST", "/analyze"}, {"POST", "/risk/asset"}} {
+	for _, p := range [][2]string{{"GET", "/alerts"}, {"GET", "/assets"}, {"POST", "/claude"}, {"POST", "/openai"}, {"POST", "/gemini"}, {"POST", "/chat"}, {"POST", "/analyze"}, {"POST", "/risk/asset"}, {"POST", "/telemetry"}} {
 		if w := doJSON(r, p[0], p[1], map[string]any{}, nil); w.Code != 401 {
 			t.Errorf("%s %s without token → %d (want 401)", p[0], p[1], w.Code)
 		}

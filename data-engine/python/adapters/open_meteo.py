@@ -32,6 +32,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import math
 import time
 from datetime import datetime, timezone, timedelta
 from typing import Optional
@@ -51,7 +53,7 @@ _HOURLY_VARS = [
     "precipitation",
     "wind_speed_10m",
     "wind_gusts_10m",
-    "soil_moisture_0_to_10cm",
+    "soil_moisture_0_to_7cm",
     "vapour_pressure_deficit",
     "et0_fao_evapotranspiration",
 ]
@@ -139,15 +141,20 @@ class OpenMeteoAdapter(BaseAdapter):
         try:
             raw     = await self._fetch_raw(lat, lon)
             records = self._parse(lat, lon, raw)
+            if not records:
+                raise ValueError("No usable forecast values")
             self._mark_success((time.monotonic() - t0) * 1000)
-            logger.info("[OpenMeteo] %.4f,%.4f → %d records", lat, lon, len(records))
+            logger.info("[OpenMeteo] %d records", len(records))
             return records
         except Exception as e:
-            self._mark_failure(str(e))
+            self._mark_failure("Forecast unavailable (" + type(e).__name__ + ")")
             return []
 
     async def _fetch_raw(self, lat: float, lon: float, **kwargs) -> dict:
+        key = os.getenv("OPEN_METEO_API_KEY", "").strip()
+        url = "https://customer-api.open-meteo.com/v1/forecast" if key else _BASE_URL
         params = {
+            **({"apikey": key} if key else {}),
             "latitude":       round(lat, 4),
             "longitude":      round(lon, 4),
             "hourly":         ",".join(_HOURLY_VARS),
@@ -163,7 +170,7 @@ class OpenMeteoAdapter(BaseAdapter):
                 async with self._semaphore:
                     timeout = aiohttp.ClientTimeout(total=self.TIMEOUT_SECONDS)
                     async with aiohttp.ClientSession(timeout=timeout) as session:
-                        async with session.get(_BASE_URL, params=params) as resp:
+                        async with session.get(url, params=params, allow_redirects=False) as resp:
                             if resp.status == 429:
                                 raise RuntimeError("Rate limited (429)")
                             if resp.status >= 500:
@@ -203,7 +210,7 @@ class OpenMeteoAdapter(BaseAdapter):
         h_temp  = self._safe_list(hourly.get("temperature_2m"))
         h_wind  = self._safe_list(hourly.get("wind_speed_10m"))
         h_gust  = self._safe_list(hourly.get("wind_gusts_10m"))
-        h_soil  = self._safe_list(hourly.get("soil_moisture_0_to_10cm"))
+        h_soil  = self._safe_list(hourly.get("soil_moisture_0_to_7cm"))
         h_vpd   = self._safe_list(hourly.get("vapour_pressure_deficit"))
         h_et0   = self._safe_list(hourly.get("et0_fao_evapotranspiration"))
         h_prcp  = self._safe_list(hourly.get("precipitation"))
@@ -211,7 +218,7 @@ class OpenMeteoAdapter(BaseAdapter):
         mean_t, std_t, mean_p = _baseline(lat, lon)
 
         # ── 1. Temperature anomaly ────────────────────────────────────────
-        if t_max and t_min:
+        if t_max and t_min and t_max[0] is not None and t_min[0] is not None:
             today_mean = (t_max[0] + t_min[0]) / 2.0
             anomaly    = today_mean - mean_t
             records.append(TelemetryRecord(
@@ -231,7 +238,7 @@ class OpenMeteoAdapter(BaseAdapter):
             ))
 
         # ── 2. Precipitation anomaly ──────────────────────────────────────
-        if precip and mean_p > 0:
+        if len(precip) == 7 and None not in precip and mean_p > 0:
             today_p   = precip[0]
             anom_pct  = ((today_p - mean_p) / mean_p) * 100.0
             # 7-day cumulative for better signal
@@ -255,6 +262,7 @@ class OpenMeteoAdapter(BaseAdapter):
             ))
 
         # ── 3. Heat stress probability (7-day, hourly window) ─────────────
+        h_temp = [t for t in h_temp if t is not None]
         if h_temp:
             hot_hours   = sum(1 for t in h_temp if t is not None and t > 35.0)
             heat_prob   = hot_hours / max(len(h_temp), 1)
@@ -296,7 +304,7 @@ class OpenMeteoAdapter(BaseAdapter):
                 vpd_score = min(1.0, mean_vpd / 3.0)
                 drought_components.append(vpd_score)
 
-        if h_et0 and h_prcp:
+        if h_et0 and h_prcp and None not in h_et0 and None not in h_prcp:
             et0_sum   = sum(v for v in h_et0  if v is not None)
             prcp_sum  = sum(v for v in h_prcp if v is not None)
             et0_daily = et0_sum  / 24.0
@@ -324,6 +332,7 @@ class OpenMeteoAdapter(BaseAdapter):
             ))
 
         # ── 5. Extreme wind probability (7-day hourly) ────────────────────
+        h_gust = [v for v in h_gust if v is not None]
         if h_gust:
             gust_events = sum(1 for g in h_gust if g is not None and g > 25.0)
             wind_prob   = gust_events / max(len(h_gust), 1)
@@ -365,4 +374,4 @@ class OpenMeteoAdapter(BaseAdapter):
     def _safe_list(val) -> list:
         if val is None:
             return []
-        return [v for v in val]
+        return [v if isinstance(v, (int, float)) and math.isfinite(v) else None for v in val]

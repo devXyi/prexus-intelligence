@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"log"
 	"net/http"
@@ -157,20 +158,29 @@ func proxyToDataEngine(path string) gin.HandlerFunc {
 			return
 		}
 		key := ""
-		if path == "/risk/asset" {
+		var policy struct {
+			UseCache *bool `json:"use_cache"`
+		}
+		if path == "/risk/asset" && json.Unmarshal(body, &policy) == nil && (policy.UseCache == nil || *policy.UseCache) {
 			key = riskCacheKey(c.GetString("user_id"), path, body)
 			if cached, ok := getRiskCache(key); ok {
 				c.Data(http.StatusOK, "application/json", cached)
 				return
 			}
 		}
-		status, respBody, err := callEngine(c.Request.Context(), engineClientPost, http.MethodPost, path, body)
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 80*time.Second)
+		defer cancel()
+		status, respBody, err := callEngine(ctx, engineClientPost, http.MethodPost, path, body)
 		if err != nil {
 			log.Printf("[proxy] %s failed: %v", path, err)
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Data engine unavailable", "path": path})
 			return
 		}
 		log.Printf("[proxy] %s → %d", path, status)
+		if status == http.StatusUnauthorized || status == http.StatusForbidden {
+			c.JSON(http.StatusBadGateway, gin.H{"error": "Engine authentication failed"})
+			return
+		}
 		if key != "" && status == http.StatusOK {
 			setRiskCache(key, respBody)
 		}
