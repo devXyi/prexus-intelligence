@@ -11,7 +11,6 @@
     else LS.setItem('prx_demo', '1');
   }
   if (LS.getItem('prx_demo') !== '1') return;
-  if (!LS.getItem('prx_token')) LS.setItem('prx_token', 'eyJhbGciOiJub25lIn0.' + btoa(JSON.stringify({ sub: 'demo', name: 'Demo Operator', exp: 4102444800 })) + '.x');
 
   /* ── Illustrative portfolio (API shape the app normalises) · coordinates approximate ── */
   var now = new Date().toISOString();
