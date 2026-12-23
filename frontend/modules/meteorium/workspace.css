@@ -70,3 +70,14 @@
  .tm-actions{width:100%}
  .drawer-trigger{font-size:10px;padding:8px 9px}
 }
+
+/* Keep the illustrative horizon on the globe, outside the phone controls. */
+body:has(.view-panel.active,.drawer-open,.backdrop:not(.hidden)) #mxd{display:none}
+body #mxd{right:312px;bottom:120px;max-height:calc(100dvh - 190px);max-width:calc(100vw - 600px)}
+#rail .ri:not(.on){color:#8ea8bf}
+#panel-signals,#panel-sources{--ghost:#91acc2;color:#a1bdd3}
+@media(max-width:1060px){
+ body #mxd{left:auto;right:10px;bottom:118px;width:min(340px,calc(100vw - 70px));max-width:none;max-height:calc(100dvh - 195px)}
+ body #mxd .h{position:sticky;top:0;background:#061527;z-index:1}
+ #panel-alerts .dec-hd,#panel-alerts .dec-meta{gap:6px}
+}
