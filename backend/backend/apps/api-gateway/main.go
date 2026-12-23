@@ -240,6 +240,7 @@ func buildRouter() *gin.Engine {
 		auth.POST("/risk/portfolio", RequirePermission("risk:run"), proxyToDataEngine("/risk/portfolio"))
 		auth.POST("/risk/stress-test", RequirePermission("risk:run"), proxyToDataEngine("/risk/stress-test"))
 		auth.POST("/risk/simulate", RequirePermission("risk:run"), proxyToDataEngine("/risk/simulate"))
+		auth.POST("/telemetry", RequirePermission("risk:run"), proxyToDataEngine("/telemetry"))
 		auth.GET("/risk/health", RequirePermission("risk:run"), proxyToDataEngineGET("/risk/health"))
 		auth.GET("/sources", RequirePermission("risk:run"), proxyToDataEngineGET("/sources"))
 		auth.GET("/lake/stats", RequirePermission("risk:run"), proxyToDataEngineGET("/lake/stats"))

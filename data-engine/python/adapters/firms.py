@@ -5,7 +5,7 @@ Prexus Intelligence · v2.0.0
 
 Source       : NASA Fire Information for Resource Management System (FIRMS)
                https://firms.modaps.eosdis.nasa.gov/api/area/
-API key      : Required. Set env var FIRMS_API_KEY.
+API key      : Required. Set env var NASA_FIRMS_KEY (or FIRMS_API_KEY).
                Free registration: https://firms.modaps.eosdis.nasa.gov/api/
 
 Instruments  : Primary   — VIIRS S-NPP 375m   (higher resolution, 12h latency)
@@ -68,7 +68,19 @@ _FRP_EXTREME_MW  = 500.0    # FRP at which normalised value = 1.0
 _COUNT_SAT_N     = 30       # fire count at which saturation curve ≈ 0.97
 
 # VIIRS confidence tiers → numeric weight
-_VIIRS_CONF_MAP = {"low": 0.35, "nominal": 0.75, "high": 0.98}
+_VIIRS_CONF_MAP = {"low": 0.35, "nominal": 0.75, "high": 0.98,
+                   "l": 0.35, "n": 0.75, "h": 0.98}      # NRT CSV uses single letters
+
+
+class FIRMSRejected(RuntimeError):
+    """FIRMS refused the request (bad key, bad query). Retrying cannot help."""
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)
+    return 12742.0 * math.asin(min(1.0, math.sqrt(a)))
 
 
 class FIRMSAdapter(BaseAdapter):
@@ -83,10 +95,13 @@ class FIRMSAdapter(BaseAdapter):
 
     def __init__(self, radius_km: float = 100.0):
         super().__init__()
-        self._api_key = os.environ.get("NASA_FIRMS_KEY") or os.environ.get("FIRMS_API_KEY", "")
-        self._radius_km = radius_km
+        self._api_key = (os.environ.get("NASA_FIRMS_KEY") or os.environ.get("FIRMS_API_KEY", "")).strip()
+        self.radius_km = float(radius_km)   # fails loudly if anything but a number is passed
         if not self._api_key:
-            logger.warning("[FIRMS] FIRMS_API_KEY not set — fire data will be unavailable")
+            logger.warning("[FIRMS] NASA_FIRMS_KEY not set — fire data will be unavailable")
+
+    def _redact(self, message: str) -> str:
+        return message.replace(self._api_key, "***") if self._api_key else message
 
     async def fetch(
         self,
@@ -95,7 +110,7 @@ class FIRMSAdapter(BaseAdapter):
         **kwargs,
     ) -> list[TelemetryRecord]:
         if not self._api_key:
-            self._mark_failure("FIRMS_API_KEY not set")
+            self._mark_failure("NASA_FIRMS_KEY is not set")
             return []
 
         t0 = time.monotonic()
@@ -109,36 +124,53 @@ class FIRMSAdapter(BaseAdapter):
             )
             return records
         except Exception as e:
-            self._mark_failure(str(e))
+            self._mark_failure(self._redact(str(e)))
             return []
 
-    async def _fetch_raw(self, lat: float, lon: float, **kwargs) -> list[dict]:
-        """
-        Fetch detections from all instruments, return merged list of dicts.
-        Each dict: {lat, lon, frp, confidence, instrument, acq_datetime}
-        """
-        all_detections: list[dict] = []
+    def _bbox(self, lat: float, lon: float) -> str:
+        """FIRMS area string: west,south,east,north."""
+        dlat = self.radius_km / 111.0
+        dlon = self.radius_km / (111.0 * max(math.cos(math.radians(lat)), 0.05))
+        return (f"{max(-180.0, lon - dlon):.4f},{max(-90.0, lat - dlat):.4f},"
+                f"{min(180.0, lon + dlon):.4f},{min(90.0, lat + dlat):.4f}")
 
-        # Bounding box from radius_km
-        deg_per_km = 1.0 / 111.0
-        delta      = self._radius_km * deg_per_km
-        area       = f"{lat - delta},{lon - delta},{lat + delta},{lon + delta}"
+    async def detections(self, lat: float, lon: float) -> tuple[list[dict], dict[str, str]]:
+        """
+        Detections within radius_km, plus a per-instrument status.
+        Raises if every instrument request failed, so an outage or a bad key
+        is never reported as "no fires".
+        """
+        if not self._api_key:
+            raise RuntimeError("NASA_FIRMS_KEY is not set")
 
-        tasks = [
+        area = self._bbox(lat, lon)
+        results = await asyncio.gather(*[
             self._fetch_instrument(area, src_key, label, conf_base)
             for src_key, label, _, conf_base in _INSTRUMENTS
-        ]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
+        ], return_exceptions=True)
 
-        for result in results:
-            if isinstance(result, Exception):
-                logger.debug("[FIRMS] instrument fetch error: %s", result)
-                continue
-            all_detections.extend(result)
+        found: list[dict] = []
+        status: dict[str, str] = {}
+        for (src_key, *_), result in zip(_INSTRUMENTS, results):
+            if isinstance(result, BaseException):
+                status[src_key] = self._redact(str(result) or type(result).__name__)
+            else:
+                status[src_key] = "ok"
+                found.extend(result)
+
+        if all(v != "ok" for v in status.values()):
+            raise RuntimeError("; ".join(sorted(set(status.values()))))
+
+        for d in found:
+            d["distance_km"] = round(_haversine_km(lat, lon, d["lat"], d["lon"]), 1)
+        found = [d for d in found if d["distance_km"] <= self.radius_km]
 
         # Cross-instrument validation: boost confidence for dual detections
-        all_detections = self._cross_validate(all_detections)
-        return all_detections
+        return self._cross_validate(found), status
+
+    async def _fetch_raw(self, lat: float, lon: float, **kwargs) -> list[dict]:
+        found, _ = await self.detections(lat, lon)
+        return found
 
     async def _fetch_instrument(
         self,
@@ -147,7 +179,8 @@ class FIRMSAdapter(BaseAdapter):
         label:      str,
         conf_base:  float,
     ) -> list[dict]:
-        url    = f"{_BASE_URL}/{self._api_key}/{src_key}/{_LOOKBACK_DAYS}/{area}"
+        # /api/area/csv/{MAP_KEY}/{SOURCE}/{west,south,east,north}/{DAY_RANGE}
+        url    = f"{_BASE_URL}/{self._api_key}/{src_key}/{area}/{_LOOKBACK_DAYS}"
         last_e: Optional[Exception] = None
 
         for attempt in range(1, self.MAX_RETRIES + 1):
@@ -156,28 +189,24 @@ class FIRMSAdapter(BaseAdapter):
                     timeout = aiohttp.ClientTimeout(total=self.TIMEOUT_SECONDS)
                     async with aiohttp.ClientSession(timeout=timeout) as session:
                         async with session.get(url) as resp:
-                            if resp.status == 429:
-                                await asyncio.sleep(60)
-                                raise RuntimeError("Rate limited (429)")
-                            if resp.status == 401:
-                                raise RuntimeError("Invalid FIRMS_API_KEY")
-                            if resp.status == 404:
-                                return []   # no data for this area/time
-                            if resp.status >= 500:
-                                raise RuntimeError(f"FIRMS server error {resp.status}")
-                            if resp.status != 200:
-                                text = await resp.text()
-                                raise RuntimeError(f"HTTP {resp.status}: {text[:200]}")
                             text = await resp.text()
-                            return self._parse_csv(text, label, conf_base)
+                            if resp.status == 200:
+                                return self._parse_csv(text, label, conf_base)
+                            message = f"FIRMS HTTP {resp.status}: {text.strip()[:120]}"
+                            if resp.status < 500 and resp.status != 429:
+                                raise FIRMSRejected(message)
+                            raise RuntimeError(message)
 
+            except FIRMSRejected:
+                raise
             except Exception as e:
                 last_e = e
                 if attempt < self.MAX_RETRIES:
                     await asyncio.sleep(2 ** (attempt - 1))
 
-        logger.debug("[FIRMS] %s failed: %s", src_key, last_e)
-        return []
+        reason = self._redact(str(last_e) or type(last_e).__name__)
+        logger.warning("[FIRMS] %s failed: %s", src_key, reason)
+        raise RuntimeError(reason)
 
     def _parse_csv(
         self,
@@ -196,8 +225,11 @@ class FIRMSAdapter(BaseAdapter):
           satellite, instrument, confidence, version, bright_t31, frp, daynight
         """
         detections = []
-        if not text or text.strip().startswith("<!DOCTYPE"):
-            return []   # HTML error page
+        body = (text or "").strip()
+        header = body.split("\n", 1)[0].lower()
+        if "latitude" not in header or "longitude" not in header:
+            # e.g. "Invalid MAP_KEY." arrives as a plain-text body
+            raise FIRMSRejected(f"FIRMS returned no CSV: {body[:120] or 'empty response'}")
 
         reader = csv.DictReader(io.StringIO(text))
         for row in reader:
@@ -277,7 +309,7 @@ class FIRMSAdapter(BaseAdapter):
                     source="NASA FIRMS VIIRS 375m", variable="fire_prob_100km",
                     lat=asset_lat, lon=asset_lon, value=0.0, unit="probability",
                     timestamp=now, confidence=0.75, freshness_hours=0.0,
-                    metadata={"detection_count": 0, "radius_km": self._radius_km},
+                    metadata={"detection_count": 0, "radius_km": self.radius_km},
                 ),
                 TelemetryRecord(
                     source="NASA FIRMS VIIRS 375m", variable="fire_hazard_score",
@@ -331,7 +363,7 @@ class FIRMSAdapter(BaseAdapter):
             freshness_hours = round(mean_freshness, 2),
             metadata        = {
                 "detection_count": n,
-                "radius_km":       self._radius_km,
+                "radius_km":       self.radius_km,
                 "mean_frp_mw":     round(mean_frp, 1),
                 "max_frp_mw":      round(max(frp_values), 1),
                 "dual_validated":  int(validated_pct * n),

@@ -2,7 +2,7 @@
    Turn on:  meteorium.html?demo=1     Turn off: meteorium.html?demo=0
    Mocks /assets /alerts /health /risk/simulate in the browser (no backend, no API keys) and adds a
    "Risk Horizon" panel: pick an asset, drag the horizon year, read hazard probabilities and a seeded future.
-   Existing globe / dashboard code is untouched. To remove: delete this file and its one <script> tag. */
+   Existing globe / dashboard code is untouched. To remove demo mode: delete the first function; keep the telemetry loader at the bottom. */
 (function () {
   'use strict';
   var LS = localStorage, q = new URLSearchParams(location.search);
@@ -150,4 +150,12 @@
     upd();
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
+})();
+
+/* Loads live telemetry (NASA FIRMS, Open-Meteo, Copernicus ERA5). Separate from demo mode. */
+(function () {
+  var s = document.createElement('script');
+  s.src = 'modules/meteorium/telemetry.js?v=1';
+  s.async = false;
+  document.head.appendChild(s);
 })();

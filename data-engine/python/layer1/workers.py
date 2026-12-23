@@ -56,8 +56,10 @@ class OpenMeteoWorker:
             return []
         try:
             records = await self._adapter.fetch(lat, lon, country_code=country_code)
-            self._last_ok = time.time()
-            self._last_err = None
+            # Adapters swallow their own errors, so ask the adapter how it went.
+            self._last_err = self._adapter.health_check().error
+            if self._last_err is None:
+                self._last_ok = time.time()
             return records or []
         except Exception as e:
             self._last_err = str(e)
@@ -84,7 +86,7 @@ class FIRMSWorker:
         self._last_err: Optional[str] = None
         try:
             from adapters.firms import FIRMSAdapter
-            self._adapter = FIRMSAdapter(lake)
+            self._adapter = FIRMSAdapter()   # takes radius_km, not the lake
         except Exception as e:
             self._adapter = None
             self._last_err = str(e)
@@ -100,13 +102,27 @@ class FIRMSWorker:
             return []
         try:
             records = await self._adapter.fetch(lat, lon, country_code=country_code)
-            self._last_ok = time.time()
-            self._last_err = None
+            # Adapters swallow their own errors, so ask the adapter how it went.
+            self._last_err = self._adapter.health_check().error
+            if self._last_err is None:
+                self._last_ok = time.time()
             return records or []
         except Exception as e:
             self._last_err = str(e)
             logger.debug(f"[FIRMS] fetch({lat},{lon}): {e}")
             return []
+
+    async def detections(self, lat: float, lon: float):
+        """Raw detections for the dashboard. Raises when FIRMS cannot be read."""
+        if self._adapter is None:
+            raise RuntimeError(self._last_err or "FIRMS adapter unavailable")
+        try:
+            found, instruments = await self._adapter.detections(lat, lon)
+        except Exception as e:
+            self._last_err = str(e)
+            raise
+        self._last_ok, self._last_err = time.time(), None
+        return found, instruments, self._adapter.radius_km
 
     def health(self) -> dict:
         return {
@@ -144,8 +160,10 @@ class CarbonMonitorWorker:
             return []
         try:
             records = await self._adapter.fetch(lat, lon, country_code=country_code)
-            self._last_ok = time.time()
-            self._last_err = None
+            # Adapters swallow their own errors, so ask the adapter how it went.
+            self._last_err = self._adapter.health_check().error
+            if self._last_err is None:
+                self._last_ok = time.time()
             return records or []
         except Exception as e:
             self._last_err = str(e)

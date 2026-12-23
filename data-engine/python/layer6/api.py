@@ -32,6 +32,7 @@ from core.config import (
     ENGINE_SECRET, MONTE_CARLO_DRAWS, RISK_CACHE_TTL_SEC
 )
 from core.security import assert_auth_configured, require_engine_auth
+from adapters.era5_cds import ERA5Service
 from layer1.workers import WorkerRegistry
 from layer2.lake import DataLake
 from layer3.preprocessor import GeospatialPreprocessor
@@ -50,6 +51,8 @@ _preproc:  Optional[GeospatialPreprocessor] = None
 _store:    Optional[FeatureStore]           = None
 _workers:  Optional[WorkerRegistry]        = None
 _engine:   Optional[RiskEngine]            = None
+_era5:     Optional[ERA5Service]            = None
+_live_cache: dict = {}   # {(source, lat, lon): (block, expires_at)}
 _risk_cache: dict = {}   # {cache_key: (result_dict, expires_at)}
 
 
@@ -57,7 +60,7 @@ _risk_cache: dict = {}   # {cache_key: (result_dict, expires_at)}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _lake, _preproc, _store, _workers, _engine
+    global _lake, _preproc, _store, _workers, _engine, _era5
 
     assert_auth_configured()   # fail closed: no secret → no boot
 
@@ -70,6 +73,7 @@ async def lifespan(app: FastAPI):
     _store   = FeatureStore(_preproc)
     _workers = WorkerRegistry(_lake)
     _engine  = RiskEngine(n_draws=MONTE_CARLO_DRAWS)
+    _era5    = ERA5Service()
 
     logger.info(f"✓ Layer 2: Data Lake ready")
     logger.info(f"✓ Layer 3: Preprocessor ready")
@@ -220,6 +224,91 @@ async def list_sources():
             }
             for s in REGISTRY.values()
         ]
+    }
+
+
+# ─── Live telemetry (what the dashboard shows) ────────────────────────────────
+
+LIVE_TTL_SEC     = 600
+LIVE_TIMEOUT_SEC = 25    # stays under the gateway's 35 s per-attempt timeout
+
+
+class TelemetryRequest(BaseModel):
+    lat: float = Field(..., ge=-90,  le=90)
+    lon: float = Field(..., ge=-180, le=180)
+
+
+async def _fire_block(lat: float, lon: float) -> dict:
+    try:
+        found, instruments, radius = await asyncio.wait_for(
+            _workers.workers["firms"].detections(lat, lon), LIVE_TIMEOUT_SEC)
+    except asyncio.TimeoutError:
+        return {"status": "error", "error": "NASA FIRMS did not answer in time"}
+    except Exception as e:
+        message = str(e)[:300]
+        return {"status": "not_configured" if "is not set" in message else "error", "error": message}
+
+    nearest = sorted(found, key=lambda d: d["distance_km"])
+    return {
+        "status":          "live",
+        "radius_km":       radius,
+        "count":           len(found),
+        "max_frp_mw":      max((d["frp"] for d in found), default=0.0),
+        "nearest_km":      nearest[0]["distance_km"] if nearest else None,
+        "latest_acquired": max(d["acq_dt"] for d in found).isoformat() if found else None,
+        "instruments":     instruments,
+        "fires": [
+            {"lat": d["lat"], "lon": d["lon"], "frp": d["frp"], "distance_km": d["distance_km"],
+             "acquired": d["acq_dt"].isoformat(), "instrument": d["instrument"]}
+            for d in nearest[:200]
+        ],
+    }
+
+
+async def _weather_block(lat: float, lon: float) -> dict:
+    worker = _workers.workers["open_meteo"]
+    try:
+        records = await asyncio.wait_for(worker.fetch_features(lat, lon), LIVE_TIMEOUT_SEC)
+    except asyncio.TimeoutError:
+        return {"status": "error", "error": "Open-Meteo did not answer in time"}
+    if not records:
+        return {"status": "error", "error": str(worker.health()["last_err"] or "no data returned")[:300]}
+    return {"status": "live", "readings": [
+        {"variable": r.variable, "value": r.value, "unit": r.unit, "detail": r.metadata}
+        for r in records
+    ]}
+
+
+async def _cached_block(name: str, lat: float, lon: float, fetch) -> dict:
+    """Cache good answers only, so a fixed key or a recovered source shows at once."""
+    key = (name, round(lat, 3), round(lon, 3))
+    hit = _live_cache.get(key)
+    if hit and hit[1] > time.time():
+        return hit[0]
+    block = await fetch(lat, lon)
+    block["fetched_at"] = datetime.now(timezone.utc).isoformat()
+    if block["status"] == "live":
+        if len(_live_cache) >= 500:
+            _live_cache.clear()
+        _live_cache[key] = (block, time.time() + LIVE_TTL_SEC)
+    return block
+
+
+@protected.post("/telemetry")
+async def telemetry(req: TelemetryRequest):
+    """Fire, weather and ERA5 state for one location. Each source reports its own status."""
+    fires, weather = await asyncio.gather(
+        _cached_block("firms",      req.lat, req.lon, _fire_block),
+        _cached_block("open_meteo", req.lat, req.lon, _weather_block),
+    )
+    _era5.status(req.lat, req.lon)               # starts the CDS job if needed
+    await _era5.wait(req.lat, req.lon, 4)        # fast jobs land in this response
+    return {
+        "lat": req.lat, "lon": req.lon,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "firms": fires,
+        "weather": weather,
+        "era5": _era5.status(req.lat, req.lon),
     }
 
 
