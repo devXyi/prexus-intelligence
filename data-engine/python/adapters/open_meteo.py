@@ -48,6 +48,12 @@ logger = logging.getLogger("meteorium.adapter.open_meteo")
 
 _BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
+
+class ForecastFailure(RuntimeError):
+    """Only locally constructed status messages. Never include URLs or response bodies."""
+
+
+
 _HOURLY_VARS = [
     "temperature_2m",
     "precipitation",
@@ -130,6 +136,7 @@ class OpenMeteoAdapter(BaseAdapter):
 
     def __init__(self, *args, **kwargs):
         super().__init__()
+        self._retry_at = 0.0
 
     async def fetch(
         self,
@@ -146,11 +153,16 @@ class OpenMeteoAdapter(BaseAdapter):
             self._mark_success((time.monotonic() - t0) * 1000)
             logger.info("[OpenMeteo] %d records", len(records))
             return records
+        except ForecastFailure as e:
+            self._mark_failure(str(e))
+            return []
         except Exception as e:
             self._mark_failure("Forecast unavailable (" + type(e).__name__ + ")")
             return []
 
     async def _fetch_raw(self, lat: float, lon: float, **kwargs) -> dict:
+        if time.monotonic() < self._retry_at:
+            raise ForecastFailure("Forecast HTTP 429")
         key = os.getenv("OPEN_METEO_API_KEY", "").strip()
         url = "https://customer-api.open-meteo.com/v1/forecast" if key else _BASE_URL
         params = {
@@ -164,33 +176,32 @@ class OpenMeteoAdapter(BaseAdapter):
             "timezone":       "UTC",
             "wind_speed_unit":"ms",
         }
-        last_exc: Optional[Exception] = None
+        reason = "Forecast unavailable"
         for attempt in range(1, self.MAX_RETRIES + 1):
             try:
                 async with self._semaphore:
                     timeout = aiohttp.ClientTimeout(total=self.TIMEOUT_SECONDS)
-                    async with aiohttp.ClientSession(timeout=timeout) as session:
+                    async with aiohttp.ClientSession(timeout=timeout, headers={
+                        "User-Agent": "Meteorium/2.1 (+https://prexus.in)"
+                    }) as session:
                         async with session.get(url, params=params, allow_redirects=False) as resp:
                             if resp.status == 429:
-                                raise RuntimeError("Rate limited (429)")
-                            if resp.status >= 500:
-                                raise RuntimeError(f"Server error {resp.status}")
-                            if resp.status != 200:
-                                text = await resp.text()
-                                raise RuntimeError(f"HTTP {resp.status}: {text[:200]}")
-                            payload = await resp.json()
-                            if "error" in payload and payload["error"]:
-                                raise RuntimeError(
-                                    f"API error: {payload.get('reason', 'unknown')}"
-                                )
-                            return payload
-            except Exception as e:
-                last_exc = e
-                if attempt < self.MAX_RETRIES:
-                    await asyncio.sleep(2 ** (attempt - 1))
-        raise RuntimeError(
-            f"OpenMeteo failed after {self.MAX_RETRIES} attempts: {last_exc}"
-        )
+                                self._retry_at = time.monotonic() + 60
+                            if resp.status == 200:
+                                payload = await resp.json()
+                                if not isinstance(payload, dict) or payload.get("error"):
+                                    raise ForecastFailure("Invalid forecast response")
+                                return payload
+                            reason = f"Forecast HTTP {resp.status}"
+                            if resp.status < 500:
+                                raise ForecastFailure(reason)
+            except ForecastFailure:
+                raise
+            except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as e:
+                reason = "Forecast unavailable (" + type(e).__name__ + ")"
+            if attempt < self.MAX_RETRIES:
+                await asyncio.sleep(2 ** (attempt - 1))
+        raise ForecastFailure(reason)
 
     # ── Parsing ───────────────────────────────────────────────────────────────
 
