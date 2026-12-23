@@ -1,12 +1,12 @@
 /* Meteorium live telemetry.
    Reads NASA FIRMS, Open-Meteo and Copernicus ERA5 through the gateway's POST /telemetry,
    shows them in the Signals and Sources views and plots fire detections on the globe.
-   Loaded from the bottom of demo-mode.js. Does nothing in demo mode. */
+   Loaded by meteorium.html. No external telemetry requests in demo mode. */
 (function () {
   'use strict';
   if (localStorage.getItem('prx_demo') === '1') return;
 
-  var MAX_ASSETS = 10, REFRESH_MS = 600000, POLL_MS = 15000, MAX_POLLS = 40;
+  var MAX_PLACES = 10, REFRESH_MS = 600000, POLL_MS = 15000, MAX_POLLS = 40;
   var places = {};              // key -> {name, lat, lon, data, error, busy, polls}
   var queue = [], running = false, fireDots = [], started = false;
 
@@ -15,12 +15,13 @@
   function when(iso) { return iso ? esc(String(iso).slice(0, 16).replace('T', ' ')) + ' UTC' : '—'; }
   function all() { return Object.keys(places).map(function (k) { return places[k]; }); }
   function tag(status) {
-    var m = { live: ['green', 'LIVE'], pending: ['amber', 'PENDING'], not_configured: ['amber', 'NOT SET UP'], error: ['red', 'ERROR'] }[status] || ['dim', 'NOT CHECKED'];
+    var m = { live: ['green', 'AVAILABLE'], partial: ['amber', 'PARTIAL'], stale: ['amber', 'STALE'],  pending: ['amber', 'PENDING'], not_configured: ['amber', 'NOT SET UP'], error: ['red', 'ERROR'] }[status] || ['dim', 'NOT CHECKED'];
     return '<span class="tag ' + m[0] + '">' + m[1] + '</span>';
   }
 
   /* ── Fetching: one location at a time, to stay gentle on a small server ── */
   function load(p) {
+    clearTimeout(p.timer);
     p.busy = true; draw();
     return fetch(API_BASE + '/telemetry', {
       method: 'POST', headers: authH(), body: JSON.stringify({ lat: p.lat, lon: p.lon }),
@@ -31,21 +32,23 @@
         if (r.status === 401 && d.error) { handleExpired(); return; }
         if (r.status === 401) throw new Error('Data engine rejected the gateway. ENGINE_SECRET must match on both Render services.');
         if (!r.ok) throw new Error(d.error || d.detail || 'HTTP ' + r.status);
-        p.data = d; p.error = null;
+        if (!d.firms || !d.weather || !d.era5 || d.lat !== p.lat || d.lon !== p.lon) throw new Error('Could not verify this location. Please retry.');
+        p.data = d; p.error = null; p.received = Date.now();
       });
     }).catch(function (e) {
       p.error = e && e.name === 'TimeoutError' ? 'No answer in 90 s. The server may still be waking up.' : (e && e.message) || 'Request failed';
     }).then(function () {
       p.busy = false;
       // ERA5 jobs queue on the Copernicus side, so check back for a while.
-      if (p.data && p.data.era5 && p.data.era5.status === 'pending' && p.polls < MAX_POLLS) {
+      if (!p.error && p.data && p.data.era5.status === 'pending' && p.polls < MAX_POLLS) {
         p.polls++;
-        setTimeout(function () { enqueue(p); }, POLL_MS);
+        p.timer = setTimeout(function () { if (!document.hidden) enqueue(p); }, POLL_MS);
       }
       plot(); draw();
     });
   }
   function enqueue(p, first) {
+    if (p.busy || all().indexOf(p) < 0) return;
     if (queue.indexOf(p) < 0) queue[first ? 'unshift' : 'push'](p);
     pump();
   }
@@ -56,25 +59,22 @@
     load(queue.shift()).then(done, done);
   }
 
-  function syncAssets() {
-    var keep = {};
-    (window.ASSETS || []).slice(0, MAX_ASSETS).forEach(function (a) {
-      if (!a.lat && !a.lon) return;
-      var k = 'asset:' + a.id;
-      keep[k] = 1;
-      if (!places[k] || places[k].lat !== a.lat || places[k].lon !== a.lon) places[k] = { name: a.name, lat: a.lat, lon: a.lon, polls: 0 };
-    });
-    Object.keys(places).forEach(function (k) { if (k.indexOf('asset:') === 0 && !keep[k]) delete places[k]; });
-  }
   function refresh() {
-    syncAssets();
     all().forEach(function (p) { p.polls = 0; enqueue(p); });
   }
+  function stale(p) {
+    return !!(p.error || (p.data && Date.now() - p.received >= REFRESH_MS));
+  }
   function start() {
-    refresh();
     if (started) return;
     started = true;
     setInterval(function () { if (!document.hidden) refresh(); }, REFRESH_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) return;
+      all().forEach(function(p) {
+        if (stale(p) || (p.data && p.data.era5.status === 'pending')) enqueue(p);
+      });
+    });
   }
 
   /* ── Globe: one marker per FIRMS detection ── */
@@ -86,7 +86,7 @@
       fireDots = [];
       var seen = {};
       all().forEach(function (p) {
-        var f = p.data && p.data.firms;
+        var f = !stale(p) && p.data && p.data.firms;
         ((f && f.fires) || []).forEach(function (x) {
           var id = x.lat + ',' + x.lon + ',' + x.acquired;
           if (seen[id]) return;
@@ -103,11 +103,12 @@
 
   /* ── Views ── */
   function fireText(f) {
-    if (f.status !== 'live') return esc(f.error);
+    if (f.status !== 'live' && f.status !== 'partial') return esc(f.error);
     var failed = Object.keys(f.instruments || {}).filter(function (k) { return f.instruments[k] !== 'ok'; });
-    var note = failed.length ? ' Not answering: ' + esc(failed.join(', ')) + '.' : '';
+    var note = (f.count > f.fires.length ? ' Showing the closest '+f.fires.length+' records.' : '') + (failed.length ? ' Not answering: ' + esc(failed.join(', ')) + '.' : '');
+    if (!f.count && failed.length) return 'No detections from responding instruments. Coverage incomplete.' + note;
     if (!f.count) return 'No detections within ' + f.radius_km + ' km in the last 2 days. Checked ' + when(f.fetched_at) + '.' + note;
-    return '<b style="color:#F97316">' + f.count + ' detections</b> within ' + f.radius_km + ' km · nearest ' + f.nearest_km + ' km · peak ' + f.max_frp_mw + ' MW · latest ' + when(f.latest_acquired) + '.' + note;
+    return '<b style="color:#F97316">' + f.count + ' detections</b> within ' + f.radius_km + ' km · nearest ' + f.nearest_km + ' km · peak ' + f.max_frp_mw + ' MW · latest ' + when(f.latest_acquired) + '. Checked ' + when(f.fetched_at) + '.' + note;
   }
   function weatherText(w) {
     if (w.status !== 'live') return esc(w.error);
@@ -119,25 +120,32 @@
     if (rain && rain.week_mm != null) out.push('7-day rain ' + esc(rain.week_mm) + ' mm');
     if (v.wind_speed_ms) out.push('wind ' + esc(v.wind_speed_ms.value) + ' m/s');
     if (v.drought_index) out.push('drought index ' + Number(v.drought_index.value).toFixed(2));
-    if (v.heat_stress_prob_7d) out.push('heat stress ' + Math.round(v.heat_stress_prob_7d.value * 100) + '%');
-    return out.join(' · ') || 'Received, no readings for this point.';
+    if (v.heat_stress_prob_7d) out.push(Math.round(v.heat_stress_prob_7d.value * 100) + '% of forecast hours above 35 °C');
+    return 'Forecast · ' + (out.join(' · ') || 'No summary available') + ' · retrieved ' + when(w.fetched_at);
   }
   function era5Text(e) {
-    if (e.status === 'pending') return 'Job queued at Copernicus. This updates by itself.';
+    if (e.status === 'pending') return 'Copernicus processing. Refresh if still pending after 10 minutes.';
     if (e.status !== 'live') return esc(e.error);
     return esc(e.period.start) + ' to ' + esc(e.latest_date) + ': mean ' + e.temp_mean_c + ' °C · max ' + e.temp_max_c + ' °C · rain ' + (e.precip_total_mm == null ? '—' : e.precip_total_mm + ' mm') + ' · peak wind ' + (e.wind_max_ms == null ? '—' : e.wind_max_ms + ' m/s') + '. Reanalysis, about 5 days behind.';
   }
   function row(name, status, text) {
-    return '<div style="margin-bottom:9px">' + tag(status) + ' <b style="color:var(--ice)">' + name + '</b><div>' + text + '</div></div>';
+    return '<div class="tm-row">' + tag(status) + '<div><b>' + name + '</b><div>' + text + '</div></div></div>';
   }
   function card(p, i) {
     var d = p.data, h = '';
-    if (p.busy && !d) h += '<div>Fetching… the first request can take a minute while the server wakes.</div>';
+    if (p.busy) h += '<p class="tm-note">Checking sources… A sleeping service can take a minute to respond.</p>';
     if (p.error) h += row('Request', 'error', esc(p.error));
-    if (d) h += row('NASA FIRMS', d.firms.status, fireText(d.firms)) + row('Open-Meteo', d.weather.status, weatherText(d.weather)) + row('Copernicus ERA5', d.era5.status, era5Text(d.era5));
-    return '<div class="panel" style="margin-top:10px"><div class="ph"><div class="pt">' + esc(p.name) + '</div>' +
-      '<button type="button" data-fly="' + i + '" class="tag cobalt" style="cursor:pointer">Show on globe</button></div>' +
-      '<div style="padding:10px 14px;font-size:10px;line-height:1.7;color:var(--steel)">' + (h || 'Waiting in queue…') + '</div></div>';
+    if (d) {
+      function state(b) { return stale(p) ? 'stale' : b.status; }
+      h += row('NASA FIRMS · thermal detections', state(d.firms), fireText(d.firms))
+        + row('<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · ECMWF forecast', state(d.weather), weatherText(d.weather))
+        + row('Copernicus ERA5 · historical', state(d.era5), era5Text(d.era5));
+    }
+    return '<div class="panel" style="margin-top:10px"><div class="ph"><div class="pt">' + esc(p.name) + '</div><div class="tm-actions">' +
+      '<button type="button" data-fly="' + i + '" class="tm-action">Globe</button>' +
+      (d && !stale(p) ? '<button type="button" data-export="' + i + '" class="tm-action">Save JSON</button>' : '') +
+      '<button type="button" data-remove="' + i + '" class="tm-action">Remove</button></div></div>' +
+      '<div class="tm-detail">' + (h || 'Waiting in queue…') + '</div></div>';
   }
   function ordered() {   // locations checked by hand first, newest on top
     var keys = Object.keys(places);
@@ -146,62 +154,95 @@
   }
   function sourceRows() {
     var out = [['NASA FIRMS VIIRS / MODIS', 'firms'], ['Open-Meteo', 'weather'], ['Copernicus ERA5 (CDS)', 'era5']].map(function (s) {
-      var blocks = all().map(function (p) { return p.data && p.data[s[1]]; }).filter(Boolean);
-      var live = blocks.filter(function (b) { return b.status === 'live'; });
-      var status = live.length ? 'live' : blocks[0] && blocks[0].status;
-      var note = live.length ? live.length + ' of ' + blocks.length + ' locations answering'
-        : blocks[0] ? esc(blocks[0].error || 'Waiting for Copernicus') : 'Open Signals to check a location';
+      var list = all();
+      var states = list.map(function (p) {
+        if (p.error) return 'error';
+        if (stale(p)) return 'stale';
+        return p.data ? p.data[s[1]].status : 'pending';
+      });
+      var live = states.filter(function (state) { return state === 'live'; }).length;
+      var status = states.every(function (v) { return v === states[0]; }) ? states[0] : 'partial';
+      var note = list.length ? live + ' of ' + list.length + ' locations with complete responses. See Signals for details.' : 'Check a location in Signals to see coverage.';
       return row(s[0], status, note);
     }).join('');
-    return out + '<div style="margin-top:4px;color:var(--ghost)">Sentinel Hub, Planet Labs and CMIP6 are not connected. Carbon Monitor feeds risk scoring only; its status is not shown here.</div>';
+    return out + '<p class="tm-note">NASA FIRMS reports satellite thermal anomalies. Multiple detections may describe one event. A clear scan cannot rule out fire. Weather is a model forecast. ERA5 is historical reanalysis. These inputs do not establish loss probabilities.</p>';
   }
   function draw() {
     try {
       var cards = $('tm-cards'), sources = $('tm-sources'), chip = $('tm-chip'), list = ordered();
-      if (cards) cards.innerHTML = list.length ? list.map(card).join('') : '<div class="panel" style="margin-top:10px"><div style="padding:14px;font-size:10px;color:var(--steel)">No assets yet. Add one, or check any location above.</div></div>';
+      if (cards) cards.innerHTML = list.length ? list.map(card).join('') : '<div class="panel" style="margin-top:10px"><div style="padding:14px;font-size:10px;color:var(--steel)">Choose an asset or enter coordinates to check a location.</div></div>';
       if (sources) sources.innerHTML = sourceRows();
       if (chip) {
-        var fires = {}, any = false, busy = false;
-        list.forEach(function (p) {
-          busy = busy || p.busy;
-          var f = p.data && p.data.firms;
-          if (f && f.status === 'live') { any = true; f.fires.forEach(function (x) { fires[x.lat + ',' + x.lon + ',' + x.acquired + ',' + x.instrument] = 1; }); }
-        });
-        var failed = list.some(function (p) { return p.error || (p.data && p.data.firms.status !== 'live'); });
-        chip.textContent = any ? 'NASA FIRMS · ' + Object.keys(fires).length + ' detections nearby' : busy ? 'NASA FIRMS · checking…' : failed ? 'NASA FIRMS · not available, tap for why' : 'LIVE TELEMETRY';
+        var ready = list.filter(function(p){ return p.data && !stale(p) && p.data.firms.status === 'live'; }).length;
+        chip.textContent = !list.length ? 'Check climate signals' : 'FIRMS coverage · ' + ready + '/' + list.length + ' locations';
       }
     } catch (e) { console.warn('[telemetry] draw:', e); }
   }
 
   function buildSignals(el) {
-    var box = 'background:var(--clo);border:1px solid var(--whi);color:var(--ice);border-radius:3px;padding:8px;font-family:inherit';
-    el.innerHTML = '<div class="panel"><div class="ph"><div class="pt">Live Telemetry</div><button type="button" id="tm-refresh" class="tag cobalt" style="cursor:pointer">Refresh</button></div>' +
-      '<div style="padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px">' +
-      '<input id="tm-lat" inputmode="decimal" placeholder="Latitude" style="' + box + ';flex:1;min-width:100px;font-size:16px">' +
-      '<input id="tm-lon" inputmode="decimal" placeholder="Longitude" style="' + box + ';flex:1;min-width:100px;font-size:16px">' +
-      '<button type="button" id="tm-check" style="' + box + ';cursor:pointer;font-size:10px">CHECK LOCATION</button>' +
-      '<div id="tm-msg" style="width:100%;font-size:10px;color:var(--amber)"></div></div></div><div id="tm-cards"></div>';
+    el.innerHTML = '<section class="panel"><div class="ph"><div class="pt">Climate signals</div><button type="button" id="tm-refresh" class="tm-action">Refresh</button></div>' +
+      '<form id="tm-form" class="tm-entry"><label class="tm-wide">Portfolio location<select id="tm-asset"><option value="">Enter coordinates</option></select></label>' +
+      '<label>Latitude<input id="tm-lat" type="number" step="any" min="-90" max="90" required placeholder="19.076"></label>' +
+      '<label>Longitude<input id="tm-lon" type="number" step="any" min="-180" max="180" required placeholder="72.878"></label>' +
+      '<p class="tm-note tm-wide">Checking shares coordinates with external data providers. Use public sites only. Checks refresh every 10 minutes while this page is visible, until you remove the location.</p>' +
+      '<button type="submit" id="tm-check" class="tm-action tm-wide">Check location</button>' +
+      '<div id="tm-msg" role="status" class="tm-wide"></div></form></section><div id="tm-cards" aria-live="polite"></div>';
+    var select = $('tm-asset'), latEl = $('tm-lat'), lonEl = $('tm-lon');
+    function fillOptions() {
+      (window.ASSETS || []).forEach(function(a, i) {
+        if (Number.isFinite(a.lat) && Number.isFinite(a.lon)) select.add(new Option(a.name, String(i)));
+      });
+    }
+    fillOptions();
+    if (!STATE.assetsLoaded) document.addEventListener('meteorium-assets', fillOptions, {once:true});
+    select.onchange = function(){
+      var a = ASSETS[select.value];
+      latEl.value = a ? a.lat : '';
+      lonEl.value = a ? a.lon : '';
+    };
+    latEl.oninput = lonEl.oninput = function(){ select.value = ''; };
     $('tm-refresh').onclick = refresh;
-    $('tm-check').onclick = function () {
-      var lat = Number($('tm-lat').value.trim() || NaN), lon = Number($('tm-lon').value.trim() || NaN);
-      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { $('tm-msg').textContent = 'Enter a latitude from -90 to 90 and a longitude from -180 to 180.'; return; }
+    $('tm-form').onsubmit = function (ev) {
+      ev.preventDefault();
+      var lat = latEl.valueAsNumber, lon = lonEl.valueAsNumber;
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { $('tm-msg').textContent = 'Enter valid coordinates.'; return; }
+      var k = 'pt:' + lat + ',' + lon;
+      if (!places[k] && all().length >= MAX_PLACES) { $('tm-msg').textContent = 'Remove a location to check another.'; return; }
       $('tm-msg').textContent = '';
-      var k = 'pt:' + lat.toFixed(3) + ',' + lon.toFixed(3);
-      places[k] = places[k] || { name: lat.toFixed(3) + ', ' + lon.toFixed(3), lat: lat, lon: lon };
+      var asset = ASSETS[select.value];
+      places[k] = places[k] || {name: asset ? asset.name : lat.toFixed(4) + ', ' + lon.toFixed(4), lat:lat, lon:lon, key:k};
       places[k].polls = 0;
+      start();
       enqueue(places[k], true);
       draw();
     };
     $('tm-cards').onclick = function (ev) {
-      var b = ev.target.closest('[data-fly]');
-      var p = b && ordered()[+b.getAttribute('data-fly')];
+      var b = ev.target.closest('button');
+      if (!b) return;
+      var p = ordered()[Number(b.dataset.fly || b.dataset.export || b.dataset.remove)];
       if (!p) return;
+      if (b.hasAttribute('data-remove')) {
+        clearTimeout(p.timer);
+        queue = queue.filter(function(x){return x !== p;});
+        delete places[p.key];
+        plot(); draw(); return;
+      }
+      if (b.hasAttribute('data-export')) {
+        if (!p.data || stale(p)) { draw(); return; }
+        var blob = new Blob([JSON.stringify({product:'Meteorium', version:1, calibrated:false,
+          notice:'Thermal detections, forecast and historical context. No verified loss probabilities.',
+          telemetry:p.data}, null, 2)], {type:'application/json'});
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'meteorium-' + Date.now() + '.json';
+        link.click();
+        setTimeout(function(){URL.revokeObjectURL(link.href);}, 1000);
+        return;
+      }
       navigate('globe');
       if (STATE.globe && STATE.globe.flyToAsset) STATE.globe.flyToAsset(p, 500000);
       setTimeout(plot, 500);
     };
-    syncAssets();
-    all().forEach(function (p) { if (!p.data && !p.busy) enqueue(p); });
     draw();
   }
   function buildSources(el) {
@@ -233,32 +274,20 @@
   }
 
   function addChip() {
-    var host = $('globe-view');
+    var host = $('globe-controls');
     if (!host || $('tm-chip')) return;
-    var css = document.createElement('style');
-    css.textContent = '#tm-chip{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:20;white-space:nowrap;background:rgba(2,9,18,.94);border:1px solid var(--whi);color:var(--ice);border-radius:3px;padding:7px 11px;font-family:inherit;font-size:9px;letter-spacing:.1em;cursor:pointer}' +
-      /* The page has no phone layout: the side panels squeeze the middle column to nothing. */
-      '@media(max-width:760px){#tm-chip{position:fixed;top:auto;bottom:12px;z-index:150;padding:11px 14px}' +
-      '#panel-signals.view-panel.active,#panel-sources.view-panel.active{position:fixed;top:44px;left:52px;right:0;bottom:0;z-index:150;background:#030b14}}';
-    document.head.appendChild(css);
-    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     var b = document.createElement('button');
-    b.id = 'tm-chip'; b.type = 'button'; b.textContent = 'LIVE TELEMETRY';
+    b.id = 'tm-chip'; b.type = 'button'; b.textContent = 'Check climate signals';
     b.onclick = function () { navigate('signals'); };
     host.appendChild(b);
   }
 
   /* Swap in the live versions of the page's functions before its load handler runs. */
   function install() {
-    var loadAssets = window.loadAssets;
-    window.loadAssets = function (cb) {
-      return loadAssets(function () { if (cb) cb.apply(this, arguments); start(); });
-    };
     window.buildSignals = buildSignals;
     window.buildSources = buildSources;
     window.checkAPI = checkAPI;
     addChip();
-    if (window.STATE && STATE.assetsLoaded) { checkAPI(); start(); }   // page already booted
     if (window.STATE && (STATE.view === 'signals' || STATE.view === 'sources')) navigate(STATE.view);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);

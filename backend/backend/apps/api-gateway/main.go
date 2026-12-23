@@ -323,6 +323,9 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 	go cleanupLimiters(ctx)
+	if os.Getenv("METEORIUM_VERIFY_FEEDS") == "1" {
+		go verifyFeeds(ctx)
+	}
 
 	r := buildRouter()
 	log.Printf("🚀 Prexus API Gateway v%s running on :%s (env=%s)", VERSION, port, env)

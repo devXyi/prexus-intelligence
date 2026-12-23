@@ -288,12 +288,14 @@ select.fi option{background:#04101f}
       <div class="tb-si"><div class="sd warn" id="alert-dot"></div><span id="alert-lbl">ALERTS UNVERIFIED</span></div>
     </div>
     <div class="tb-right">
+      <button type="button" class="drawer-trigger" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <button type="button" class="drawer-trigger" aria-expanded="false" aria-controls="rpanel">Meto</button>
       <span class="tb-cls">CLIMATE RISK WORKSPACE</span>
       <div><div class="tb-clock" id="clock">—</div><div class="tb-date" id="dateline">—</div></div>
       <div class="tb-user" title="User Profile" style="cursor:pointer" id="user-avatar-btn"><div class="tb-av" id="uname-av" style="width:28px;height:28px;font-size:11px">M</div></div>
     </div>
   </div>
-  <div id="rail">
+  <div id="rail" aria-label="Workspace views">
     <div class="ri on" data-view="globe" title="3D Globe" style="font-size:14px">&#9673;</div>
     <div class="ri" data-view="dashboard" title="Dashboard">&#9685;</div>
     <div class="ri" data-view="alerts" title="Alerts" style="position:relative">!<div class="ri-badge" id="rail-badge">1</div></div>
@@ -304,7 +306,7 @@ select.fi option{background:#04101f}
     <div class="rsep"></div>
     <div class="ri" title="Back to Hub" onclick="location.href='index.html'" style="margin-top:auto">&#8592;</div>
   </div>
-  <div id="sidebar">
+  <div id="sidebar" aria-label="Navigation and map layers">
     <div class="ss"><div class="sl">Command</div>
       <div class="ni on" data-view="globe"><span class="ni-ic">&#9673;</span><span>3D Globe · CesiumJS</span></div>
       <div class="ni" data-view="dashboard"><span class="ni-ic">&#9685;</span><span>Portfolio Overview</span></div>
@@ -382,7 +384,7 @@ select.fi option{background:#04101f}
     <div class="view-panel" id="panel-pipeline"></div>
     <div class="view-panel" id="panel-sources"></div>
   </div>
-  <div id="rpanel">
+  <div id="rpanel" aria-label="Meto and simulations">
     <div class="rph">
       <div class="rpt">Meto Intelligence</div>
       <div style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:8px;color:var(--ghost)"><span class="sd pulse" id="rp-dot"></span><span id="rp-mode">SCENARIO MODE</span></div>
@@ -425,13 +427,13 @@ select.fi option{background:#04101f}
         <!-- MODEL STATUS STRIP -->
         <div id="model-status" style="margin-bottom:8px;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid var(--wire);border-radius:3px;font-size:8px;color:var(--ghost);display:flex;align-items:center;gap:6px">
           <span class="sd live pulse"></span>
-          <span id="model-status-text">claude-sonnet-4 · via prexus backend</span>
+          <span id="model-status-text">Checking AI configuration</span>
         </div>
 
         <div id="ai-chat" style="max-height:240px;overflow-y:auto"></div>
         <div class="ai-row">
           <input class="ai-in" id="ai-input" placeholder="Ask Meto AI about risk, assets, scenarios…"/>
-          <button class="ai-go" id="ai-send">&#9654;</button>
+          <button class="ai-go" id="ai-send" aria-label="Send message">&#9654;</button>
         </div>
       </div>
 
@@ -622,7 +624,10 @@ select.fi option{background:#04101f}
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="modules/meteorium/globe.js?v=0f868cf"></script>
-<script src="modules/meteorium/demo-mode.js?v=4ffde49"></script>
+<script src="modules/meteorium/demo-mode.js?v=2"></script>
+<link rel="stylesheet" href="modules/meteorium/workspace.css?v=2">
+<script defer src="modules/meteorium/workspace.js?v=2"></script>
+<script defer src="modules/meteorium/telemetry.js?v=2"></script>
 <script>
 'use strict';
 
@@ -630,16 +635,15 @@ select.fi option{background:#04101f}
    METEORIUM — App Logic
    All data real: loads from /assets on boot, saves on submit.
    AI: 3 models routed through /claude /openai /gemini (Go gateway, raw provider JSON).
-   Simulation: calls Python data-engine directly (Go does not proxy /risk/simulate).
+   Simulation: uses the authenticated gateway.
    ================================================================ */
 
 var API_BASE         = 'https://prexus-intelligence.onrender.com';
-/* Python data-engine URL — Go risk.go exposes getDataEngineURL() internally,
-   but /risk/simulate is not proxied through Go gateway so frontend calls it direct.
-   Update this when your Python layer URL changes (e.g. separate Render service). */
-var DATA_ENGINE_URL  = 'https://prexus-intelligence.onrender.com';
 
 /* ── Utils ── */
+function textHTML(value){
+  return String(value == null ? '' : value).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});
+}
 function pct(v){return(((v||0)*100).toFixed(1))+'%';}
 function usd(v){return v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+(v|0)+'M';}
 function rc(s){if(s>=.85)return'#EF4444';if(s>=.65)return'#F59E0B';if(s>=.45)return'#F97316';if(s>=.25)return'#0EA5E9';return'#10B981';}
@@ -728,8 +732,8 @@ function loadAssets(cb){
           country: a.country     || '',
           cc:      a.cc          || a.country_code || (a.country||'').slice(0,3).toUpperCase(),
           city:    a.city        || '',
-          lat:     parseFloat(a.latitude  != null ? a.latitude  : (a.lat != null ? a.lat : 0)),
-          lon:     parseFloat(a.longitude != null ? a.longitude : (a.lon != null ? a.lon : 0)),
+          lat:     parseFloat(a.latitude  != null ? a.latitude  : (a.lat != null ? a.lat : NaN)),
+          lon:     parseFloat(a.longitude != null ? a.longitude : (a.lon != null ? a.lon : NaN)),
           val:     parseFloat(a.value_mm  != null ? a.value_mm  : (a.val != null ? a.val : (a.value != null ? a.value : 0))),
           cr:      parseFloat(a.composite_risk  != null ? a.composite_risk  : (a.cr != null ? a.cr : (a.risk_score  != null ? a.risk_score  : 0))),
           pr:      parseFloat(a.physical_risk   != null ? a.physical_risk   : (a.pr != null ? a.pr : 0)),
@@ -738,6 +742,7 @@ function loadAssets(cb){
         };
       });
       STATE.assetsLoaded=true;
+      document.dispatchEvent(new Event('meteorium-assets'));
       if(cb) cb();
     })
     .catch(function(err){
@@ -825,6 +830,7 @@ var PANEL_TITLES = {
 };
 
 function navigate(v){
+  if(window.closeMeteoDrawer) window.closeMeteoDrawer();
   STATE.view=v;
   document.querySelectorAll('.ri[data-view],.ni[data-view]').forEach(function(el){
     el.classList.toggle('on', el.dataset.view===v);
@@ -912,7 +918,7 @@ function renderAreaContext(info){
 
 function initGlobe(){
   if(STATE.globe) return; /* already running */
-  if(typeof MeteoGlobe === 'undefined'){
+  if(typeof MeteoGlobe === 'undefined' || typeof Cesium === 'undefined'){
     /* globe.js or Cesium didn't load — show error in container */
     var c = qs('globe-container');
     if(c) c.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:12px;color:#2A4A65;font-family:\'Martian Mono\',monospace;font-size:10px;text-align:center;padding:40px">' +
@@ -944,7 +950,12 @@ function initGlobe(){
       renderAreaContext(info);
     }
   });
-  STATE.globe.init();
+  try { STATE.globe.init(); }
+  catch (error) {
+    STATE.globe=null;
+    qs('globe-container').textContent='Globe unavailable. Signals, portfolio and simulation remain accessible from the menu.';
+    console.warn('[Meteorium] Globe initialization failed', error.name);
+  }
 }
 
 /* Globe empty-state nudge — shown when user has no assets.
@@ -1097,7 +1108,7 @@ var AI_MODEL = 'claude';
  */
 var MODEL_CFG = {
   claude: {
-    name:  'claude-sonnet-4-20250514',
+    name:  'Claude',
     label: 'Claude',
     badge: 'CLAUDE',
     color: '#0EA5E9',
@@ -1105,7 +1116,6 @@ var MODEL_CFG = {
     /* Go claude.go already handles Anthropic format */
     buildPayload: function(messages, sys) {
       return {
-        model:      'claude-sonnet-4-20250514',
         max_tokens: 1000,
         system:     sys,
         messages:   messages   /* [{role:'user'|'assistant', content:'...'}] */
@@ -1117,7 +1127,7 @@ var MODEL_CFG = {
     }
   },
   openai: {
-    name:  'gpt-4o',
+    name:  'OpenAI',
     label: 'GPT-4o',
     badge: 'GPT-4o',
     color: '#10B981',
@@ -1126,7 +1136,6 @@ var MODEL_CFG = {
     buildPayload: function(messages, sys) {
       var msgs = [{ role: 'system', content: sys }].concat(messages);
       return {
-        model:      'gpt-4o',
         max_tokens: 1000,
         messages:   msgs
       };
@@ -1137,7 +1146,7 @@ var MODEL_CFG = {
     }
   },
   gemini: {
-    name:  'gemini-1.5-pro',
+    name:  'Gemini',
     label: 'Gemini',
     badge: 'GEMINI',
     color: '#F59E0B',
@@ -1148,7 +1157,6 @@ var MODEL_CFG = {
         return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
       });
       return {
-        model: 'gemini-1.5-pro',
         systemInstruction: { parts: [{ text: sys }] },
         contents: contents,
         generationConfig: { maxOutputTokens: 1000 }
@@ -1167,21 +1175,7 @@ var MODEL_CFG = {
 var CHAT = { claude:[], openai:[], gemini:[] };
 
 function buildCtx(){
-  try{
-    var u=JSON.parse(localStorage.getItem('prx_user')||'{}');
-    var o=JSON.parse(localStorage.getItem('prexus_org_'+(u.email||''))||'{}');
-    var tv=ASSETS.reduce(function(s,a){return s+a.val;},0);
-    var cr=tv>0?ASSETS.reduce(function(s,a){return s+a.cr*a.val;},0)/tv:0;
-    return 'You are Meto AI, the climate risk intelligence assistant inside Meteorium by Prexus Intelligence. '+
-      'Analyze physical and transition climate risk using IPCC AR6, NASA FIRMS, ERA5, Rust Monte Carlo engine. '+
-      'Be concise, data-driven, use percentages and Celsius. '+
-      '\nUSER: '+( u.full_name||o.fullName||'Operator')+' | Role: '+(u.role||o.role||'Risk Analyst')+' | Org: '+(o.orgName||'Prexus')+
-      '\nPORTFOLIO: '+ASSETS.length+' assets | Value: '+usd(tv)+' | Composite risk: '+(cr*100).toFixed(1)+'%'+
-      '\nGLOBE STATE: RCP 8.5 year '+STATE.time+', +'+(((STATE.time-2023)/27)*3.2).toFixed(1)+'C warming'+
-      '\nASSETS:\n'+ASSETS.slice(0,12).map(function(a){
-        return '- '+a.name+' ('+a.id+'): '+(a.cr*100).toFixed(0)+'% composite, '+a.country+', '+usd(a.val);
-      }).join('\n');
-  }catch(e){ return 'You are Meto AI climate risk analyst inside Meteorium by Prexus.'; }
+  return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
 }
 
 function getWelcome(model){
@@ -1219,7 +1213,7 @@ function renderChat(){
     var lbl=m.r==='u'?'YOU':'METO AI \xB7 '+cfg.label.toUpperCase();
     var cls=m.r==='u'?'u':'b';
     return '<div class="ai-bub '+cls+'"><div class="ai-lbl" style="color:'+(m.r==='u'?'#0EA5E9':cfg.color)+'">'+lbl+'</div>'+
-      '<div style="white-space:pre-wrap">'+m.t+'</div></div>';
+      '<div style="white-space:pre-wrap">'+textHTML(m.t)+'</div></div>';
   }).join('');
   c.scrollTop=c.scrollHeight;
 }
@@ -1228,7 +1222,7 @@ function sendAI(){
   var inp=qs('ai-input');
   var btn=qs('ai-send');
   var msg=(inp.value||'').trim();
-  if(!msg) return;
+  if(!msg || btn.disabled || localStorage.getItem('prx_demo')==='1') return;
   inp.value='';
   btn.disabled=true;
 
@@ -1238,7 +1232,9 @@ function sendAI(){
   renderChat();
 
   /* Build conversation history — last 10 real messages, skip the placeholder */
-  var clean=msgs.filter(function(m){return m.t!=='Analyzing\u2026';}).slice(-11,-1);
+  // Exclude the local welcome and loading row. Keep the newly typed message.
+  var clean=msgs.slice(1,-1).filter(function(m){return !m.failed;}).slice(-9);
+  while(clean.length && clean[0].r!=='u') clean.shift();
   var history=clean.map(function(m){
     return {role:m.r==='u'?'user':'assistant', content:m.t};
   });
@@ -1252,30 +1248,28 @@ function sendAI(){
     renderChat(); btn.disabled=false;
   }
   function onFail(detail){
-    var fallback='Meto AI (' + cfg.name + ') — ' + (detail||'backend unreachable') + '.\n' +
-      (STATE.apiOnline
-        ? 'Check that ' + API_BASE + cfg.endpoint + ' is returning a valid response.'
-        : 'Backend is offline (SIM MODE). Start prexus-intelligence server to enable AI.');
-    msgs[msgs.length-1]={r:'b',t:fallback};
+    var fallback=cfg.name+' could not respond. '+(detail||'Please retry.');
+    msgs[msgs.length-1]={r:'b',t:fallback,failed:true};
     renderChat(); btn.disabled=false;
   }
 
   var xhr=new XMLHttpRequest();
   xhr.open('POST', API_BASE+cfg.endpoint, true);
   Object.keys(authH()).forEach(function(k){ xhr.setRequestHeader(k, authH()[k]); });
-  xhr.timeout=28000;
+  xhr.timeout=75000;
   xhr.onload=function(){
     try{
       var d=JSON.parse(xhr.responseText);
       /* Check for backend-level error first */
-      if(d.error) { onFail(d.error); return; }
+      if(xhr.status===401 && typeof d.error==='string' && /expired|authorization required/i.test(d.error)) { handleExpired(); return; }
+      if(xhr.status>=400 || d.error) { onFail(xhr.status===429?'Request limit reached. Try again later.':xhr.status===503?'Provider unavailable. Choose another configured model.':'Provider returned HTTP '+xhr.status+'.'); return; }
       var text=cfg.parseResponse(d);
       if(text) onResult(text);
       else onFail('Empty response from ' + cfg.endpoint + ' (HTTP ' + xhr.status + ')');
     }catch(e){ onFail('JSON parse error: '+e.message); }
   };
   xhr.onerror  = function(){ onFail('Network error — CORS or connection refused'); };
-  xhr.ontimeout= function(){ onFail('Timeout after 28s'); };
+  xhr.ontimeout= function(){ onFail('Timed out after 75 seconds.'); };
   xhr.send(JSON.stringify(payload));
 }
 
@@ -1398,12 +1392,6 @@ qs('sim-btn').addEventListener('click',function(){
   };
 
   var simXhr = new XMLHttpRequest();
-  /*
-   * /risk/simulate is in the Python data-engine (layer6/api_full.py).
-   * Go gateway does NOT proxy this route — call DATA_ENGINE_URL directly.
-   * If your Python service runs on the same Render URL as Go, DATA_ENGINE_URL
-   * equals API_BASE. If it's a separate service, update DATA_ENGINE_URL above.
-   */
   simXhr.open('POST', API_BASE + '/risk/simulate', true);   /* via the authenticated gateway; the engine is not browser-reachable */
   Object.keys(authH()).forEach(function(k){ simXhr.setRequestHeader(k, authH()[k]); });
   simXhr.timeout = 30000;
@@ -1464,10 +1452,10 @@ function renderQuickList(){
   }
   ql.innerHTML=[].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;}).slice(0,6).map(function(a){
     return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(14,165,233,.07);cursor:pointer" '+
-      'onclick="if(STATE.globe)STATE.globe.flyToAsset(ASSETS.find(function(x){return x.id===\''+a.id+'\'}))">' +
+      'onclick="if(STATE.globe)STATE.globe.flyToAsset(ASSETS['+ASSETS.indexOf(a)+'])">' +
       '<div style="width:4px;height:28px;border-radius:2px;background:'+rc(a.cr)+';flex-shrink:0"></div>'+
-      '<div style="flex:1;min-width:0"><div style="font-size:10px;color:var(--ice);font-weight:500;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+a.name+'</div>'+
-      '<div style="font-size:8px;color:var(--ghost);letter-spacing:.06em;text-transform:uppercase">'+a.id+' \xB7 '+a.country+'</div></div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:10px;color:var(--ice);font-weight:500;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+textHTML(a.name)+'</div>'+
+      '<div style="font-size:8px;color:var(--ghost);letter-spacing:.06em;text-transform:uppercase">'+textHTML(a.id)+' \xB7 '+textHTML(a.country)+'</div></div>'+
       '<div style="text-align:right;flex-shrink:0"><div style="font-family:\'Bebas Neue\',sans-serif;font-size:16px;color:'+rc(a.cr)+'">'+pct(a.cr)+'</div>'+
       '<span style="font-size:8px;font-weight:600;letter-spacing:.1em;padding:1px 5px;border-radius:2px;background:'+rc(a.cr)+'22;color:'+rc(a.cr)+';border:1px solid '+rc(a.cr)+'44">'+rl(a.cr)+'</span></div>'+
       '</div>';
@@ -1849,14 +1837,14 @@ function buildAlerts(el){
     var score=+(al.score||al.risk_score||0);
     var assetId=al.asset||al.asset_id||'';
     return '<div class="dec '+rcl(score)+'">'+
-      '<div class="dec-hd"><span class="dec-b">'+sev+'</span><span class="dec-a">'+(al.name||al.asset_name||assetId)+'</span>'+
-      '<span style="margin-left:auto;margin-right:8px;font-size:8.5px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em">'+(al.type||al.risk_type||'PHYSICAL')+' RISK</span>'+
+      '<div class="dec-hd"><span class="dec-b">'+textHTML(sev)+'</span><span class="dec-a">'+textHTML(al.name||al.asset_name||assetId)+'</span>'+
+      '<span style="margin-left:auto;margin-right:8px;font-size:8.5px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em">'+textHTML(al.type||al.risk_type||'PHYSICAL')+' RISK</span>'+
       '<div class="dec-sc">'+pct(score)+'</div></div>'+
-      '<div class="dec-msg">'+(al.msg||al.message||al.description||'—')+'</div>'+
+      '<div class="dec-msg">'+textHTML(al.msg||al.message||al.description||'—')+'</div>'+
       '<div style="margin-bottom:8px"><div class="rb"><div class="rf" style="width:'+Math.round(score*100)+'%;background:'+(sev==='CRITICAL'?'var(--red)':sev==='HIGH'?'var(--amber)':'var(--cobalt)')+'"></div></div></div>'+
-      '<div class="dec-meta"><span>'+(al.ts||al.timestamp||'—')+'</span><span>'+(al.src||al.source||'—')+'</span>'+
+      '<div class="dec-meta"><span>'+textHTML(al.ts||al.timestamp||'—')+'</span><span>'+textHTML(al.src||al.source||'—')+'</span>'+
       '<div style="margin-left:auto;display:flex;gap:5px">'+
-      (assetId?'<span class="tag cobalt" style="cursor:pointer" onclick="navigate(\'globe\');setTimeout(function(){var a=ASSETS.find(function(x){return x.id===\''+assetId+'\';});if(a&&STATE.globe)STATE.globe.flyToAsset(a);},300)">VIEW ON GLOBE</span>':'')+
+      (assetId?'<span class="tag cobalt" style="cursor:pointer" onclick="navigate(\'globe\');setTimeout(function(){var a=ASSETS['+ASSETS.findIndex(function(x){return x.id===assetId;})+'];if(a&&STATE.globe)STATE.globe.flyToAsset(a);},300)">VIEW ON GLOBE</span>':'')+
       '</div></div></div>';
   }).join('');
 }
@@ -1867,35 +1855,32 @@ function buildPortfolio(el){
     '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Country</th><th>Value</th><th>Composite</th><th>Physical</th><th>Transition</th><th>Globe</th></tr></thead><tbody>'+
     [].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;}).map(function(a){
       return '<tr style="cursor:pointer">'+
-        '<td style="font-family:\'Martian Mono\',monospace;font-size:10px;color:var(--cobalt)">'+a.id+'</td>'+
-        '<td style="font-size:11px;color:var(--ice)">'+a.name+'</td>'+
-        '<td style="font-size:9px;color:var(--steel);text-transform:uppercase">'+a.type+'</td>'+
+        '<td style="font-family:\'Martian Mono\',monospace;font-size:10px;color:var(--cobalt)">'+textHTML(a.id)+'</td>'+
+        '<td style="font-size:11px;color:var(--ice)">'+textHTML(a.name)+'</td>'+
+        '<td style="font-size:9px;color:var(--steel);text-transform:uppercase">'+textHTML(a.type)+'</td>'+
         '<td style="font-size:10px;color:var(--steel)">'+a.cc+'</td>'+
         '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:var(--ice)">'+usd(a.val)+'</td>'+
         '<td><span style="font-family:\'Bebas Neue\',sans-serif;font-size:16px;color:'+rc(a.cr)+'">'+pct(a.cr)+'</span></td>'+
         '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:#0EA5E9">'+pct(a.pr)+'</td>'+
         '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:#F59E0B">'+pct(a.tr)+'</td>'+
-        '<td><span class="tag cobalt" style="cursor:pointer" onclick="navigate(\'globe\');setTimeout(function(){if(STATE.globe)STATE.globe.flyToAsset(ASSETS.find(function(x){return x.id===\''+a.id+'\'}));},300)">FLY TO</span></td>'+
+        '<td><span class="tag cobalt" style="cursor:pointer" onclick="navigate(\'globe\');setTimeout(function(){if(STATE.globe)STATE.globe.flyToAsset(ASSETS['+ASSETS.indexOf(a)+']);},300)">FLY TO</span></td>'+
         '</tr>';
     }).join('')+'</tbody></table></div>')+'</div>';
 }
 
 function buildSignals(el){
-  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Climate Signal Telemetry</div></div>'+
-    (ASSETS.length===0?emptyState('Add assets to start receiving live climate signal telemetry.'):
-    '<div style="padding:14px;font-size:10px;color:var(--steel)">Toggle risk layers in the sidebar to view live climate overlays on the 3D globe. Signal data updates every 1-6h from ERA5, FIRMS, and ECMWF sources.</div>'+
-    '<div style="padding:0 14px 14px;text-align:center"><button onclick="navigate(\'globe\')" style="padding:8px 16px;background:var(--cobalt);border:none;border-radius:3px;color:white;font-family:\'Martian Mono\',monospace;font-size:10px;cursor:pointer;letter-spacing:.1em;text-transform:uppercase">Open 3D Globe</button></div>')+'</div>';
+  el.innerHTML=emptyState(localStorage.getItem('prx_demo')==='1'?'Demonstration mode. No external telemetry is requested.':'Telemetry module unavailable. Reload this page.');
 }
 
 function buildPipeline(el){
-  var rows=[['0','Satellite Sources','NASA FIRMS, ECMWF ERA5, Copernicus, Carbon Monitor, Planet Labs.',['NASA','ESA','NOAA']],
-   ['1','Telemetry Acquisition','Async workers. Redis Streams producer. APScheduler cadence.',['asyncio','Redis']],
-   ['2','Raw Telemetry Lake','Immutable store. SQLite manifest. Parquet by source + bbox.',['SQLite','Parquet']],
-   ['3','Geospatial ETL','H3 hex indexing. ERA5 tiles. FIRMS density. NDVI.',['H3','GDAL']],
-   ['4','Feature Store','Per-asset intelligence vectors. Physical + transition. 6h cache.',['SQLite WAL','Fusion']],
-   ['5','Risk Computation','PhysicalScorer + TransitionScorer. Rust Monte Carlo 10k draws.',['Rust','PyO3','VaR']],
-   ['6','API Delivery','FastAPI + Go Gateway. Redis Streams. Provenance metadata.',['FastAPI','Go','JWT']]];
-  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">7-Layer Intelligence Pipeline</div><div class="pright"><span class="tag green">ALL NOMINAL</span></div></div>'+
+  var rows=[['0','Data providers','NASA FIRMS detections, Open-Meteo forecasts and optional ERA5 reanalysis.',['FIRMS','ECMWF']],
+   ['1','Acquisition','Provider responses are checked independently. See Sources for current coverage.',['asyncio']],
+   ['2','Storage','A local store supports the engine. Persistence depends on deployment.',['SQLite']],
+   ['3','Geospatial processing','Coordinates map observations to geographic cells.',['H3']],
+   ['4','Features','Physical and transition indicators are derived from available records.',['Python']],
+   ['5','Scenario analysis','Illustrative losses and stress scenarios require validation against observed outcomes.',['Python','Optional Rust']],
+   ['6','Delivery','Authenticated gateway routes dashboard requests to the engine.',['FastAPI','Go']]];
+  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">7-Layer Intelligence Pipeline</div><div class="pright"><span class="tag dim">ARCHITECTURE</span></div></div>'+
     rows.map(function(row,i){
       return '<div style="display:flex;align-items:flex-start;padding:12px 20px;border-bottom:'+(i<6?'1px solid var(--wire)':'none')+'">'+
         '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:28px;color:var(--phantom);width:44px;flex-shrink:0;line-height:1">'+row[0]+'</div>'+
@@ -1909,28 +1894,7 @@ function buildPipeline(el){
     }).join('')+'</div>';
 }
 
-function buildSources(el){
-  var sources=[
-    {n:'Open-Meteo ECMWF',t:'Weather', lat:18, st:'nominal',key:false},
-    {n:'ERA5 Reanalysis',  t:'Climate',lat:45, st:'nominal',key:false},
-    {n:'NASA FIRMS VIIRS', t:'Fire',   lat:62, st:'nominal',key:true},
-    {n:'Carbon Monitor',   t:'Emissions',lat:28,st:'nominal',key:false},
-    {n:'Sentinel Hub ESA', t:'Satellite',lat:180,st:'degraded',key:true},
-    {n:'Planet Labs',      t:'Satellite',lat:null,st:'offline',key:true},
-    {n:'CMIP6 IPCC',       t:'Scenarios',lat:0,st:'nominal',key:false},
-    {n:'Redis Streams',    t:'Pipeline',lat:1,st:'nominal',key:false},
-    {n:'Rust Monte Carlo', t:'Compute', lat:12,st:'nominal',key:false},
-  ];
-  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Telemetry Source Registry</div></div><div style="overflow-x:auto"><table class="dt"><thead><tr><th>Status</th><th>Source</th><th>Type</th><th>Latency</th><th>Key</th></tr></thead><tbody>'+
-    sources.map(function(s){
-      var stc=s.st==='nominal'?'var(--green)':s.st==='degraded'?'var(--amber)':'var(--red)';
-      return '<tr><td><div style="display:flex;align-items:center;gap:6px"><div class="sd '+s.st+'"></div><span style="font-size:9px;color:'+stc+';text-transform:uppercase;letter-spacing:.06em">'+s.st+'</span></div></td>'+
-        '<td style="font-size:11px;color:var(--ice)">'+s.n+'</td>'+
-        '<td style="font-size:9px;color:var(--steel);text-transform:uppercase;letter-spacing:.06em">'+s.t+'</td>'+
-        '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:15px;color:#0EA5E9">'+(s.lat!=null?s.lat+'ms':'\u2014')+'</td>'+
-        '<td><span class="tag '+(s.key?'amber':'green')+'">'+(s.key?'API KEY':'FREE')+'</span></td></tr>';
-    }).join('')+'</tbody></table></div></div>';
-}
+function buildSources(el){ buildSignals(el); }
 
 /* ================================================================
    BOOT — auth guard → globe starts → assets load in background
@@ -1940,7 +1904,7 @@ function buildSources(el){
 window.addEventListener('load', function(){
 
   /* Auth guard — must have token from login, else back to landing */
-  var token = localStorage.getItem('prx_token');
+  var token = tok();
   if (!token) {
     window.location.replace('/');
     return;
@@ -1960,14 +1924,15 @@ window.addEventListener('load', function(){
   loadAssets(function(){
     /* Pin loaded assets onto the already-running globe */
     if(STATE.globe && ASSETS.length > 0){
-      ASSETS.forEach(function(a){ STATE.globe.addAsset(a); });
+      /* Add only geocoded assets. */
+      ASSETS.forEach(function(a){ if(Number.isFinite(a.lat) && Number.isFinite(a.lon)) STATE.globe.addAsset(a); });
     }
     loadAlerts(function(){
       updateBadges();
       renderQuickList();
       initChat();
       /* Show welcome overlay only if 0 assets and not dismissed this session */
-      if(ASSETS.length === 0 && !sessionStorage.getItem('welcome_dismissed')){
+      if(STATE.assetsLoaded && ASSETS.length === 0 && !sessionStorage.getItem('welcome_dismissed')){
         showWelcomeOverlay();
       }
     });

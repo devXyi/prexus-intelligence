@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
+	"log"
 	"net/http"
 	"os"
 	"time"
@@ -34,4 +37,40 @@ func handleAIProviders(c *gin.Context) {
 		"gemini": os.Getenv("GEMINI_API_KEY") != "",
 		"openai": os.Getenv("OPENAI_API_KEY") != "" || os.Getenv("OPENAI_BASE_URL") != "",
 	})
+}
+
+// Optional post-deploy check using public Mumbai coordinates. Never load a
+// customer asset or log the response body. Allow time for the Python rollout.
+func verifyFeeds(parent context.Context) {
+	ctx, cancel := context.WithTimeout(parent, 3*time.Minute)
+	defer cancel()
+	for attempt := 0; attempt < 4; attempt++ {
+		if !sleepCtx(ctx, 25*time.Second) {
+			return
+		}
+		status, body, err := callEngine(ctx, engineClientPost, http.MethodPost, "/telemetry",
+			[]byte(`{"lat":19.076,"lon":72.878}`))
+		if err != nil || status != http.StatusOK {
+			log.Printf("[feed-check] engine HTTP %d", status)
+			continue
+		}
+		var result map[string]json.RawMessage
+		if json.Unmarshal(body, &result) != nil {
+			log.Print("[feed-check] invalid engine response")
+			continue
+		}
+		for _, name := range []string{"firms", "weather", "era5"} {
+			var block struct {
+				Status string `json:"status"`
+			}
+			_ = json.Unmarshal(result[name], &block)
+			switch block.Status {
+			case "live", "pending", "error", "not_configured", "partial":
+				log.Printf("[feed-check] %s=%s", name, block.Status)
+			default:
+				log.Printf("[feed-check] %s=unknown", name)
+			}
+		}
+		return
+	}
 }
