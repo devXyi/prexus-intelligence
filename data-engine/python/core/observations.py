@@ -107,6 +107,14 @@ def envelope(lat: float, lon: float, fires: dict, weather: dict, era5: dict, now
                 block = {"status": "error", "error": "Unverified retrieval time."}
             elif expires <= now:
                 block = {"status": "stale", "error": "Source retrieval has expired."}
+        if block.get("status") in ("live", "partial") and name == "era5":
+            start = block.get("period", {}).get("start")
+            end = block.get("period", {}).get("end")
+            latest = block.get("latest_date")
+            if not start or not end or not latest or not start <= latest <= end:
+                block = {"status": "stale", "error": "Reanalysis outside the requested period."}
+            elif latest < end or any(block.get(k) is None for k in spec.units):
+                block.update(status="partial", quality_flags=["incomplete_reanalysis"])
         if block.get("status") in ("live", "partial") and name == "firms" and block.get("count"):
             latest = _parse(block.get("latest_acquired"))
             if not latest or latest > now + timedelta(minutes=15) or latest < now - timedelta(days=2):

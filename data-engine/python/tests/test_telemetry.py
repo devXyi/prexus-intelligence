@@ -208,7 +208,9 @@ def test_weather_ignores_missing_values():
                       "precipitation_sum": [None] * 7},
             "hourly": {"temperature_2m": [36, None, 20], "wind_gusts_10m": [None]}}
     records = {r.variable: r for r in adapter._parse(19, 73, data)}
-    assert set(records) == {"heat_stress_prob_7d"}
+    assert set(records) == {"heat_stress_prob_7d", "temperature_2m_max"}
+    assert records["temperature_2m_max"].value == 39
+    assert "precipitation_sum" not in records and "temp_anomaly_c" not in records
     assert records["heat_stress_prob_7d"].value == 0.5
 
 

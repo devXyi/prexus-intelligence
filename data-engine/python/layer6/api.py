@@ -313,7 +313,14 @@ async def _weather_block(lat: float, lon: float) -> dict:
             reason = "Open-Meteo quota reached. Try again later."
         return {"status": "error", "error": reason}
     period = records[0].metadata.get("period", {})
-    incomplete = len(records) < 5 or not period or any(
+    try:
+        start = datetime.fromisoformat(period["start"]).date()
+        end = datetime.fromisoformat(period["end"]).date()
+    except (TypeError, KeyError, ValueError):
+        return {"status": "error", "error": "Forecast dates unavailable"}
+    if not start <= datetime.now(timezone.utc).date() <= end:
+        return {"status": "stale", "error": "Forecast outside the current date range"}
+    incomplete = len(records) < 5 or (end - start).days != 6 or any(
         r.metadata.get("valid_samples") != r.metadata.get("expected_samples") for r in records)
     return {"status": "partial" if incomplete else "live",
             "period": period, "quality_flags": ["incomplete_forecast"] if incomplete else [],

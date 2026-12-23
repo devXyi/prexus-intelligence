@@ -77,6 +77,14 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(values["heat_stress_prob_7d"].metadata["valid_samples"], 1)
         self.assertNotIn("temp_anomaly_c", values)
 
+    def test_reanalysis_cannot_mask_missing_fields(self):
+        now = datetime.now(timezone.utc)
+        era = {"status": "live", "period":{"start":"2026-01-01", "end":"2026-01-07"},
+               "latest_date":"2026-01-07", "temp_mean_c":22.0, "retrieved_at":now.isoformat()}
+        self.assertEqual(envelope(0, 0, {}, {}, era, now)["era5"]["status"], "partial")
+        era["latest_date"] = "2025-01-01"
+        self.assertEqual(envelope(0, 0, {}, {}, era, now)["era5"]["status"], "stale")
+
     def test_api_without_providers(self):
         from layer6.api import app
         from fastapi.testclient import TestClient
