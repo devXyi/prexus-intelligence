@@ -284,7 +284,7 @@ select.fi option{background:#04101f}
     <div><div class="tb-mod">Meteorium</div><div class="tb-sub">Climate Risk Intelligence</div></div>
     <div class="tb-stat">
       <div class="tb-si"><div class="sd" id="api-dot"></div><span id="api-lbl">CHECKING</span></div>
-      <div class="tb-si"><span id="tb-assets">0 ASSETS</span></div>
+      <div class="tb-si"><span id="tb-assets">CHECKING ASSETS</span></div>
       <div class="tb-si"><div class="sd warn" id="alert-dot"></div><span id="alert-lbl">ALERTS UNVERIFIED</span></div>
     </div>
     <div class="tb-right">
@@ -298,7 +298,7 @@ select.fi option{background:#04101f}
   <div id="rail" aria-label="Workspace views">
     <div class="ri on" data-view="globe" title="3D Globe" style="font-size:14px">&#9673;</div>
     <div class="ri" data-view="dashboard" title="Dashboard">&#9685;</div>
-    <div class="ri" data-view="alerts" title="Alerts" style="position:relative">!<div class="ri-badge" id="rail-badge">1</div></div>
+    <div class="ri" data-view="alerts" title="Alerts" style="position:relative">!<div class="ri-badge" id="rail-badge" style="display:none"></div></div>
     <div class="ri" data-view="portfolio" title="Portfolio">P</div>
     <div class="ri" data-view="signals" title="Signals">S</div>
     <div class="ri" data-view="pipeline" title="Pipeline">L</div>
@@ -310,7 +310,7 @@ select.fi option{background:#04101f}
     <div class="ss"><div class="sl">Command</div>
       <div class="ni on" data-view="globe"><span class="ni-ic">&#9673;</span><span>3D Globe · CesiumJS</span></div>
       <div class="ni" data-view="dashboard"><span class="ni-ic">&#9685;</span><span>Portfolio Overview</span></div>
-      <div class="ni" data-view="alerts"><span class="ni-ic">!</span><span>Alert Command Center</span><span class="nbadge" id="nav-badge">1</span></div>
+      <div class="ni" data-view="alerts"><span class="ni-ic">!</span><span>Alert Command Center</span><span class="nbadge" id="nav-badge" style="display:none"></span></div>
     </div>
     <div class="ss"><div class="sl">Analysis</div>
       <div class="ni" data-view="portfolio"><span class="ni-ic">P</span><span>Asset Portfolio</span></div>
@@ -320,13 +320,8 @@ select.fi option{background:#04101f}
       <div class="ni" data-view="pipeline"><span class="ni-ic">L</span><span>Pipeline Architecture</span></div>
       <div class="ni" data-view="sources"><span class="ni-ic">R</span><span>Data Source Registry</span></div>
     </div>
-    <div class="ss"><div class="sl">Climate Risk Layers</div>
-      <div class="rl-row"><span style="font-size:10px;width:16px;text-align:center">W</span><span class="rl-lbl">Flood Zones</span><label class="tgl"><input type="checkbox" id="l-flood"><span class="tgl-s"></span></label></div>
-      <div class="rl-row"><span style="font-size:10px;width:16px;text-align:center">F</span><span class="rl-lbl">Wildfire Risk</span><label class="tgl"><input type="checkbox" id="l-wildfire"><span class="tgl-s"></span></label></div>
-      <div class="rl-row"><span style="font-size:10px;width:16px;text-align:center">D</span><span class="rl-lbl">Drought Index</span><label class="tgl"><input type="checkbox" id="l-drought"><span class="tgl-s"></span></label></div>
-      <div class="rl-row"><span style="font-size:10px;width:16px;text-align:center">H</span><span class="rl-lbl">Heat Stress</span><label class="tgl"><input type="checkbox" id="l-heat"><span class="tgl-s"></span></label></div>
-      <div class="rl-row"><span style="font-size:10px;width:16px;text-align:center">P</span><span class="rl-lbl">Political Instability</span><label class="tgl"><input type="checkbox" id="l-political"><span class="tgl-s"></span></label></div>
-      <div class="rl-row"><span style="font-size:10px;width:16px;text-align:center">C</span><span class="rl-lbl">Supply Chain</span><label class="tgl"><input type="checkbox" id="l-supply"><span class="tgl-s"></span></label></div>
+    <div class="ss"><div class="sl">Map evidence</div>
+      <div style="padding:8px 14px;font-size:11px;line-height:1.5;color:#9bb0c2">Pins show stored assets. Clicking open terrain shares coordinates with external map services. Check public sites only.</div>
     </div>
     <div class="sb-bot">
       <div style="width:26px;height:26px;border-radius:50%;background:var(--cmd);border:1px solid var(--chi);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--cobalt)">M</div>
@@ -341,7 +336,6 @@ select.fi option{background:#04101f}
         <div class="map-sel">
           <button class="map-btn on" data-mtype="natural">Earth</button>
           <button class="map-btn" data-mtype="satellite">Satellite</button>
-          <button class="map-btn" data-mtype="climate">Climate</button>
           <button class="map-btn" data-mtype="dark">Dark</button>
         </div>
         <button class="globe-ctrl-btn" id="globe-reset">Reset View</button>
@@ -359,14 +353,13 @@ select.fi option{background:#04101f}
       </div>
       <div id="timebar">
         <div class="tb-row">
-          <div><div class="tb-year" id="time-val">2025</div><div class="tb-meta">RCP 8.5 Scenario · IPCC AR6 · Timeframe 2023-2050</div></div>
+          <div><div class="tb-year" id="time-val">2030</div><div class="tb-meta">Simulation year · RCP 8.5 · Map observations stay fixed</div></div>
           <div style="margin-left:auto;display:flex;align-items:center;gap:12px">
-            <div style="text-align:right"><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px">Warming from baseline</div><div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--amber)" id="temp-delta">+0.0&deg;C</div></div>
-            <span class="tag amber">DRAG TO EVOLVE CLIMATE</span>
+            <span class="tag amber">ILLUSTRATIVE ONLY</span>
           </div>
         </div>
         <div id="rcp-prog" style="width:7%"></div>
-        <input id="tslider" type="range" min="2023" max="2050" value="2025"/>
+        <input id="tslider" type="range" min="2023" max="2050" value="2030"/>
         <div class="tb-yrs"><span>2023</span><span>2025</span><span>2030</span><span>2035</span><span>2040</span><span>2045</span><span>2050</span></div>
         <div class="rcp-bar">
           <span class="rcp-lbl">Historical</span><div class="rcp-seg" style="background:var(--cobalt);opacity:.35;max-width:35px"></div>
@@ -400,7 +393,7 @@ select.fi option{background:#04101f}
         </div>
         <div style="text-align:right;flex-shrink:0">
           <div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em">Assets</div>
-          <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--cobalt)" id="ctx-assets">0</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--cobalt)" id="ctx-assets">—</div>
         </div>
       </div>
 
@@ -426,7 +419,7 @@ select.fi option{background:#04101f}
 
         <!-- MODEL STATUS STRIP -->
         <div id="model-status" style="margin-bottom:8px;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid var(--wire);border-radius:3px;font-size:8px;color:var(--ghost);display:flex;align-items:center;gap:6px">
-          <span class="sd live pulse"></span>
+          <span class="sd"></span>
           <span id="model-status-text">Checking AI configuration</span>
         </div>
 
@@ -439,7 +432,7 @@ select.fi option{background:#04101f}
 
       <!-- DISASTER SIMULATION -->
       <div class="rpsec">
-        <div class="rpsec-hd"><span class="rpsec-t">Disaster Simulation</span><span class="tag amber" style="font-size:7px" id="sim-scenario-badge">FLOOD</span></div>
+        <div class="rpsec-hd"><span class="rpsec-t">Illustrative simulation</span><span class="tag amber" style="font-size:7px" id="sim-scenario-badge">FLOOD</span></div>
 
         <!-- Scenario type selector -->
         <div style="display:flex;gap:3px;margin-bottom:10px">
@@ -452,7 +445,7 @@ select.fi option{background:#04101f}
         <!-- Target asset -->
         <div style="margin-bottom:10px;padding:6px 10px;background:rgba(0,0,0,.3);border:1px solid var(--wire);border-radius:3px;display:flex;align-items:center;justify-content:space-between">
           <div style="font-size:9px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em">Target Asset</div>
-          <div style="font-size:10px;color:var(--cobalt);font-weight:500" id="sim-target">Add assets first</div>
+          <div style="font-size:10px;color:var(--cobalt);font-weight:500" id="sim-target">Checking portfolio…</div>
         </div>
 
         <!-- Intensity slider -->
@@ -482,7 +475,7 @@ select.fi option{background:#04101f}
 
       <!-- QUICK ASSET LIST -->
       <div class="rpsec">
-        <div class="rpsec-hd"><span class="rpsec-t" id="quick-title">Top Risk Assets</span></div>
+        <div class="rpsec-hd"><span class="rpsec-t" id="quick-title">Portfolio status pending</span></div>
         <div id="quick-list"></div>
       </div>
 
@@ -506,7 +499,7 @@ select.fi option{background:#04101f}
       </div>
       <!-- Message -->
       <div style="font-family:'Source Serif 4',serif;font-size:13px;color:#7BA4C0;line-height:1.7;margin-bottom:8px;font-style:italic">
-        Your portfolio is empty. Add your first asset to begin receiving real-time climate risk intelligence — physical scores, transition risk, compound event detection, and RCP 8.5 projections.
+        Your portfolio is empty. Start with a public site. Registering a location does not calculate a validated risk score.
       </div>
       <!-- Steps -->
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:22px">
@@ -516,11 +509,11 @@ select.fi option{background:#04101f}
         </div>
         <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(14,165,233,.05);border:1px solid rgba(14,165,233,.1);border-radius:3px">
           <div style="width:20px;height:20px;border-radius:50%;background:rgba(14,165,233,.15);border:1px solid rgba(14,165,233,.3);display:flex;align-items:center;justify-content:center;font-size:9px;color:#0EA5E9;font-weight:700;flex-shrink:0">2</div>
-          <div style="font-size:10px;color:#E0F0FF">Rust Monte Carlo engine scores physical + transition risk</div>
+          <div style="font-size:10px;color:#E0F0FF">Open Signals to check available data at the selected location</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(14,165,233,.05);border:1px solid rgba(14,165,233,.1);border-radius:3px">
           <div style="width:20px;height:20px;border-radius:50%;background:rgba(14,165,233,.15);border:1px solid rgba(14,165,233,.3);display:flex;align-items:center;justify-content:center;font-size:9px;color:#0EA5E9;font-weight:700;flex-shrink:0">3</div>
-          <div style="font-size:10px;color:#E0F0FF">Pin appears on 3D globe with warning tab and heatmap</div>
+          <div style="font-size:10px;color:#E0F0FF">Review coverage, acquisition times and gaps before exporting evidence</div>
         </div>
       </div>
       <!-- Buttons -->
@@ -548,86 +541,39 @@ select.fi option{background:#04101f}
     </div>
     <div class="mbody" style="max-height:70vh;overflow-y:auto">
       <div style="margin-bottom:16px;padding:8px 12px;background:rgba(14,165,233,.05);border:1px solid var(--wire);border-radius:3px;display:flex;align-items:center;gap:10px">
-        <div style="flex:1"><div style="font-size:8.5px;color:var(--cobalt);letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px">Backend · Risk Engine · Globe Pin</div><div style="font-size:11px;color:var(--steel)">Asset saved to your account. Risk scores computed by Rust Monte Carlo engine. Pin appears on 3D globe immediately.</div></div>
-        <div class="sd live pulse" style="flex-shrink:0"></div>
-      </div>
-      <!-- ASSET AVATAR -->
-      <div style="margin-bottom:20px">
-        <div style="font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--ghost);margin-bottom:10px">Asset Image / Avatar <span style="color:var(--ghost);font-weight:400;font-size:7px">(optional)</span></div>
-        <div style="display:flex;align-items:center;gap:16px">
-          <!-- Preview circle -->
-          <div id="avatar-preview" style="width:72px;height:72px;border-radius:8px;background:rgba(14,165,233,.08);border:1.5px dashed rgba(14,165,233,.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;cursor:pointer;position:relative;transition:border-color .2s" onclick="document.getElementById('f-avatar').click()">
-            <div id="avatar-placeholder" style="text-align:center">
-              <div style="font-size:22px;color:rgba(14,165,233,.4);margin-bottom:3px">&#9654;</div>
-              <div style="font-size:7px;color:var(--ghost);letter-spacing:.1em;text-transform:uppercase">Upload</div>
-            </div>
-            <img id="avatar-img" style="display:none;width:100%;height:100%;object-fit:cover;position:absolute;inset:0" alt="Asset avatar"/>
-          </div>
-          <!-- Upload controls -->
-          <div style="flex:1">
-            <input type="file" id="f-avatar" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none"/>
-            <div style="font-size:10px;color:var(--steel);margin-bottom:6px;line-height:1.5">Upload a photo, satellite image, or logo for this asset. Shown on the globe tooltip and portfolio table.</div>
-            <div style="display:flex;gap:6px">
-              <button type="button" id="avatar-upload-btn" style="padding:5px 12px;background:transparent;border:1px solid var(--wire);border-radius:3px;color:var(--steel);font-family:'Martian Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer" onclick="document.getElementById('f-avatar').click()">Choose Image</button>
-              <button type="button" id="avatar-clear-btn" style="padding:5px 10px;background:transparent;border:1px solid var(--wire);border-radius:3px;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;display:none" onclick="clearAvatar()">Clear</button>
-            </div>
-            <div style="margin-top:5px;font-size:8px;color:var(--ghost)">PNG, JPG, WEBP · Max 2MB · Square crop recommended</div>
-          </div>
-        </div>
-      </div>
+        <div style="flex:1"><div style="font-size:8.5px;color:var(--cobalt);letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px">Asset registry</div><div style="font-size:11px;color:var(--steel)">Use public sites only. New records start unassessed. Open Signals to check source coverage. Demo entries last only until you reload.</div></div>
 
+      </div>
       <div style="font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--ghost);margin-bottom:8px">Asset Identity</div>
       <div class="mgrid" style="margin-bottom:14px">
         <div class="fl"><label>Asset Name *</label><input class="fi" id="f-name" placeholder="Mumbai Logistics Hub"/></div>
         <div class="fl"><label>Asset Type *</label><select class="fi" id="f-type"><option value="">Select type…</option><option>Infrastructure</option><option>Energy</option><option>Financial</option><option>Manufacturing</option><option>Transport</option><option>Agriculture</option><option>Real Estate</option><option>Technology</option><option>Healthcare</option><option>Mining</option></select></div>
-        <div class="fl"><label>Industry / Sector</label><input class="fi" id="f-industry" placeholder="Logistics &amp; Shipping"/></div>
-        <div class="fl"><label>Short Description</label><input class="fi" id="f-desc" placeholder="Port terminal handling 2M TEUs annually"/></div>
       </div>
       <div style="font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--ghost);margin-bottom:8px">Location</div>
       <div class="mgrid" style="margin-bottom:14px">
         <div class="fl"><label>Country *</label><input class="fi" id="f-country" placeholder="India"/></div>
         <div class="fl"><label>ISO 3-letter Code</label><input class="fi" id="f-cc" placeholder="IND" maxlength="3" style="text-transform:uppercase;letter-spacing:.14em"/></div>
-        <div class="fl"><label>City / Region</label><input class="fi" id="f-city" placeholder="Mumbai"/></div>
-        <div class="fl"><label>Address (optional)</label><input class="fi" id="f-address" placeholder="Nhava Sheva, Navi Mumbai"/></div>
         <div class="fl"><label>Latitude * <span style="font-size:8px;color:var(--ghost)">(decimal °)</span></label><input class="fi" id="f-lat" type="number" step="0.0001" min="-90" max="90" placeholder="18.9388"/></div>
         <div class="fl"><label>Longitude * <span style="font-size:8px;color:var(--ghost)">(decimal °)</span></label><input class="fi" id="f-lon" type="number" step="0.0001" min="-180" max="180" placeholder="72.9356"/></div>
       </div>
       <div style="font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--ghost);margin-bottom:8px">Valuation</div>
       <div class="mgrid" style="margin-bottom:14px">
         <div class="fl"><label>Asset Value (USD millions) *</label><input class="fi" id="f-val" type="number" min="0" step="0.1" placeholder="450"/></div>
-        <div class="fl"><label>Annual Revenue (USD millions)</label><input class="fi" id="f-rev" type="number" min="0" step="0.1" placeholder="120"/></div>
-        <div class="fl"><label>Insurance Coverage (USD millions)</label><input class="fi" id="f-ins" type="number" min="0" step="0.1" placeholder="380"/></div>
-        <div class="fl"><label>Replacement Cost (USD millions)</label><input class="fi" id="f-replace" type="number" min="0" step="0.1" placeholder="520"/></div>
-        <div class="fl"><label>Tier</label><select class="fi" id="f-tier"><option value="1">Tier 1 · Critical Infrastructure</option><option value="2">Tier 2 · Essential Operations</option><option value="3" selected>Tier 3 · Standard Asset</option></select></div>
-        <div class="fl"><label>Ownership</label><select class="fi" id="f-own"><option>Owned</option><option>Leased</option><option>Joint Venture</option><option>Managed</option></select></div>
       </div>
-      <div style="font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--ghost);margin-bottom:8px">Known Risk Factors <span style="color:var(--ghost);font-weight:400;font-size:7px">(improves scoring accuracy)</span></div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px">
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="coastal" style="accent-color:#0EA5E9"> Coastal / Flood Plain</label>
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="wildfire_zone"> Near Wildfire Zone</label>
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="heat_stress"> High Heat Stress Region</label>
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="water_stress"> Water Stressed Area</label>
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="carbon_intensive"> Carbon Intensive Ops</label>
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="supply_chain"> Supply Chain Risk</label>
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="political"> Political Exposure</label>
-        <label style="display:flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--wire);border-radius:3px;cursor:pointer;font-size:9px;color:var(--steel)"><input type="checkbox" value="sea_level"> Sea Level Rise Risk</label>
-      </div>
-      <div class="fl"><label>Notes / Additional Context</label><textarea class="fi" id="f-notes" rows="2" placeholder="Strategic importance, known vulnerabilities, supply chain dependencies…" style="resize:vertical;font-family:'IBM Plex Sans',sans-serif;font-size:12px"></textarea></div>
     </div>
     <div class="mft" style="justify-content:space-between">
-      <div style="font-size:9px;color:var(--ghost)">* Required &nbsp;·&nbsp; Risk scored via Rust Monte Carlo + IPCC AR6</div>
+      <div style="font-size:9px;color:var(--ghost)">* Required &nbsp;·&nbsp; Values are in USD millions</div>
       <div style="display:flex;gap:8px"><button class="btn-s" id="modal-cancel">Cancel</button><button class="btn-p" id="modal-submit">Save &amp; Pin on Globe</button></div>
     </div>
   </div>
 </div>
 <script src="https://unpkg.com/tabulator-tables@6.6.1/dist/js/tabulator.min.js"></script>
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="modules/meteorium/globe.js?v=2"></script>
-<script src="modules/meteorium/demo-mode.js?v=3"></script>
+<script src="modules/meteorium/mode.js?v=4"></script>
+<script src="modules/meteorium/globe.js?v=4"></script>
 <link rel="stylesheet" href="modules/meteorium/workspace.css?v=2">
-<script defer src="modules/meteorium/workspace.js?v=2"></script>
-<script defer src="modules/meteorium/telemetry.js?v=2"></script>
+<script defer src="modules/meteorium/workspace.js?v=4"></script>
+<script defer src="modules/meteorium/telemetry.js?v=4"></script>
 <script>
 'use strict';
 
@@ -644,9 +590,16 @@ var API_BASE         = 'https://prexus-intelligence.onrender.com';
 function textHTML(value){
   return String(value == null ? '' : value).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});
 }
-// The gateway's legacy asset records use zero defaults for all three scores.
+// The gateway's legacy asset records have ambiguous all-zero API and all-0.5 SQL defaults.
+function measurement(value, max) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max ? value : null;
+}
+function coordinate(value, max) {
+  return Number.isFinite(value) && Math.abs(value)<=max ? value : NaN;
+}
 function markUnassessed(a) {
-  if ([a.cr,a.pr,a.tr].every(function(v){ return v === 0 || v == null; })) {
+  if ([a.cr,a.pr,a.tr].every(function(v){ return v === 0 || v == null; }) ||
+      [a.cr,a.pr,a.tr].every(function(v){ return v === 0.5; })) {
     a.cr = a.pr = a.tr = null;
   }
   return a;
@@ -659,7 +612,7 @@ function usd(v){
 function rc(s){if(!Number.isFinite(s))return'#90a8bf';if(s>=.85)return'#EF4444';if(s>=.65)return'#F59E0B';if(s>=.45)return'#F97316';if(s>=.25)return'#0EA5E9';return'#10B981';}
 function rl(s){if(!Number.isFinite(s))return'UNASSESSED';if(s>=.85)return'CRITICAL';if(s>=.65)return'HIGH';if(s>=.45)return'ELEVATED';if(s>=.25)return'MODERATE';return'LOW';}
 function rcl(s){if(s>=.85)return'critical';if(s>=.65)return'high';if(s>=.45)return'elevated';return'nominal';}
-function tok(){return localStorage.getItem('prx_demo')==='1'?'':(localStorage.getItem('prx_token')||'');}
+function tok(){return window.METEORIUM_DEMO?'':(localStorage.getItem('prx_token')||'');}
 function authH(){var h={'Content-Type':'application/json'};if(tok())h['Authorization']='Bearer '+tok();return h;}
 function qs(id){return document.getElementById(id);}
 
@@ -673,8 +626,7 @@ function handleExpired(){
 /* ── State ── */
 var ASSETS = [];   // loaded from backend — empty until user adds
 var ALERTS = [];   // loaded from backend or derived
-var STATE  = { view:'globe', time:2025, globe:null, apiOnline:false, assetsLoaded:false, alertsLoaded:false,
-               layers:{flood:false,wildfire:false,drought:false,heat:false,political:false,supply:false},
+var STATE  = { view:'globe', time:2030, globe:null, apiOnline:false, assetsLoaded:false, alertsLoaded:false,
                simType:'flood', simTarget:null };
 
 /* ── Clock ── */
@@ -690,14 +642,14 @@ var STATE  = { view:'globe', time:2025, globe:null, apiOnline:false, assetsLoade
 /* ── Session user → topbar avatar shows ORG initials ── */
 function loadSession(){
   try{
-    var u = localStorage.getItem('prx_demo')==='1'?{full_name:'Demo Operator'}:JSON.parse(localStorage.getItem('prx_user') || '{}');
-    var o = JSON.parse(localStorage.getItem('prexus_org_' + (u.email||'')) || '{}');
+    var u = window.METEORIUM_DEMO?{full_name:'Demo Operator'}:JSON.parse(localStorage.getItem('prx_user') || '{}');
+    var o = window.METEORIUM_DEMO?{}:JSON.parse(localStorage.getItem('prexus_org_' + (u.email||'')) || '{}');
 
     var userName = u.full_name  || o.fullName  || '';
     var orgName  = o.orgName   || '';
     var jobTitle = o.jobTitle  || '';
     var dept     = o.dept      || '';
-    var role     = o.role      || u.role || 'Risk Analyst';
+    var role     = o.role || u.role || (window.METEORIUM_DEMO?'Illustrative demo':'');
     /* ctx-role: jobTitle first, then dept — what user entered during org setup */
     var roleDisplay = jobTitle ? (jobTitle + (dept ? ' \xB7 ' + dept : '')) : role;
 
@@ -724,6 +676,15 @@ function loadSession(){
 /* loadSession() is called inside boot after auth check passes */
 
 /* ── Load assets from backend ── */
+function syncAssetPins(){
+  if(!STATE.globe) return;
+  try { STATE.globe.replaceAssets(ASSETS); }
+  catch(err) {
+    console.warn('[Meteorium] Map update failed',err);
+    qs('globe-container').textContent='Map unavailable. Check the current records in Asset Portfolio.';
+    STATE.globe=null;
+  }
+}
 function loadAssets(cb){
   fetch(API_BASE+'/assets',{headers:authH()})
     .then(function(r){
@@ -732,36 +693,39 @@ function loadAssets(cb){
       return r.json();
     })
     .then(function(data){
-      if(!data) return; /* redirecting */
-      ASSETS = Array.isArray(data) ? data : (data.assets||[]);
+      if(!data) throw new Error('Asset response unavailable');
+      ASSETS = Array.isArray(data) ? data : data.assets;
+      if (!Array.isArray(ASSETS)) throw new Error('Invalid asset list');
       // Normalise — Go returns: latitude, longitude, composite_risk, physical_risk, transition_risk
       ASSETS = ASSETS.map(function(a){
+        if (!(a.id || a.asset_id)) throw new Error('Missing asset reference');
         return {
-          id:      a.id          || a.asset_id   || 'AST-'+Math.random().toString(36).slice(2,7).toUpperCase(),
+          id:      a.id || a.asset_id,
           name:    a.name        || a.asset_name || 'Unknown Asset',
           type:    a.type        || a.asset_type || 'Infrastructure',
           country: a.country     || '',
           cc:      a.cc          || a.country_code || (a.country||'').slice(0,3).toUpperCase(),
           city:    a.city        || '',
-          lat:     parseFloat(a.latitude  != null ? a.latitude  : (a.lat != null ? a.lat : NaN)),
-          lon:     parseFloat(a.longitude != null ? a.longitude : (a.lon != null ? a.lon : NaN)),
-          val:     parseFloat(a.value_mm  != null ? a.value_mm  : (a.val != null ? a.val : (a.value != null ? a.value : 0))),
-          cr:      parseFloat(a.composite_risk  != null ? a.composite_risk  : (a.cr != null ? a.cr : (a.risk_score  != null ? a.risk_score  : 0))),
-          pr:      parseFloat(a.physical_risk   != null ? a.physical_risk   : (a.pr != null ? a.pr : 0)),
-          tr:      parseFloat(a.transition_risk != null ? a.transition_risk : (a.tr != null ? a.tr : 0)),
-          al:      parseInt(   a.alerts         != null ? a.alerts          : (a.al != null ? a.al : 0), 10),
+          lat: coordinate(a.latitude ?? a.lat,90),
+          lon: coordinate(a.longitude ?? a.lon,180),
+          val: measurement(a.value_mm ?? a.val ?? a.value, Number.MAX_SAFE_INTEGER),
+          cr: measurement(a.composite_risk ?? a.cr ?? a.risk_score, 1),
+          pr: measurement(a.physical_risk ?? a.pr, 1),
+          tr: measurement(a.transition_risk ?? a.tr, 1),
+          al: measurement(a.alerts ?? a.al, Number.MAX_SAFE_INTEGER),
         };
       });
       ASSETS.forEach(markUnassessed);
       STATE.assetsLoaded=true;
+      syncAssetPins();
       document.dispatchEvent(new Event('meteorium-assets'));
-      if(cb) cb();
     })
     .catch(function(err){
+      ASSETS = [];
       STATE.assetsLoaded=false;
+      syncAssetPins();
       console.warn('[Meteorium] /assets error:', err);
-      if(cb) cb(); /* proceed with empty ASSETS — show empty state */
-    });
+    }).then(function(){ if(cb) cb(); });
 }
 
 /* ── Load alerts from backend ── */
@@ -769,38 +733,46 @@ function loadAlerts(cb){
   fetch(API_BASE+'/alerts',{headers:authH()})
     .then(function(r){ return r.ok ? r.json() : Promise.reject('HTTP '+r.status); })
     .then(function(data){
-      var raw = Array.isArray(data) ? data : (data.alerts || data.data || []);
+      var raw = Array.isArray(data) ? data : (data.alerts || data.data);
+      if (!Array.isArray(raw)) throw new Error('Invalid alert response');
       /*
        * Normalise Go snake_case → UI fields.
        * Go /alerts may return e.g. { alert_id, severity, risk_score, asset_id,
        * asset_name, message, source, timestamp } depending on db.go schema.
        */
       ALERTS = raw.map(function(a){
+        var score = measurement(a.risk_score ?? a.score ?? a.composite_risk, 1);
+        if (score == null || !(a.severity || a.sev) || !(a.asset_id || a.asset)) {
+          throw new Error('Incomplete alert');
+        }
         return {
           id:       a.id         || a.alert_id    || '',
           asset:    a.asset_id   || a.asset        || '',
           name:     a.asset_name || a.name         || a.asset_id || 'Unknown Asset',
-          sev:     (a.severity   || a.sev          || 'ELEVATED').toUpperCase(),
-          type:    (a.risk_type  || a.type         || a.alert_type || 'PHYSICAL').toUpperCase(),
+          sev:     (a.severity   || a.sev          || 'UNKNOWN').toUpperCase(),
+          type:    (a.risk_type  || a.type         || a.alert_type || 'UNKNOWN').toUpperCase(),
           msg:      a.message    || a.msg          || a.description || a.details || '',
-          score:  +(a.risk_score || a.score        || a.composite_risk || 0),
+          score: score,
           src:      a.source     || a.src          || a.data_source   || '',
           ts:       a.timestamp  || a.ts           || a.created_at    || '',
         };
       });
       STATE.alertsLoaded=true;
-      if(cb) cb();
     })
     .catch(function(err){
       STATE.alertsLoaded=false;
       console.warn('[Meteorium] /alerts failed:', err);
       ALERTS = [];
-      if(cb) cb();
-    });
+    }).then(function(){ if(cb) cb(); });
 }
 
 /* ── API health check ── */
 function checkAPI(){
+  if(window.METEORIUM_DEMO) {
+    qs('api-lbl').textContent='ILLUSTRATIVE DEMO';
+    qs('rp-mode').textContent='DEMO';
+    return;
+  }
   fetch(API_BASE+'/health',{signal:AbortSignal.timeout(5000)})
     .then(function(r){
       if(r.ok){
@@ -808,7 +780,7 @@ function checkAPI(){
         qs('api-dot').className='sd live';
         qs('api-lbl').textContent='API ONLINE';
         if(qs('rp-dot')) qs('rp-dot').className='sd live pulse';
-        if(qs('rp-mode')) qs('rp-mode').textContent='LIVE';
+        if(qs('rp-mode')) qs('rp-mode').textContent='API ONLINE';
       }
     })
     .catch(function(){
@@ -828,8 +800,8 @@ function updateBadges(){
   qs('rail-badge').style.display = crit?'flex':'none';
   if(qs('nav-badge')){qs('nav-badge').textContent=crit;qs('nav-badge').style.display=crit?'':'none';}
   qs('alert-dot').className = (!STATE.alertsLoaded || ALERTS.length>0)?'sd warn':'sd live';
-  qs('alert-lbl').textContent = !STATE.alertsLoaded ? 'ALERT FEED UNVERIFIED' : (ALERTS.length>0 ? (crit>0 ? crit+' CRITICAL' : ALERTS.length+' OPEN') : 'NO ALERTS');
-  if(qs('ctx-assets')) qs('ctx-assets').textContent = ASSETS.length;
+  qs('alert-lbl').textContent = !STATE.alertsLoaded ? 'ALERT FEED UNVERIFIED' : (ALERTS.length>0 ? (crit>0 ? crit+' CRITICAL' : ALERTS.length+' OPEN') : 'NO SCORE ALERTS');
+  if(qs('ctx-assets')) qs('ctx-assets').textContent = STATE.assetsLoaded ? ASSETS.length : '—';
   if(qs('tb-assets')) qs('tb-assets').textContent = STATE.assetsLoaded ? (ASSETS.length + (ASSETS.length === 1 ? ' ASSET' : ' ASSETS')) : 'ASSETS UNVERIFIED';
   updateSimTarget();
 }
@@ -905,7 +877,7 @@ function renderAreaContext(info){
     [['Buildings',info.counts.buildings],['Roads',info.counts.roads],['Waterways',info.counts.waterways],['Rail',info.counts.rail],['Utilities',info.counts.utilities]].forEach(function(pair){
       var cell=document.createElement('div');
       cell.style.cssText='padding:7px 8px;background:#0b141c;border:1px solid #293844;border-radius:2px';
-      var value=document.createElement('strong'); value.textContent=String(pair[1]||0); value.style.cssText='display:block;font:600 16px "IBM Plex Mono",monospace;color:#e4edf2';
+      var value=document.createElement('strong'); value.textContent=Number.isFinite(pair[1])?String(pair[1]):'—'; value.style.cssText='display:block;font:600 16px "IBM Plex Mono",monospace;color:#e4edf2';
       var label=document.createElement('span'); label.textContent=pair[0].toUpperCase(); label.style.cssText='font:8px "IBM Plex Mono",monospace;letter-spacing:.08em;color:#8498a7';
       cell.append(value,label); counts.appendChild(cell);
     });
@@ -1001,7 +973,7 @@ function showGlobeEmptyState(){
       'No Assets on Globe',
     '</div>',
     '<div style="font-family:\'Source Serif 4\',serif;font-size:12px;color:#7BA4C0;line-height:1.6;font-style:italic;margin-bottom:16px">',
-      'Register your first asset to start receiving real-time climate risk intelligence, heatwave overlays, and disaster simulations.',
+      'Register a public site or check a location directly in Signals.',
     '</div>',
     '<button style="',
       'padding:10px 24px;',
@@ -1065,39 +1037,12 @@ document.getElementById('globe-add-btn').addEventListener('click',function(){
   qs('add-modal').classList.remove('hidden');
 });
 
-/* ── Risk layer toggles → globe ── */
-function syncLayers(){
-  var nl={
-    flood:    qs('l-flood').checked,
-    wildfire: qs('l-wildfire').checked,
-    drought:  qs('l-drought').checked,
-    heat:     qs('l-heat').checked,
-    political:qs('l-political').checked,
-    supply:   qs('l-supply').checked
-  };
-  STATE.layers=nl;
-  if(STATE.globe) STATE.globe.setLayers(nl);
-}
-['l-flood','l-wildfire','l-drought','l-heat','l-political','l-supply'].forEach(function(id){
-  qs(id).addEventListener('change',syncLayers);
-});
-document.querySelectorAll('.rl-row').forEach(function(row){
-  row.addEventListener('click',function(e){
-    if(e.target.tagName!=='INPUT'){
-      var cb=row.querySelector('input');
-      if(cb){cb.checked=!cb.checked; syncLayers();}
-    }
-  });
-});
-
 /* ── Time slider ── */
 qs('tslider').addEventListener('input',function(){
   var yr=+this.value;
   STATE.time=yr;
   qs('time-val').textContent=yr;
   qs('rcp-prog').style.width=Math.round((yr-2023)/27*100)+'%';
-  qs('temp-delta').textContent='+'+(((yr-2023)/27)*3.2).toFixed(1)+'\xB0C';
-  if(STATE.globe) STATE.globe.setTime(yr);
 });
 
 /* ================================================================
@@ -1193,18 +1138,18 @@ function buildCtx(){
 function getWelcome(model){
   var cfg=MODEL_CFG[model];
   try{
-    var u=localStorage.getItem('prx_demo')==='1'?{full_name:'Demo Operator'}:JSON.parse(localStorage.getItem('prx_user')||'{}');
-    var o=JSON.parse(localStorage.getItem('prexus_org_'+(u.email||''))||'{}');
+    var u=window.METEORIUM_DEMO?{full_name:'Demo Operator'}:JSON.parse(localStorage.getItem('prx_user')||'{}');
+    var o=window.METEORIUM_DEMO?{}:JSON.parse(localStorage.getItem('prexus_org_'+(u.email||''))||'{}');
     var first=(u.full_name||o.fullName||'').split(' ')[0]||'there';
-    if(localStorage.getItem('prx_demo')==='1') return 'This is an illustrative portfolio. Use the simulation below to compare hazards. AI chat is off in the demo.';
+    if(window.METEORIUM_DEMO) return 'This is an illustrative portfolio. Use the simulation below to compare hazards. AI chat is off in the demo.';
     if(!STATE.assetsLoaded) return 'Portfolio status is unverified. You can ask general questions about climate risk.';
     if(ASSETS.length===0){
       return 'Hello '+first+'. Use Add Asset on the globe to register a site, or check public coordinates in Signals.';
     }
-    var top=[].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;})[0];
-    return 'Hello '+first+'. I am Meto AI on '+cfg.name+'. Your portfolio has '+ASSETS.length+' assets on the globe. '+
+    var top=ASSETS.filter(function(a){return Number.isFinite(a.cr);}).sort(function(a,b){return b.cr-a.cr;})[0];
+    return 'Hello '+first+'. I am Meto AI on '+cfg.name+'. Your portfolio has '+ASSETS.length+' registered assets. '+
       (top && Number.isFinite(top.cr)?'Highest recorded score: '+top.name+' at '+pct(top.cr)+'. ':'No recorded risk scores yet. ')+
-      'RCP 8.5 year is '+STATE.time+'. Ask me anything.';
+      'Chat receives your messages only. Omit private asset details.';
   }catch(e){
     return 'Hello. I am Meto AI on '+cfg.name+'. Add your assets to receive climate risk intelligence.';
   }
@@ -1236,7 +1181,7 @@ function sendAI(){
   var inp=qs('ai-input');
   var btn=qs('ai-send');
   var msg=(inp.value||'').trim();
-  if(!msg || btn.disabled || localStorage.getItem('prx_demo')==='1') return;
+  if(!msg || btn.disabled || window.METEORIUM_DEMO) return;
   inp.value='';
   btn.disabled=true;
 
@@ -1356,6 +1301,8 @@ qs('sim-duration').addEventListener('input',function(){
 function updateSimTarget(){
   var el=qs('sim-target');
   if(!el) return;
+  if (!STATE.assetsLoaded) { el.textContent='Asset feed unavailable'; STATE.simTarget=null; return; }
+  if (STATE.simTarget) STATE.simTarget=ASSETS.find(function(a){return a.id===STATE.simTarget.id;});
   if(STATE.simTarget){ el.textContent=STATE.simTarget.name; return; }
   if(ASSETS.length>0){
     var top=[].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;})[0];
@@ -1367,6 +1314,7 @@ function updateSimTarget(){
 }
 
 qs('sim-btn').addEventListener('click',function(){
+  if(!STATE.assetsLoaded){renderSimError('asset feed unavailable');return;}
   if(ASSETS.length===0){
     qs('sim-result').innerHTML='<div style="padding:12px;background:rgba(14,165,233,.05);border:1px solid var(--wire);border-radius:3px;font-size:10px;color:var(--steel)">Add at least one asset to run simulation.</div>';
     return;
@@ -1377,28 +1325,25 @@ qs('sim-btn').addEventListener('click',function(){
   var intensity  = +(qs('sim-intensity').value) / 100;
   var duration   = +(qs('sim-duration').value);
   var tgt        = STATE.simTarget || [].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;})[0];
-  var timeScalar = 1 + (STATE.time - 2023) * 0.012;
 
+  if (!Number.isFinite(tgt.val) || tgt.val<=0) {
+    btn.disabled=false; btn.textContent='Run Simulation';
+    renderSimError('positive asset value required');
+    return;
+  }
   /* No client-side fallback numbers: if the engine is unreachable we say so instead of showing invented results. */
 
   /*
-   * Payload for Python layer6/api_full.py → /risk/simulate
+   * Payload for Python layer6/api.py → /risk/simulate
    * Go risk.go proxies this via getDataEngineURL().
    * Sending full asset context so Python engine doesn't need a DB lookup.
    */
   var payload = {
     asset_id:       tgt.id,
-    asset_name:     tgt.name,
     asset_type:     tgt.type,
-    lat:            tgt.lat,
-    lon:            tgt.lon,
-    latitude:       tgt.lat,
-    longitude:      tgt.lon,
     value_usd_mm:   tgt.val,
     // Omitting the score selects the scenario engine's illustrative default.
     composite_risk: Number.isFinite(tgt.cr) ? tgt.cr : undefined,
-    physical_risk:  tgt.pr,
-    transition_risk:tgt.tr,
     scenario:       SIM_SCENARIO,   /* flood | wildfire | heat | drought */
     intensity:      intensity,      /* 0.0 – 1.0 */
     duration_days:  duration,
@@ -1416,9 +1361,11 @@ qs('sim-btn').addEventListener('click',function(){
     try {
       var d = JSON.parse(simXhr.responseText);
       if (simXhr.status < 200 || simXhr.status >= 300 || d.error) { renderSimError(d.error || ('HTTP ' + simXhr.status)); return; }
-      if (d.cost_impact == null || !d.damage_label || d.insurance_increase_pct == null || d.probability_pct == null) { renderSimError('incomplete result from engine'); return; }
-      var note = d.calibrated === false ? 'Illustrative scenario model \u2014 placeholder parameters, not calibrated to observed losses' : null;
-      if (!Number.isFinite(tgt.cr)) note = 'Unassessed asset. Illustrative simulation uses the model default of 0.5 for composite risk.';
+      if (![d.cost_impact,d.insurance_increase_pct,d.probability_pct].every(Number.isFinite) || !d.damage_label) { renderSimError('incomplete result from engine'); return; }
+      var note = 'Illustrative scenario. The model has not been calibrated against recorded losses.';
+      if (!window.METEORIUM_DEMO && d.default_inputs && Number.isFinite(d.default_inputs.composite_risk)) {
+        note += ' The model used a default composite score of '+d.default_inputs.composite_risk+'.';
+      }
       renderSimResult(usd(d.cost_impact), textHTML(d.damage_label), d.insurance_increase_pct, d.probability_pct, note);
     } catch(e) { renderSimError('unreadable response'); }
   };
@@ -1435,21 +1382,19 @@ function renderSimResult(cost, dmg, ins, prob, sourceNote){
   var note = sourceNote ? '<div style="margin-top:6px;font-size:8px;color:var(--ghost);letter-spacing:.06em">'+sourceNote+'</div>' : '';
   qs('sim-result').innerHTML=
     '<div class="sim-row"><div class="sim-ic" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2)">$</div>'+
-    '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Estimated Cost Impact</div>'+
+    '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Scenario cost</div>'+
     '<div style="font-size:11px;color:var(--ice);font-weight:500">'+cost+'</div></div></div>'+
     '<div class="sim-row"><div class="sim-ic" style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)">!</div>'+
     '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Infrastructure Damage</div>'+
     '<div style="font-size:11px;color:#F59E0B;font-weight:500">'+dmg+'</div></div></div>'+
     '<div class="sim-row"><div class="sim-ic" style="background:rgba(14,165,233,.1);border:1px solid rgba(14,165,233,.2)">+</div>'+
-    '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Insurance Increase</div>'+
+    '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Hypothetical insurance change</div>'+
     '<div style="font-size:11px;color:#0EA5E9;font-weight:500">+'+ins+'%</div></div></div>'+
     '<div class="sim-row"><div class="sim-ic" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2)">%</div>'+
-    '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Event Probability by '+STATE.time+'</div>'+
+    '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Illustrative frequency by '+STATE.time+'</div>'+
     '<div style="font-size:11px;color:#EF4444;font-weight:500">'+prob+'%</div></div></div>'+
     '<div style="margin-top:8px;padding:8px 10px;background:rgba(14,165,233,.04);border:1px solid var(--wire);border-radius:3px">'+
-    '<div style="font-size:8px;color:var(--cobalt);letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px">Recommended Actions (RCP 8.5 \xB7 '+STATE.time+')</div>'+
-    '<div style="font-size:10.5px;color:var(--steel);line-height:1.7">'+
-    'Elevate critical infrastructure above flood line<br>Relocate vulnerable operations upland<br>Increase insurance coverage immediately<br>Deploy early-warning sensor array</div>'+
+    '<div style="font-size:10px;color:var(--amber)">Illustrative scenario · No validated loss or insurance estimate</div>'+
     note+'</div>';
 }
 
@@ -1458,9 +1403,10 @@ function renderSimResult(cost, dmg, ins, prob, sourceNote){
    ================================================================ */
 function renderQuickList(){
   var el=qs('quick-title');
-  if(el) el.textContent='Your Assets \xB7 '+ASSETS.length;
+  if(el) el.textContent=!STATE.assetsLoaded?'Asset feed unavailable':'Your Assets \xB7 '+ASSETS.length;
   var ql=qs('quick-list');
   if(!ql) return;
+  if(!STATE.assetsLoaded) { ql.textContent='Portfolio coverage unknown. Retry from Overview.'; return; }
   if(ASSETS.length===0){
     ql.innerHTML='<div style="padding:14px 0;text-align:center;color:var(--ghost);font-size:10px;line-height:1.7">No assets registered yet.<br>'+
       '<span style="color:var(--cobalt);cursor:pointer" onclick="qs(\'add-modal\').classList.remove(\'hidden\')">+ Add your first asset</span></div>';
@@ -1499,39 +1445,20 @@ qs('modal-submit').addEventListener('click',function(){
     return;
   }
 
+  if (!(Math.abs(+la)<=90 && Math.abs(+lo)<=180 && +v>0 && +v<=1000000)) {
+    qs('modal-save-status').textContent='Check coordinates and positive value (up to USD 1 trillion)';
+    qs('modal-save-status').style.color='#EF4444';
+    return;
+  }
   var btn=this; btn.disabled=true; btn.textContent='Saving\u2026';
   /* Clear any previous error */
   qs('modal-save-status').textContent='';
   qs('modal-save-status').style.color='';
 
-  /* Collect risk flags */
-  var flags=[];
-  document.querySelectorAll('#add-modal input[type=checkbox]:checked').forEach(function(cb){flags.push(cb.value);});
-
-  /* No id field — backend generates and returns it */
+  // Send only fields stored by the gateway.
   var newAsset={
-    name:          n,
-    type:          tp,
-    industry:      (qs('f-industry').value||'').trim(),
-    description:   (qs('f-desc').value||'').trim(),
-    country:       co,
-    cc:            (qs('f-cc').value||co.slice(0,3)).toUpperCase(),
-    city:          (qs('f-city').value||'').trim(),
-    address:       (qs('f-address').value||'').trim(),
-    lat:           +la,
-    lon:           +lo,
-    latitude:      +la,
-    longitude:     +lo,
-    val:           +v,
-    value_mm:      +v,
-    revenue_mm:    +(qs('f-rev').value||0),
-    insurance_mm:  +(qs('f-ins').value||0),
-    replacement_mm:+(qs('f-replace').value||0),
-    tier:          +(qs('f-tier').value||3),
-    ownership:     qs('f-own').value,
-    risk_flags:    flags,
-    notes:         (qs('f-notes').value||'').trim(),
-    avatar:        AVATAR_BASE64 || null,   /* base64 data URL, null if not set */
+    name:n, type:tp, country:co, cc:qs('f-cc').value.trim().toUpperCase(),
+    lat:+la, lon:+lo, value_mm:+v
   };
 
   fetch(API_BASE+'/assets',{method:'POST',headers:authH(),body:JSON.stringify(newAsset)})
@@ -1541,32 +1468,31 @@ qs('modal-submit').addEventListener('click',function(){
       return r.json();
     })
     .then(function(saved){
-      if(!saved) return; /* redirecting due to 401 */
-      /* Backend returns saved asset with id + computed risk scores */
+      if (!saved || (!saved.id && !saved.asset_id)) throw new Error('Missing asset reference');
       var a={
-        id:      saved.id||saved.asset_id||'A-'+Date.now().toString(36).toUpperCase(),
+        id:      saved.id||saved.asset_id,
         name:    newAsset.name,
         type:    newAsset.type,
         country: newAsset.country,
         cc:      newAsset.cc,
-        city:    newAsset.city,
+        city:    '',
         lat:     newAsset.lat,
         lon:     newAsset.lon,
-        val:     newAsset.val,
-        cr:      parseFloat((saved.composite_risk||saved.cr||saved.risk_score||0).toFixed(2))   /* normalize legacy defaults below */,
-        pr:      parseFloat((saved.physical_risk  ||saved.pr||0).toFixed(2)),
-        tr:      parseFloat((saved.transition_risk||saved.tr||0).toFixed(2)),
-        al:      0,
+        val:     measurement(saved.value_mm, Number.MAX_SAFE_INTEGER),
+        cr: measurement(saved.composite_risk ?? saved.cr ?? saved.risk_score, 1),
+        pr: measurement(saved.physical_risk ?? saved.pr, 1),
+        tr: measurement(saved.transition_risk ?? saved.tr, 1),
+        al: measurement(saved.alerts, Number.MAX_SAFE_INTEGER),
       };
       markUnassessed(a);
       ASSETS.push(a);
       document.dispatchEvent(new Event('meteorium-assets'));
-      if(STATE.globe) STATE.globe.addAsset(a);
+      syncAssetPins();
       STATE.simTarget=a;
       updateSimTarget();
       renderQuickList();
       updateBadges();
-      if(qs('ctx-assets')) qs('ctx-assets').textContent=ASSETS.length;
+      if (!STATE.assetsLoaded) loadAssets(function(){ updateBadges(); renderQuickList(); });
       /* Refresh Meto AI welcome now that portfolio has assets */
       Object.keys(MODEL_CFG).forEach(function(m){
         if(CHAT[m].length===1) CHAT[m][0].t=getWelcome(m);
@@ -1648,7 +1574,7 @@ function buildDash(el){
   ASSETS.forEach(function(asset) {
     var lat = Number(asset.lat), lon = Number(asset.lon);
     if (isFinite(lat) && isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) mappedCount++;
-    var value = Number(asset.val);
+    var value = asset.val;
     if (isFinite(value) && value > 0) {
       totalValue += value;
       var s = score(asset.cr);
@@ -1684,12 +1610,12 @@ function buildDash(el){
 
   var severityOrder = {CRITICAL:0,HIGH:1,ELEVATED:2,MODERATE:3,LOW:4};
   var sortedAlerts = ALERTS.slice().sort(function(a,b) {
-    var aa = String(a.sev || a.severity || 'ELEVATED').toUpperCase();
-    var bb = String(b.sev || b.severity || 'ELEVATED').toUpperCase();
+    var aa = String(a.sev || a.severity || 'UNKNOWN').toUpperCase();
+    var bb = String(b.sev || b.severity || 'UNKNOWN').toUpperCase();
     return (severityOrder[aa] == null ? 9 : severityOrder[aa]) - (severityOrder[bb] == null ? 9 : severityOrder[bb]);
   });
   var alertHTML = sortedAlerts.slice(0,6).map(function(alert) {
-    var severity = String(alert.sev || alert.severity || 'ELEVATED').toUpperCase();
+    var severity = String(alert.sev || alert.severity || 'UNKNOWN').toUpperCase();
     var severityClass = severity === 'CRITICAL' ? 'critical' : (severity === 'HIGH' ? 'high' : 'elevated');
     var alertName = alert.name || alert.asset_name || alert.asset || 'Unlinked alert';
     var message = alert.msg || alert.message || alert.description || 'No description provided.';
@@ -1711,13 +1637,13 @@ function buildDash(el){
     var p = score(asset.pr);
     var t = score(asset.tr);
     var loc = [asset.city, asset.country].filter(Boolean).join(', ');
-    var value = Number(asset.val);
+    var value = asset.val;
     return {
       id:String(asset.id || ''),
       name:String(asset.name || 'Unnamed asset'),
       type:String(asset.type || 'Unclassified'),
       location:loc || '—',
-      valueMm:isFinite(value) && value > 0 ? value : 0,
+      valueMm:Number.isFinite(value) && value > 0 ? value : null,
       composite:s,
       physical:p,
       transition:t,
@@ -1735,18 +1661,18 @@ function buildDash(el){
         '<h1 class="ov-title">Portfolio overview</h1>'+
         '<div class="ov-subtitle">Current exposure, scored assets and unresolved exceptions.</div>'+
       '</div><div class="ov-head-meta">'+
-        '<span class="ov-status '+(STATE.apiOnline?'ok':'')+'"><i class="ov-status-dot"></i>'+(localStorage.getItem('prx_demo')==='1'?'ILLUSTRATIVE DEMO':STATE.apiOnline?'API HEALTHCHECK PASS':'API HEALTH NOT CONFIRMED')+'</span>'+
+        '<span class="ov-status '+(STATE.apiOnline?'ok':'')+'"><i class="ov-status-dot"></i>'+(window.METEORIUM_DEMO?'ILLUSTRATIVE DEMO':STATE.apiOnline?'API HEALTHCHECK PASS':'API HEALTH NOT CONFIRMED')+'</span>'+
         '<span>VIEW RENDERED '+renderTime+'</span>'+
         '<div class="ov-actions"><button class="ov-btn" type="button" data-ov-refresh>Refresh data</button><button class="ov-btn primary" type="button" data-ov-add>Add asset</button></div>'+
       '</div></header>'+
       '<section class="ov-kpis">'+
         kpi('Registered assets',STATE.assetsLoaded?String(ASSETS.length):'—',STATE.assetsLoaded?(mappedCount+' with valid coordinates'):'Asset feed not verified')+
         kpi('Reported asset value',!STATE.assetsLoaded?'—':(totalValue>0?usd(totalValue):'—'),!STATE.assetsLoaded?'Asset feed not verified':(totalValue>0?'Sum of reported asset values':'No valuation data reported'))+
-        kpi('Value-weighted risk',!STATE.assetsLoaded||weightedRisk==null?'—':pct(weightedRisk),!STATE.assetsLoaded?'Asset feed not verified':(weightedRisk==null?'Requires scored assets with reported value':'Composite score weighted by reported value'))+
-        kpi('Open alerts',STATE.alertsLoaded?String(ALERTS.length):'—',STATE.alertsLoaded?(criticalAlerts+' critical · '+highAlerts+' high'):'Alert feed not verified')+
+        kpi('Weighted stored score',!STATE.assetsLoaded||weightedRisk==null?'—':pct(weightedRisk),!STATE.assetsLoaded?'Asset feed not verified':(weightedRisk==null?'Requires scored assets with reported value':'Stored scores only · unvalidated'))+
+        kpi('Stored score alerts',STATE.alertsLoaded?String(ALERTS.length):'—',STATE.alertsLoaded?(criticalAlerts+' critical · '+highAlerts+' high'):'Alert feed not verified')+
       '</section>'+
       '<section class="ov-main-grid">'+
-        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset risk distribution</span><span class="ov-panel-meta">'+(STATE.assetsLoaded?ASSETS.length:'—')+' ASSETS</span></div>'+
+        '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Stored score distribution</span><span class="ov-panel-meta">'+(STATE.assetsLoaded?ASSETS.length:'—')+' ASSETS</span></div>'+
           '<div class="ov-panel-body">'+(STATE.assetsLoaded ? '<div class="ov-risk-list">'+riskHTML+'</div><div class="ov-risk-note">Bands use the current composite score for each registered asset. Assets without a valid score are shown as unassessed.</div>' : '<div class="ov-empty"><strong>Asset feed not verified</strong>Risk counts are unavailable until the asset endpoint responds.</div>')+'</div></div>'+
         '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Alert queue</span><span class="ov-panel-meta">'+(STATE.alertsLoaded?ALERTS.length:'—')+' RECORDS</span>'+
           '<button type="button" class="ov-link-btn" data-ov-alerts>OPEN ALERT CENTER</button></div>'+
@@ -1776,6 +1702,8 @@ function buildDash(el){
     loadAssets(function() {
       loadAlerts(function() {
         updateBadges();
+        renderQuickList();
+        initChat();
         buildDash(el);
       });
     });
@@ -1847,17 +1775,18 @@ function buildDash(el){
 }
 
 function buildAlerts(el){
+  if(!STATE.alertsLoaded) { el.innerHTML=emptyState('Alert feed unavailable. Coverage is unknown.'); return; }
   if(ALERTS.length===0){
-    el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Alert Command Center</div></div>'+emptyState('No active alerts. Alerts appear automatically when risk thresholds are breached for your assets.')+'</div>';
+    el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Alert Command Center</div></div>'+emptyState('No stored scores triggered alerts. This view does not report live hazard coverage.')+'</div>';
     return;
   }
   el.innerHTML=ALERTS.map(function(al){
-    var sev=al.sev||al.severity||'ELEVATED';
-    var score=+(al.score||al.risk_score||0);
+    var sev=al.sev||al.severity||'UNKNOWN';
+    var score=al.score;
     var assetId=al.asset||al.asset_id||'';
     return '<div class="dec '+rcl(score)+'">'+
       '<div class="dec-hd"><span class="dec-b">'+textHTML(sev)+'</span><span class="dec-a">'+textHTML(al.name||al.asset_name||assetId)+'</span>'+
-      '<span style="margin-left:auto;margin-right:8px;font-size:8.5px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em">'+textHTML(al.type||al.risk_type||'PHYSICAL')+' RISK</span>'+
+      '<span style="margin-left:auto;margin-right:8px;font-size:8.5px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em">'+textHTML(al.type||al.risk_type||'UNKNOWN')+' RISK</span>'+
       '<div class="dec-sc">'+pct(score)+'</div></div>'+
       '<div class="dec-msg">'+textHTML(al.msg||al.message||al.description||'—')+'</div>'+
       '<div style="margin-bottom:8px"><div class="rb"><div class="rf" style="width:'+Math.round(score*100)+'%;background:'+(sev==='CRITICAL'?'var(--red)':sev==='HIGH'?'var(--amber)':'var(--cobalt)')+'"></div></div></div>'+
@@ -1869,7 +1798,8 @@ function buildAlerts(el){
 }
 
 function buildPortfolio(el){
-  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Asset Risk Registry \xB7 '+ASSETS.length+' Assets</div><div class="pright"><button onclick="qs(\'add-modal\').classList.remove(\'hidden\')" style="padding:3px 10px;background:var(--cobalt);border:none;border-radius:3px;color:white;cursor:pointer;font-family:\'Martian Mono\',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase">+ ADD ASSET</button></div></div>'+
+  if (!STATE.assetsLoaded) { el.innerHTML=emptyState('Asset feed unavailable.'); return; }
+  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Stored Asset Scores \xB7 '+ASSETS.length+' Assets</div><div class="pright"><button onclick="qs(\'add-modal\').classList.remove(\'hidden\')" style="padding:3px 10px;background:var(--cobalt);border:none;border-radius:3px;color:white;cursor:pointer;font-family:\'Martian Mono\',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase">+ ADD ASSET</button></div></div>'+
     (ASSETS.length===0?emptyState('No assets registered yet. Add your assets to build your climate risk portfolio.','+ Add First Asset',"qs('add-modal').classList.remove('hidden')"):
     '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Country</th><th>Value</th><th>Composite</th><th>Physical</th><th>Transition</th><th>Globe</th></tr></thead><tbody>'+
     [].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;}).map(function(a){
@@ -1888,7 +1818,7 @@ function buildPortfolio(el){
 }
 
 function buildSignals(el){
-  el.innerHTML=emptyState(localStorage.getItem('prx_demo')==='1'?'Demonstration mode. No external telemetry is requested.':'Telemetry module unavailable. Reload this page.');
+  el.innerHTML=emptyState(window.METEORIUM_DEMO?'Demonstration mode. No external telemetry is requested.':'Telemetry module unavailable. Reload this page.');
 }
 
 function buildPipeline(el){
@@ -1909,7 +1839,7 @@ function buildPipeline(el){
         '<div style="flex:1"><div style="font-family:\'Bebas Neue\',sans-serif;font-size:16px;letter-spacing:.08em;color:white;text-transform:uppercase;margin-bottom:2px">'+row[1]+'</div>'+
         '<div style="font-size:10px;color:var(--steel);line-height:1.5;margin-bottom:6px">'+row[2]+'</div>'+
         '<div style="display:flex;flex-wrap:wrap;gap:4px">'+row[3].map(function(p){return '<span style="font-size:8px;letter-spacing:.08em;padding:2px 6px;border-radius:2px;border:1px solid var(--wire);color:var(--ghost);text-transform:uppercase">'+p+'</span>';}).join('')+'</div>'+
-        '</div><div style="margin-left:14px"><span class="tag green">NOMINAL</span></div></div>';
+        '</div></div>';
     }).join('')+'</div>';
 }
 
@@ -1923,12 +1853,17 @@ function buildSources(el){ buildSignals(el); }
 window.addEventListener('load', function(){
 
   /* Auth guard — must have token from login, else back to landing */
+  if (new URLSearchParams(location.search).get('demo')==='1' && !window.METEORIUM_FIXTURES_READY) {
+    document.body.textContent = 'Illustrative demo unavailable. Reload to try again.';
+    return;
+  }
   var token = tok();
-  if (!token && localStorage.getItem('prx_demo') !== '1') {
+  if (!token && !window.METEORIUM_DEMO) {
     window.location.replace('landing.html');
     return;
   }
 
+  qs('tslider').dispatchEvent(new Event('input'));
   /* 1. Show globe view immediately — don't wait for assets */
   navigate('globe');
 
@@ -1941,15 +1876,11 @@ window.addEventListener('load', function(){
   /* 4. Load assets + alerts from backend.
         If backend is offline this fails gracefully — globe already running. */
   loadAssets(function(){
-    /* Pin loaded assets onto the already-running globe */
-    if(STATE.globe && ASSETS.length > 0){
-      /* Add only geocoded assets. */
-      ASSETS.forEach(function(a){ if(Number.isFinite(a.lat) && Number.isFinite(a.lon)) STATE.globe.addAsset(a); });
-    }
     loadAlerts(function(){
       updateBadges();
       renderQuickList();
       initChat();
+      if (['dashboard','portfolio','alerts'].includes(STATE.view)) navigate(STATE.view);
       /* Show welcome overlay only if 0 assets and not dismissed this session */
       if(STATE.assetsLoaded && ASSETS.length === 0 && !sessionStorage.getItem('welcome_dismissed')){
         showWelcomeOverlay();
@@ -1990,71 +1921,11 @@ qs('welcome-dismiss-btn').addEventListener('click', function(){
   hideWelcomeOverlay();
 });
 
-/* ================================================================
-   AVATAR UPLOAD — base64 encode, preview, attach to POST payload
-   ================================================================ */
-var AVATAR_BASE64 = null; /* module-level, cleared on modal close */
-
-qs('f-avatar').addEventListener('change', function(){
-  var file = this.files && this.files[0];
-  if (!file) return;
-
-  /* 2MB guard */
-  if (file.size > 2 * 1024 * 1024) {
-    qs('modal-save-status').textContent = 'Image too large (max 2MB)';
-    qs('modal-save-status').style.color = '#EF4444';
-    this.value = '';
-    return;
-  }
-
-  var reader = new FileReader();
-  reader.onload = function(e){
-    AVATAR_BASE64 = e.target.result; /* data:image/...;base64,... */
-
-    /* Show preview */
-    var img = qs('avatar-img');
-    var placeholder = qs('avatar-placeholder');
-    var clearBtn = qs('avatar-clear-btn');
-    img.src = AVATAR_BASE64;
-    img.style.display = 'block';
-    placeholder.style.display = 'none';
-    clearBtn.style.display = 'block';
-
-    /* Border turns solid when image loaded */
-    var preview = qs('avatar-preview');
-    preview.style.border = '1.5px solid rgba(14,165,233,.6)';
-
-    qs('modal-save-status').textContent = '';
-  };
-  reader.onerror = function(){
-    qs('modal-save-status').textContent = 'Could not read image file';
-    qs('modal-save-status').style.color = '#EF4444';
-  };
-  reader.readAsDataURL(file);
-});
-
-function clearAvatar(){
-  AVATAR_BASE64 = null;
-  var img = qs('avatar-img');
-  var placeholder = qs('avatar-placeholder');
-  var clearBtn = qs('avatar-clear-btn');
-  img.src = '';
-  img.style.display = 'none';
-  placeholder.style.display = 'block';
-  clearBtn.style.display = 'none';
-  qs('avatar-preview').style.border = '1.5px dashed rgba(14,165,233,.3)';
-  qs('f-avatar').value = '';
-}
-
-/* Also clear avatar state when modal is closed */
 function resetModal(){
-  clearAvatar();
-  ['f-name','f-industry','f-desc','f-country','f-cc','f-city',
-   'f-address','f-lat','f-lon','f-val','f-rev','f-ins','f-replace','f-notes'].forEach(function(id){
-    var el = qs(id); if (el) el.value = '';
+  ['f-name','f-type','f-country','f-cc','f-lat','f-lon','f-val'].forEach(function(id){
+    qs(id).value='';
   });
-  document.querySelectorAll('#add-modal input[type=checkbox]').forEach(function(cb){ cb.checked = false; });
-  qs('modal-save-status').textContent = '';
+  qs('modal-save-status').textContent='';
 }
 </script>
 </body>

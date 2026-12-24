@@ -21,7 +21,7 @@ function harness(demo = false) {
   const get = id => elements[id] ||= {id, style:{},dataset:{},appendChild(){},add(){},value:'',innerHTML:''};
   const context = {
     console, AbortSignal, Date, API_BASE:'https://gateway.invalid',
-    localStorage:{getItem:k=>demo && k==='prx_demo'?'1':null},
+    METEORIUM_DEMO:demo, localStorage:{getItem:()=>null},
     ASSETS:[], STATE:{assetsLoaded:true}, authH:()=>({}), qs:get,
     document:{readyState:'interactive',getElementById:get,createElement:get,addEventListener(){}},
     setInterval(){}, setTimeout(){}, clearTimeout(){}, Option:class {},
@@ -50,11 +50,14 @@ test('consent, equator, partial coverage, failed refresh and removal',async () =
   c.ASSETS.push({name:'<b>Site</b>',lat:0,lon:0});
   c.fetch = async (url,opts) => {
     requests++;
-    assert.equal(url,c.API_BASE+'/telemetry');
+    assert.equal(url,c.API_BASE+'/api/v1/observations');
     assert.deepEqual(JSON.parse(opts.body),{lat:0,lon:0});
     if (requests>1) throw new Error('offline');
     return {ok:true,status:200,json:async()=>({
-      lat:0,lon:0,
+      lat:0,lon:0, schema_version:'1.0', status:'partial',
+      evidence:[{field:'firms',quality:'partial',data_class:'OBSERVED',provider:'NASA FIRMS',
+                 expires_at:new Date(Date.now()+60000).toISOString(), normalized_sha256:'a'.repeat(64)},
+                {field:'weather',quality:'error'},{field:'era5',quality:'not_configured'}],
       firms:{status:'partial',instruments:{a:'ok',b:'error'},count:0,fires:[]},
       weather:{status:'error',error:'<img onerror=bad>'},
       era5:{status:'not_configured',error:'CDS unavailable'}
@@ -71,6 +74,7 @@ test('consent, equator, partial coverage, failed refresh and removal',async () =
   const cards = get('tm-cards');
   assert.equal(requests,1);
   assert.match(cards.innerHTML,/PARTIAL/);
+  assert.match(cards.innerHTML,/NASA FIRMS · OBSERVED/);
   assert.match(cards.innerHTML,/Coverage incomplete/);
   assert.doesNotMatch(cards.innerHTML,/<img|<b>Site/);
   assert.match(cards.innerHTML,/Save JSON/);
@@ -110,6 +114,161 @@ test('new assets stay unassessed and fractional million amounts survive renderin
   assert.equal(c.pct(asset.cr),'—');
   assert.equal(c.markUnassessed({cr:0,pr:0.04,tr:0}).cr,0);
   assert.equal(c.pct(0),'0.0%');
+  assert.equal(c.markUnassessed({cr:.5,pr:.5,tr:.5}).cr,null);
   assert.equal(c.usd(.25),'$250K');
   assert.equal(c.usd(10.6),'$10.6M');
+});
+
+function section(from, until) {
+  const start=app.indexOf(from), end=app.indexOf(until,start);
+  assert.ok(start>=0 && end>start);
+  return app.slice(start,end);
+}
+
+test('a verified empty portfolio is distinct from invalid assets or missing alert scores', async()=>{
+  const {context:c,get}=harness();
+  c.document.dispatchEvent=()=>{};
+  c.Event=class {};
+  c.console={warn(){}};
+  c.emptyState=msg=>msg;
+  vm.runInContext(section('function textHTML','function tok')+
+    section('function syncAssetPins','function checkAPI')+
+    section('function buildAlerts','function buildSignals'),c);
+  const panel=get('panel');
+  let data=[];
+  c.fetch=async()=>({ok:true,status:200,json:async()=>data});
+  await new Promise(done=>c.loadAssets(done));
+  c.buildPortfolio(panel);
+  assert.equal(c.STATE.assetsLoaded,true);
+  assert.match(panel.innerHTML,/No assets registered/);
+  await new Promise(done=>c.loadAlerts(done));
+  c.buildAlerts(panel);
+  assert.match(panel.innerHTML,/No stored scores/);
+  data=[{id:'01',name:'Site',lat:0,lon:0,cr:0,pr:0,tr:0}];
+  await new Promise(done=>c.loadAssets(done));
+  assert.equal(c.ASSETS[0].cr,null);
+  assert.equal(c.ASSETS[0].val,null);
+  assert.equal(c.ASSETS[0].lat,0);
+  data={};
+  await new Promise(done=>c.loadAssets(done));
+  c.buildPortfolio(panel);
+  assert.equal(c.STATE.assetsLoaded,false);
+  assert.match(panel.innerHTML,/feed unavailable/);
+  data=[{asset_id:'01',severity:'HIGH'}];
+  await new Promise(done=>c.loadAlerts(done));
+  c.buildAlerts(panel);
+  assert.equal(c.STATE.alertsLoaded,false);
+  assert.match(panel.innerHTML,/Coverage is unknown/);
+});
+
+test('an AI outage leaves a retryable error and no invented analysis',()=>{
+  const {context:c,get}=harness();
+  c.AI_MODEL='claude';
+  c.CHAT={claude:[{r:'b',t:'Welcome'}]};
+  c.MODEL_CFG={claude:{name:'Claude',label:'Claude',endpoint:'/claude',buildPayload:messages=>({messages})}};
+  c.XMLHttpRequest=class {open(){} setRequestHeader(){} send(){ this.onerror(); }};
+  vm.runInContext(section('function textHTML','function pct')+section('function buildCtx','function getWelcome')+
+    section('function renderChat',"qs('ai-send').addEventListener"),c);
+  get('ai-input').value='What is my exposure?';
+  c.sendAI();
+  const failure=c.CHAT.claude.at(-1);
+  assert.equal(failure.failed,true);
+  assert.match(failure.t,/^Claude could not respond\. Network error/);
+  assert.doesNotMatch(failure.t,/[%$]|exposure|loss/i);
+  assert.equal(get('ai-send').disabled,false);
+});
+
+test('a freshly received response cannot renew expired evidence or enable its export',async()=>{
+  const {context:c,get}=harness();
+  c.fetch=async()=>({ok:true,status:200,json:async()=>({
+    lat:0,lon:0,schema_version:'1.0',status:'partial',generated_at:new Date().toISOString(),
+    evidence:[{field:'firms',quality:'live',expires_at:new Date(Date.now()-5000).toISOString(),normalized_sha256:'b'.repeat(64)},
+      {field:'era5',quality:'not_configured'},{field:'weather',quality:'error'}],
+    firms:{status:'live',count:0,instruments:{viirs:'ok'},fires:[]},
+    era5:{status:'not_configured'},weather:{status:'error'}
+  })});
+  vm.runInContext(telemetry,c);
+  c.buildSignals(get('panel-signals'));
+  get('tm-lat').valueAsNumber=0;
+  get('tm-lon').valueAsNumber=0;
+  get('tm-form').onsubmit({preventDefault(){}});
+  await settle();
+  assert.match(get('tm-cards').innerHTML,/STALE/);
+  assert.doesNotMatch(get('tm-cards').innerHTML,/Save JSON|>AVAILABLE</);
+});
+
+test('only an explicit demo URL loads fixtures and the live entry excludes legacy scripts',()=>{
+  for (const search of ['','?demo=0','?demo=true','?demo=1']) {
+    const scripts=[],window={};
+    vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location:{search},URLSearchParams,
+      localStorage:{getItem:()=>'1'},document:{createElement:()=>({}),head:{appendChild:x=>scripts.push(x.src)}}});
+    assert.equal(window.METEORIUM_DEMO,search==='?demo=1');
+    assert.deepEqual(scripts,search==='?demo=1'?['modules/meteorium/demo-mode.js?v=4']:[]);
+  }
+  assert.doesNotMatch(html,/<script[^>]+(?:demo-mode|dashboard|signals|analysis|ai|predict)\.js/);
+  assert.doesNotMatch(read('modules/meteorium/globe.js'),/RISK_ZONES|HEATWAVE_SOURCES|Math\.random/);
+});
+
+test('registration sends only persisted fields and waits for a confirmed ID',async()=>{
+  const {context:c,get}=harness();
+  const button=get('modal-submit');
+  let save, body, confirmed=false;
+  button.addEventListener=(_,fn)=>{ save=fn; };
+  for (const [key,val] of Object.entries({name:'Public site',type:'Energy',country:'India',cc:'ind',lat:'0',lon:'0',val:'0.25'})) get('f-'+key).value=val;
+  c.document.dispatchEvent=()=>{};
+  c.Event=class {};
+  c.MODEL_CFG={};
+  get('add-modal').classList={add(){}};
+  for (const name of ['updateSimTarget','renderQuickList','updateBadges','renderChat','hideWelcomeOverlay','resetModal','navigate']) c[name]=()=>{};
+  c.fetch=async(url,opts)=>{
+    assert.equal(url,c.API_BASE+'/assets');
+    body=JSON.parse(opts.body);
+    return {ok:true,status:201,json:async()=>confirmed?{...body,id:'A1',cr:0,pr:0,tr:0}:{}};
+  };
+  vm.runInContext(section('function measurement','function pct')+
+    section('function syncAssetPins','function loadAssets')+
+    section("qs('modal-submit').addEventListener",'/* ===='),
+    c);
+  save.call(button);
+  await settle();
+  assert.deepEqual(body,{name:'Public site',type:'Energy',country:'India',cc:'IND',lat:0,lon:0,value_mm:.25});
+  assert.equal(c.ASSETS.length,0);
+  assert.match(get('modal-save-status').textContent,/Missing asset reference/);
+  confirmed=true;
+  save.call(button);
+  await settle();
+  assert.equal(c.ASSETS.length,1);
+  assert.equal(c.ASSETS[0].cr,null);
+  assert.equal(c.ASSETS[0].val,.25);
+  assert.equal(get('modal-save-status').textContent,'');
+});
+
+test('an unavailable envelope does not authorize a download or a clear satellite scan',async()=>{
+  const {context:c,get}=harness();
+  c.fetch=async()=>({ok:true,status:200,json:async()=>({
+    lat:0,lon:0,schema_version:'1.0',status:'unavailable',
+    evidence:['firms','weather','era5'].map(field=>({field,quality:'error',data_class:'UNAVAILABLE'})),
+    firms:{status:'error',error:'Satellite request rejected'},
+    weather:{status:'error'},era5:{status:'error'}
+  })});
+  vm.runInContext(telemetry,c);
+  c.buildSignals(get('panel-signals'));
+  get('tm-lat').valueAsNumber=0;
+  get('tm-lon').valueAsNumber=0;
+  get('tm-form').onsubmit({preventDefault(){}});
+  await settle();
+  assert.match(get('tm-cards').innerHTML,/Satellite request rejected/);
+  assert.doesNotMatch(get('tm-cards').innerHTML,/Save JSON|No detections|>AVAILABLE</);
+});
+
+test('failed portfolio refresh removes old pins and keeps independent detections',()=>{
+  const c={window:{},URL};
+  vm.runInNewContext(read('modules/meteorium/globe.js'),c);
+  const globe=new c.window.MeteoGlobe(null,[{id:'A1'}]);
+  const ids=new Set(['asset_A1','warn_A1','fire_1']);
+  globe.viewer={entities:{removeById:id=>ids.delete(id)}};
+  globe.scene={requestRender(){}};
+  globe.replaceAssets([]);
+  assert.deepEqual([...ids],['fire_1']);
+  assert.equal(globe.assets.length,0);
 });

@@ -1,13 +1,4 @@
-/**
- * globe.js — Meteorium 3D Globe Module
- * CesiumJS orthographic Earth + Three.js heatwave overlay
- * Climate risk layers, warning tabs, asset pins, RCP 8.5 animation
- *
- * Repo: frontend/modules/meteorium/globe.js
- * Depends: CesiumJS 1.114, Three.js r128
- * Usage: const globe = new MeteoGlobe(container, assets, opts); globe.init();
- */
-
+/* Meteorium · Cesium asset pins, stored scores and mapped features. */
 'use strict';
 
 /* ──────────────────────────────────────────────
@@ -21,31 +12,6 @@ var GLOBE_COLORS = {
   LOW:       { r:16,  g:185, b:129 },
 };
 
-var RISK_ZONES = [
-  // [label, type, lat,lon, radiusKm, risk]
-  { label:'Sao Paulo Fire Basin',    type:'wildfire', lat:-23.5, lon:-46.6, r:220, risk:.87, sev:'CRITICAL' },
-  { label:'Mumbai Flood Zone',       type:'flood',    lat:18.9,  lon:72.8,  r:160, risk:.71, sev:'HIGH' },
-  { label:'Chennai Heat Corridor',   type:'heat',     lat:13.1,  lon:80.3,  r:180, risk:.65, sev:'HIGH' },
-  { label:'Deccan Drought Belt',     type:'drought',  lat:17.0,  lon:76.0,  r:380, risk:.61, sev:'ELEVATED' },
-  { label:'Shanghai Transition',     type:'transition',lat:31.2, lon:121.5, r:140, risk:.61, sev:'ELEVATED' },
-  { label:'Australia Drought Arc',   type:'drought',  lat:-25.0, lon:133.0, r:500, risk:.55, sev:'ELEVATED' },
-  { label:'Sahel Aridity Zone',      type:'drought',  lat:15.0,  lon:20.0,  r:600, risk:.58, sev:'ELEVATED' },
-  { label:'Siberian Fire Zone',      type:'wildfire', lat:62.0,  lon:105.0, r:450, risk:.42, sev:'MODERATE' },
-];
-
-var HEATWAVE_SOURCES = [
-  { lat:-23.5, lon:-46.6, intensity:1.0 },
-  { lat:18.9,  lon:72.8,  intensity:.85 },
-  { lat:13.1,  lon:80.3,  intensity:.88 },
-  { lat:28.6,  lon:77.2,  intensity:.72 },
-  { lat:31.2,  lon:121.5, intensity:.70 },
-  { lat:15.0,  lon:30.0,  intensity:.65 },
-  { lat:-25.0, lon:133.0, intensity:.60 },
-];
-
-/* ──────────────────────────────────────────────
-   HELPERS
-   ────────────────────────────────────────────── */
 function riskScore(s) {
   if (!Number.isFinite(s)) return { label:'UNASSESSED', col:'#90A8BF', gCol:{r:144,g:168,b:191} };
   if (s >= .85) return { label:'CRITICAL', col:'#EF4444', gCol:GLOBE_COLORS.CRITICAL };
@@ -62,75 +28,10 @@ function latLonToCartesian3(lat, lon, alt) {
   return Cesium.Cartesian3.fromDegrees(lon, lat, alt);
 }
 
-/* ──────────────────────────────────────────────
-   CLIMATE HEATMAP CANVAS
-   Equirectangular projection overlay on the globe
-   ────────────────────────────────────────────── */
-function buildHeatmapCanvas(zones, assets, time, activeLayers) {
-  var W = 4096, H = 2048;
-  var cvs = document.createElement('canvas');
-  cvs.width = W; cvs.height = H;
-  var ctx = cvs.getContext('2d');
-  ctx.clearRect(0, 0, W, H);
-
-  // RCP 8.5 time scale factor (0 at 2023, 1 at 2050)
-  var tf = (time - 2023) / 27;
-
-  zones.forEach(function(z) {
-    // Check if layer is active or all shown
-    var layerActive = activeLayers.all ||
-      (z.type === 'wildfire'   && activeLayers.wildfire) ||
-      (z.type === 'flood'      && activeLayers.flood) ||
-      (z.type === 'heat'       && activeLayers.heat) ||
-      (z.type === 'drought'    && activeLayers.drought) ||
-      (z.type === 'transition' && activeLayers.political);
-    if (!layerActive) return;
-
-    var rs = riskScore(z.risk);
-    var gc = rs.gCol;
-    var alpha = Math.min(0.72, (z.risk + tf * 0.2) * 0.82);
-
-    // Convert lat/lon to canvas pixels (equirectangular)
-    var cx = (z.lon + 180) / 360 * W;
-    var cy = (90 - z.lat) / 180 * H;
-    // Give each zone enough screen area to remain legible at global zoom.
-    var cr = Math.max(70, (z.r / 16000) * W) * (1 + tf * 0.4);
-
-    var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr);
-    grad.addColorStop(0,   'rgba(' + gc.r + ',' + gc.g + ',' + gc.b + ',' + alpha + ')');
-    grad.addColorStop(0.4, 'rgba(' + gc.r + ',' + gc.g + ',' + gc.b + ',' + (alpha * 0.6) + ')');
-    grad.addColorStop(1,   'rgba(' + gc.r + ',' + gc.g + ',' + gc.b + ',0)');
-    ctx.beginPath();
-    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-  });
-
-  // Asset-level micro halos
-  assets.forEach(function(a) {
-    var rs = riskScore(a.cr);
-    var gc = rs.gCol;
-    if (a.cr < 0.3) return;
-    var cx = (a.lon + 180) / 360 * W;
-    var cy = (90 - a.lat) / 180 * H;
-    var cr = 40 + a.cr * 60;
-    var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, cr);
-    var al = a.cr * 0.45;
-    grad.addColorStop(0, 'rgba(' + gc.r + ',' + gc.g + ',' + gc.b + ',' + al + ')');
-    grad.addColorStop(1, 'rgba(' + gc.r + ',' + gc.g + ',' + gc.b + ',0)');
-    ctx.beginPath();
-    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-  });
-
-  return cvs;
-}
-
-/* ──────────────────────────────────────────────
-   WARNING TAB BILLBOARD SVG
-   ────────────────────────────────────────────── */
 function makeWarningBillboard(asset, rs) {
+  function svgText(v, n) {
+    return String(v || '').slice(0, n).replace(/[<>&]/g, function(ch){ return '&#'+ch.charCodeAt(0)+';'; });
+  }
   var color = rs.col;
   var svg = [
     '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="56">',
@@ -152,9 +53,9 @@ function makeWarningBillboard(asset, rs) {
     // Risk score
     '<text x="70" y="17.5" font-family="\'Bebas Neue\',sans-serif" font-size="14" fill="' + color + '">' + pct(asset.cr) + '</text>',
     // Asset name (truncated)
-    '<text x="8" y="34" font-family="\'Martian Mono\',monospace" font-size="9" fill="#E0F0FF" opacity="0.9">' + asset.name.slice(0, 22) + '</text>',
+    '<text x="8" y="34" font-family="\'Martian Mono\',monospace" font-size="9" fill="#E0F0FF" opacity="0.9">' + svgText(asset.name, 22) + '</text>',
     // Type indicator
-    '<text x="160" y="17.5" font-family="\'Martian Mono\',monospace" font-size="7" fill="#7BA4C0" text-anchor="end">' + asset.type.slice(0, 6).toUpperCase() + '</text>',
+    '<text x="160" y="17.5" font-family="\'Martian Mono\',monospace" font-size="7" fill="#7BA4C0" text-anchor="end">' + svgText(asset.type, 6).toUpperCase() + '</text>',
     '</svg>'
   ].join('');
 
@@ -171,33 +72,21 @@ function MeteoGlobe(container, assets, opts) {
   this.opts = opts || {};
   this.viewer = null;
   this.scene = null;
-  this.threeRenderer = null;
-  this.threeScene = null;
-  this.threeCamera = null;
-  this.particles = null;
-  this.heatmapLayer = null;
   this.assetEntities = {};
-  this.zoneEntities = [];
   this.warningBillboards = [];
-  this.currentTime = 2025;
-  this.activeLayers = { all: true, wildfire:false, flood:false, heat:false, drought:false, political:false, supply:false };
   this.destroyed = false;
   this._billboardUrls = [];
   this._warningVisible = {};
   this._animFrame = null;
-  this._heatFrame = null;
 }
 
 MeteoGlobe.prototype.init = function() {
   this._initCesium();
   this._addGlowAtmosphere();
   this._loadCountryBoundaries();
-  this._buildHeatmapLayer();
-  this._addRiskZones();
   this._addAssetPins();
   this._addWarningTabs();
   this._bindEvents();
-  console.log('[MeteoGlobe] initialized. Assets:', this.assets.length, 'Zones:', RISK_ZONES.length);
 };
 
 /* ── CESIUM INIT ── */
@@ -209,7 +98,6 @@ MeteoGlobe.prototype._initCesium = function() {
     Cesium.Ion.defaultAccessToken = window.CESIUM_ION_TOKEN;
   }
 
-  // Disable Cesium logo/attribution for cleaner look (keep attribution in prod)
   this.viewer = new Cesium.Viewer(this.container, {
     baseLayerPicker:   false,
     geocoder:          false,
@@ -222,7 +110,6 @@ MeteoGlobe.prototype._initCesium = function() {
     vrButton:          false,
     infoBox:           false,
     selectionIndicator:false,
-    creditContainer:   document.createElement('div'), // hide credits div
     imageryProvider: new Cesium.TileMapServiceImageryProvider({
       url: Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII'),
     }),
@@ -384,110 +271,9 @@ MeteoGlobe.prototype.setMapType = function(type) {
   this.baseImageryLayer = imageryLayers.addImageryProvider(provider, 0);
   this.baseImageryLayer.alpha = type === 'dark' ? 0.28 : 1.0;
   this.mapType = type;
-  if (this.heatmapLayer) {
-    // Keep risk heatmap above the basemap when the imagery source changes.
-    imageryLayers.raiseToTop(this.heatmapLayer);
-  }
   this.scene.requestRender();
 };
 
-/* ── HEATMAP LAYER ── */
-MeteoGlobe.prototype._buildHeatmapLayer = function() {
-  this._rebuildHeatmap();
-};
-
-MeteoGlobe.prototype._rebuildHeatmap = function() {
-  var self = this;
-  if (this.heatmapLayer) {
-    this.viewer.imageryLayers.remove(this.heatmapLayer, true);
-    this.heatmapLayer = null;
-  }
-
-  var cvs = buildHeatmapCanvas(RISK_ZONES, this.assets, this.currentTime, this.activeLayers);
-
-  var provider = new Cesium.SingleTileImageryProvider({
-    url: cvs.toDataURL('image/png'),
-    rectangle: Cesium.Rectangle.fromDegrees(-180, -90, 180, 90),
-  });
-
-  this.heatmapLayer = this.viewer.imageryLayers.addImageryProvider(provider);
-  this.heatmapLayer.alpha = 0.88;
-  this.heatmapLayer.brightness = 1.18;
-  this.heatmapLayer.contrast = 1.12;
-};
-
-MeteoGlobe.prototype.setTime = function(year) {
-  this.currentTime = year;
-  this._rebuildHeatmap();
-  this._updateWarningTabVisibility();
-  if (this.opts.onTimeChange) this.opts.onTimeChange(year);
-};
-
-MeteoGlobe.prototype.setLayers = function(layers) {
-  this.activeLayers = layers;
-  if (!layers.wildfire && !layers.flood && !layers.heat && !layers.drought && !layers.political && !layers.supply) {
-    this.activeLayers.all = true;
-  } else {
-    this.activeLayers.all = false;
-  }
-  this._rebuildHeatmap();
-  this._updateZoneVisibility();
-};
-
-/* ── RISK ZONE POLYGONS ── */
-MeteoGlobe.prototype._addRiskZones = function() {
-  var self = this;
-  this.zoneEntities = [];
-
-  RISK_ZONES.forEach(function(z) {
-    var rs = riskScore(z.risk);
-    var gc = rs.gCol;
-
-    // Build a circle approximation
-    var positions = [];
-    var N = 64;
-    for (var i = 0; i < N; i++) {
-      var angle = (i / N) * Math.PI * 2;
-      var latOffset = (z.r / 111) * Math.cos(angle);
-      var lonOffset = (z.r / (111 * Math.cos(z.lat * Math.PI / 180))) * Math.sin(angle);
-      positions.push(Cesium.Cartesian3.fromDegrees(z.lon + lonOffset, z.lat + latOffset));
-    }
-
-    var entity = self.viewer.entities.add({
-      id: 'zone_' + z.label.replace(/\s/g,'_'),
-      name: z.label,
-      polygon: {
-        hierarchy: new Cesium.PolygonHierarchy(positions),
-        material: new Cesium.ColorMaterialProperty(
-          new Cesium.Color(gc.r/255, gc.g/255, gc.b/255, 0.12)
-        ),
-        outline: true,
-        outlineColor: new Cesium.Color(gc.r/255, gc.g/255, gc.b/255, 0.5),
-        outlineWidth: 1.5,
-        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-      },
-      // Store metadata
-      properties: { type: z.type, sev: z.sev, risk: z.risk }
-    });
-
-    self.zoneEntities.push({ entity: entity, type: z.type });
-  });
-};
-
-MeteoGlobe.prototype._updateZoneVisibility = function() {
-  var self = this;
-  this.zoneEntities.forEach(function(ze) {
-    var type = ze.type;
-    ze.entity.show = self.activeLayers.all ||
-      (type === 'wildfire'   && self.activeLayers.wildfire) ||
-      (type === 'flood'      && self.activeLayers.flood) ||
-      (type === 'heat'       && self.activeLayers.heat) ||
-      (type === 'drought'    && self.activeLayers.drought) ||
-      (type === 'transition' && self.activeLayers.political);
-  });
-};
-
-/* ── ASSET PINS ── */
 MeteoGlobe.prototype._addAssetPins = function() {
   var self = this;
   this.assetEntities = {};
@@ -528,27 +314,6 @@ MeteoGlobe.prototype._addAssetPins = function() {
       properties: asset
     });
 
-    // Pulse ring for critical assets
-    if (asset.cr >= 0.65) {
-      self.viewer.entities.add({
-        position: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, 100),
-        ellipse: {
-          semiMajorAxis: 60000 + asset.cr * 80000,
-          semiMinorAxis: 60000 + asset.cr * 80000,
-          heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-          material: new Cesium.ColorMaterialProperty(
-            new Cesium.Color(
-              rs.gCol.r/255, rs.gCol.g/255, rs.gCol.b/255,
-              0.08 + Math.random() * 0.06
-            )
-          ),
-          outline: true,
-          outlineColor: new Cesium.Color(rs.gCol.r/255, rs.gCol.g/255, rs.gCol.b/255, 0.4),
-          outlineWidth: 1,
-        }
-      });
-    }
-
     self.assetEntities[asset.id] = entity;
   });
 };
@@ -562,7 +327,7 @@ MeteoGlobe.prototype._addWarningTabs = function() {
   this.assets.forEach(function(asset) {
     var rs = riskScore(asset.cr);
     // Only show warning tabs for ELEVATED and above
-    if (asset.cr < 0.45) return;
+    if (!Number.isFinite(asset.cr) || asset.cr < 0.45) return;
 
     var billboardUrl = makeWarningBillboard(asset, rs);
     self._billboardUrls.push(billboardUrl);
@@ -590,11 +355,8 @@ MeteoGlobe.prototype._addWarningTabs = function() {
 };
 
 MeteoGlobe.prototype._updateWarningTabVisibility = function() {
-  var tf = (this.currentTime - 2023) / 27;
   this.warningBillboards.forEach(function(wb) {
-    // As time progresses, lower threshold for showing tabs
-    var threshold = 0.65 - tf * 0.15;
-    wb.entity.billboard.show = wb.asset.cr >= threshold;
+    wb.entity.billboard.show = wb.asset.cr >= 0.65;
   });
 };
 
@@ -605,183 +367,6 @@ MeteoGlobe.prototype._addGlowAtmosphere = function() {
   this.scene.skyAtmosphere.brightnessShift = 0.1;
   this.scene.globe.atmosphereMieScaleHeight = 11000;
   this.scene.globe.atmosphereRayleighScaleHeight = 10000;
-};
-
-/* ── THREE.JS HEATWAVE OVERLAY ── */
-MeteoGlobe.prototype._initThreeOverlay = function() {
-  var self = this;
-  var W = this.container.clientWidth;
-  var H = this.container.clientHeight;
-
-  // Create canvas overlay on top of Cesium
-  this._threeCanvas = document.createElement('canvas');
-  this._threeCanvas.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;z-index:5';
-  this._threeCanvas.width = W;
-  this._threeCanvas.height = H;
-  this.container.style.position = 'relative';
-  this.container.appendChild(this._threeCanvas);
-
-  // Three.js renderer
-  this.threeRenderer = new THREE.WebGLRenderer({
-    canvas: this._threeCanvas,
-    alpha: true,
-    antialias: false,
-  });
-  this.threeRenderer.setSize(W, H);
-  this.threeRenderer.setClearColor(0x000000, 0);
-  this.threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  // Orthographic camera (screen space for 2D overlay)
-  this.threeCamera = new THREE.OrthographicCamera(-W/2, W/2, H/2, -H/2, 0.1, 1000);
-  this.threeCamera.position.z = 10;
-
-  // Scene
-  this.threeScene = new THREE.Scene();
-
-  // Build heatwave particles
-  this._buildHeatwaveParticles(W, H);
-
-  // Handle resize
-  window.addEventListener('resize', function() {
-    var nW = self.container.clientWidth;
-    var nH = self.container.clientHeight;
-    self._threeCanvas.width = nW;
-    self._threeCanvas.height = nH;
-    self.threeRenderer.setSize(nW, nH);
-    self.threeCamera.left   = -nW/2;
-    self.threeCamera.right  =  nW/2;
-    self.threeCamera.top    =  nH/2;
-    self.threeCamera.bottom = -nH/2;
-    self.threeCamera.updateProjectionMatrix();
-    self._rebuildHeatwaveParticles(nW, nH);
-  });
-};
-
-MeteoGlobe.prototype._buildHeatwaveParticles = function(W, H) {
-  var self = this;
-  if (this.particles) {
-    this.threeScene.remove(this.particles);
-    this.particles.geometry.dispose();
-    this.particles.material.dispose();
-  }
-
-  var COUNT = 1800;
-  var positions = new Float32Array(COUNT * 3);
-  var velocities = new Float32Array(COUNT * 3);
-  var opacities  = new Float32Array(COUNT);
-  var sizes      = new Float32Array(COUNT);
-  var heatSource = new Float32Array(COUNT); // 0-1 intensity
-
-  for (var i = 0; i < COUNT; i++) {
-    // Assign each particle to a random heatwave source
-    var src = HEATWAVE_SOURCES[Math.floor(Math.random() * HEATWAVE_SOURCES.length)];
-    // Random spread around source (will be mapped to screen later)
-    positions[i*3]   = (src.lon / 360 + 0.5) * W - W/2 + (Math.random() - 0.5) * 120;
-    positions[i*3+1] = (0.5 - src.lat / 180) * H - H/2 + (Math.random() - 0.5) * 80;
-    positions[i*3+2] = 0;
-    velocities[i*3]   = (Math.random() - 0.5) * 0.3;
-    velocities[i*3+1] = 0.2 + Math.random() * 0.8;  // drift upward
-    velocities[i*3+2] = 0;
-    opacities[i]  = Math.random();
-    sizes[i]      = 2 + Math.random() * 4;
-    heatSource[i] = src.intensity;
-  }
-
-  var geo = new THREE.BufferGeometry();
-  geo.setAttribute('position',   new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('opacity',    new THREE.BufferAttribute(opacities, 1));
-  geo.setAttribute('psize',      new THREE.BufferAttribute(sizes, 1));
-  geo.setAttribute('heatSource', new THREE.BufferAttribute(heatSource, 1));
-  geo._velocities = velocities;
-
-  var mat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    vertexShader: [
-      'attribute float opacity;',
-      'attribute float psize;',
-      'attribute float heatSource;',
-      'varying float vOpacity;',
-      'varying float vHeat;',
-      'void main() {',
-      '  vOpacity = opacity;',
-      '  vHeat = heatSource;',
-      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
-      '  gl_PointSize = psize;',
-      '}'
-    ].join('\n'),
-    fragmentShader: [
-      'varying float vOpacity;',
-      'varying float vHeat;',
-      'void main() {',
-      '  vec2 uv = gl_PointCoord - vec2(0.5);',
-      '  float d = length(uv);',
-      '  if (d > 0.5) discard;',
-      '  float fade = 1.0 - d * 2.0;',
-      '  fade = fade * fade;',
-      // Heat color: amber → red → white core
-      '  vec3 coldColor = vec3(0.96, 0.62, 0.04);',  // amber
-      '  vec3 hotColor  = vec3(0.94, 0.27, 0.27);',  // red
-      '  vec3 coreColor = vec3(1.0, 0.82, 0.6);',    // warm white
-      '  vec3 col = mix(coldColor, hotColor, vHeat);',
-      '  col = mix(col, coreColor, fade * 0.4);',
-      '  float alpha = vOpacity * fade * vHeat * 0.45;',
-      '  gl_FragColor = vec4(col, alpha);',
-      '}'
-    ].join('\n'),
-  });
-
-  this.particles = new THREE.Points(geo, mat);
-  this.threeScene.add(this.particles);
-  this._particleCount = COUNT;
-  this._particleW = W;
-  this._particleH = H;
-};
-
-MeteoGlobe.prototype._rebuildHeatwaveParticles = function(W, H) {
-  this._buildHeatwaveParticles(W, H);
-};
-
-MeteoGlobe.prototype._startHeatwaveAnimation = function() {
-  var self = this;
-  var t = 0;
-
-  function loop() {
-    if (self.destroyed) return;
-    self._heatFrame = requestAnimationFrame(loop);
-    t += 0.012;
-
-    var geo = self.particles.geometry;
-    var pos = geo.attributes.position.array;
-    var vel = geo._velocities;
-    var op  = geo.attributes.opacity.array;
-    var W   = self._particleW;
-    var H   = self._particleH;
-
-    for (var i = 0; i < self._particleCount; i++) {
-      // Drift up + slight wave
-      pos[i*3]   += vel[i*3]   + Math.sin(t + i * 0.5) * 0.08;
-      pos[i*3+1] += vel[i*3+1];
-
-      // Fade out as particle rises
-      op[i] -= 0.004;
-      if (op[i] <= 0) {
-        // Reset particle to its heatwave source
-        var src = HEATWAVE_SOURCES[Math.floor(Math.random() * HEATWAVE_SOURCES.length)];
-        pos[i*3]   = (src.lon / 360 + 0.5) * W - W/2 + (Math.random() - 0.5) * 100;
-        pos[i*3+1] = (0.5 - src.lat / 180) * H - H/2 + (Math.random() - 0.5) * 60;
-        op[i] = 0.2 + Math.random() * 0.8;
-      }
-    }
-
-    geo.attributes.position.needsUpdate = true;
-    geo.attributes.opacity.needsUpdate  = true;
-
-    self.threeRenderer.render(self.threeScene, self.threeCamera);
-  }
-
-  loop();
 };
 
 /* ── LOCAL AREA INTELLIGENCE (OpenStreetMap / Overpass) ──
@@ -875,7 +460,7 @@ MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
           return response.json();
         })
         .then(function(json) {
-          if (!json || !Array.isArray(json.elements)) throw new Error('Invalid OpenStreetMap response');
+          if (!json || json.remark || !Array.isArray(json.elements)) throw new Error('Invalid OpenStreetMap response');
           return json;
         })
         .catch(function(error) {
@@ -961,6 +546,7 @@ MeteoGlobe.prototype._inspectLocation = function(lon, lat, label) {
   }).catch(function(error) {
     if (requestId !== self._localRequestId) return;
     console.warn('[MeteoGlobe] Local feature query failed:', error);
+    if (self.opts.onLocationSelect) self.opts.onLocationSelect({lon:lon,lat:lat,label:label,status:'error'});
     self._showInspectionStatus(label || 'Selected location', 'All public map-data endpoints failed or blocked the request. This is a data-service/network issue, not missing map geometry.', 'error');
   });
 };
@@ -995,7 +581,7 @@ MeteoGlobe.prototype._bindEvents = function() {
       var asset = self.assets.find(function(a){ return String(a.id) === assetId; });
       if (asset) {
         if (self.opts.onSelect) self.opts.onSelect(asset);
-        self._inspectLocation(Number(asset.lon), Number(asset.lat), asset.name);
+        // Selecting a stored asset must not start an external locality lookup.
         return;
       }
     }
@@ -1032,6 +618,7 @@ MeteoGlobe.prototype._bindEvents = function() {
 
 /* ── CAMERA CONTROLS ── */
 MeteoGlobe.prototype.flyToAsset = function(asset, alt) {
+  if (!asset || !Number.isFinite(asset.lon) || !Number.isFinite(asset.lat)) return;
   alt = alt || (this.mapType === 'satellite' ? 850000 : 3000000);
   this.viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, alt),
@@ -1048,11 +635,29 @@ MeteoGlobe.prototype.flyToGlobal = function() {
   });
 };
 
+// Replace only registry entities. Preserve independent, time-limited FIRMS markers.
+MeteoGlobe.prototype.replaceAssets = function(assets) {
+  var entities = this.viewer.entities, self = this;
+  this.assets.forEach(function(a) {
+    entities.removeById('asset_' + a.id);
+    entities.removeById('warn_' + a.id);
+  });
+  this._billboardUrls.forEach(function(url){ URL.revokeObjectURL(url); });
+  this._billboardUrls = [];
+  this.assets = [];
+  this.assetEntities = {};
+  this.warningBillboards = [];
+  this._warningVisible = {};
+  assets.forEach(function(a) {
+    if (Number.isFinite(a.lat) && Number.isFinite(a.lon)) self.addAsset(a);
+  });
+  this.scene.requestRender();
+};
+
 MeteoGlobe.prototype.addAsset = function(asset) {
   this.assets.push(asset);
   this._addSingleAssetPin(asset);
   this._addSingleWarningTab(asset);
-  this._rebuildHeatmap();
 };
 
 MeteoGlobe.prototype._addSingleAssetPin = function(asset) {
@@ -1082,7 +687,7 @@ MeteoGlobe.prototype._addSingleAssetPin = function(asset) {
 
 /* ── Add warning tab for a single asset (called on addAsset after init) ── */
 MeteoGlobe.prototype._addSingleWarningTab = function(asset) {
-  if (asset.cr < 0.45) return; // Only ELEVATED and above get a tab
+  if (!Number.isFinite(asset.cr) || asset.cr < 0.45) return; // Only ELEVATED and above get a tab
   var rs = riskScore(asset.cr);
   var billboardUrl = makeWarningBillboard(asset, rs);
   this._billboardUrls.push(billboardUrl);
@@ -1109,13 +714,8 @@ MeteoGlobe.prototype._addSingleWarningTab = function(asset) {
 /* ── DESTROY ── */
 MeteoGlobe.prototype.destroy = function() {
   this.destroyed = true;
-  if (this._heatFrame) cancelAnimationFrame(this._heatFrame);
   if (this._cesiumHandler) this._cesiumHandler.destroy();
   this._billboardUrls.forEach(function(u){ URL.revokeObjectURL(u); });
-  if (this.threeRenderer) {
-    this.threeRenderer.dispose();
-    this.threeRenderer.forceContextLoss();
-  }
   if (this.viewer) this.viewer.destroy();
 };
 
