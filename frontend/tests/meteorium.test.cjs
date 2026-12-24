@@ -273,10 +273,17 @@ test('failed portfolio refresh removes old pins and keeps independent detections
   assert.equal(globe.assets.length,0);
 });
 
-test('2D fallback wraps the date line, rejects invalid coordinates and keeps layers separate',()=>{
+test('2D fallback selects the closest site, wraps the date line and keeps valid layers separate',()=>{
   const c={window:{}};
   vm.runInNewContext(read('modules/meteorium/map2d.js'),c);
   const map=new c.window.MeteoriumSiteMap(null,()=>{});
+  map.hits=[{x:428,y:315,label:'Lucknow'},{x:416,y:320,label:'Kanpur'}];
+  assert.equal(map.nearest(428,315).label,'Lucknow');
+  assert.equal(map.nearest(416,320).label,'Kanpur');
+  assert.equal(map.nearest(450,316),undefined);
+  map.hits.reverse();
+  assert.equal(map.nearest(417,319).label,'Kanpur');
+  assert.equal(map.nearest(425,316).label,'Lucknow');
   map.width=600; map.height=400; map.scale=10;
   map.flyToAsset({lat:0,lon:179});
   assert.deepEqual(Array.from(map.point({lat:2,lon:-179})),[320,180]);
