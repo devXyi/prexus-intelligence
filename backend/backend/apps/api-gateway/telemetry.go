@@ -35,7 +35,7 @@ func handleAIProviders(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"claude": os.Getenv("ANTHROPIC_API_KEY") != "",
 		"gemini": os.Getenv("GEMINI_API_KEY") != "",
-		"openai": os.Getenv("OPENAI_API_KEY") != "" || os.Getenv("OPENAI_BASE_URL") != "",
+		"openai": openAIConfigured(),
 	})
 }
 
