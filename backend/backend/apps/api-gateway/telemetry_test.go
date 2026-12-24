@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql/driver"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -24,6 +25,9 @@ func TestTelemetryEndToEnd(t *testing.T) {
 	t.Setenv("ENGINE_SECRET", "engine-test")
 	t.Setenv("ALLOWED_ORIGINS", "https://prexus.in,https://www.prexus.in")
 	t.Setenv("JWT_SECRET", strings.Repeat("t", 48))
+	f := newFakeDB(t)
+	f.QueryCols = []string{"session_version"}
+	f.QueryRows = [][]driver.Value{{int64(0)}}
 	r := buildRouter()
 	w := doJSON(r, "OPTIONS", "/telemetry", nil, map[string]string{
 		"Origin": "https://prexus.in", "Access-Control-Request-Method": "POST",

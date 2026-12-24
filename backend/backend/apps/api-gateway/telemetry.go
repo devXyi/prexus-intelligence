@@ -32,8 +32,11 @@ func telemetryLimit() gin.HandlerFunc {
 // health check and never requires sending a prompt to an external model.
 func handleAIProviders(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
+	_, keyErr := readClaudeKey(c.Request.Context(), c.GetString("user_id"))
+	_, storageErr := keyCipher()
 	c.JSON(http.StatusOK, gin.H{
-		"claude": os.Getenv("ANTHROPIC_API_KEY") != "",
+		"claude": keyErr == nil,
+		"claude_storage": storageErr == nil,
 		"gemini": os.Getenv("GEMINI_API_KEY") != "",
 		"openai": openAIConfigured(),
 	})

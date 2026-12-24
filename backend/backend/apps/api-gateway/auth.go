@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"log"
 	"net/http"
 	"os"
@@ -47,6 +48,7 @@ type Claims struct {
 	UserID string `json:"user_id"`
 	Email  string `json:"email"`
 	Role   string `json:"role"`
+	Generation int64 `json:"generation,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -114,13 +116,14 @@ func handleLogin(c *gin.Context) {
 	defer cancel()
 
 	var id string
+	var generation int64
 	var passHash, fullName, orgName, role string
 
 	err := DB.QueryRowContext(ctx,
-		`SELECT id, password_hash, COALESCE(full_name,''), COALESCE(org_name,''), role
+		`SELECT id, password_hash, COALESCE(full_name,''), COALESCE(org_name,''), role, session_version
 		 FROM users WHERE email=$1`,
 		email,
-	).Scan(&id, &passHash, &fullName, &orgName, &role)
+	).Scan(&id, &passHash, &fullName, &orgName, &role, &generation)
 
 	dummyHash := "$2a$10$7EqJtq98hPqEX7fNZaFWoO5uX0ZQ5Y9z3rroWAt4EvsC0BpFkOukC"
 	if err != nil {
@@ -134,7 +137,7 @@ func handleLogin(c *gin.Context) {
 		return
 	}
 
-	token, err := issueToken(id, email, role)
+	token, err := issueVersionedToken(id, email, role, generation)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Token generation failed"})
 		return
@@ -209,7 +212,12 @@ func jwtSecret() []byte {
 }
 
 func issueToken(userID string, email, role string) (string, error) {
+	return issueVersionedToken(userID, email, role, 0)
+}
+
+func issueVersionedToken(userID, email, role string, generation int64) (string, error) {
 	claims := Claims{
+		Generation: generation,
 		UserID: userID,
 		Email:  email,
 		Role:   role,
@@ -237,6 +245,18 @@ func AuthMiddleware() gin.HandlerFunc {
 			jwt.WithExpirationRequired(), jwt.WithIssuer("prexus-gateway"))
 		if err != nil || !token.Valid || strings.TrimSpace(claims.UserID) == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
+			return
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), authTimeout)
+		defer cancel()
+		var current int64
+		err = DB.QueryRowContext(ctx, "SELECT session_version FROM users WHERE id=$1", claims.UserID).Scan(&current)
+		if err == sql.ErrNoRows || (err == nil && current != claims.Generation) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Sign in again"})
+			return
+		}
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "Session check unavailable"})
 			return
 		}
 		c.Set("user_id", claims.UserID)

@@ -124,6 +124,18 @@ func migrate() error {
 		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version BIGINT NOT NULL DEFAULT 0;
+	CREATE SCHEMA IF NOT EXISTS prexus_private;
+	REVOKE ALL ON SCHEMA prexus_private FROM PUBLIC;
+	CREATE TABLE IF NOT EXISTS prexus_private.account_secrets (
+		user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+		reset_digest BYTEA UNIQUE,
+		reset_until TIMESTAMPTZ,
+		requested_at TIMESTAMPTZ,
+		claude_key BYTEA
+	);
+	ALTER TABLE prexus_private.account_secrets ENABLE ROW LEVEL SECURITY;
+	REVOKE ALL ON prexus_private.account_secrets FROM PUBLIC;
 	CREATE TABLE IF NOT EXISTS assets (
 		id TEXT PRIMARY KEY,
 		user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

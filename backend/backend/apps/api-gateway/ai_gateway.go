@@ -78,7 +78,9 @@ func pickGeminiModel(v any) (string, error) {
 }
 
 // sharedAIClient is reused across calls; the caller's context owns the deadline.
-var sharedAIClient = &http.Client{}
+var sharedAIClient = &http.Client{
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
 
 // ── Model allowlist ───────────────────────────────────────────────────────────
 
@@ -187,6 +189,12 @@ func postJSON(ctx context.Context, url string, headers map[string]string, payloa
 func callProvider(ctx context.Context, provider string, payload map[string]any) (int, []byte, error) {
 	switch provider {
 	case "claude":
+		if personal, ok := ctx.Value(claudeCredential{}).(string); ok && personal != "" {
+			payload["model"] = defaultModel
+			payload["max_tokens"] = clampTokens(payload["max_tokens"])
+			return postJSON(ctx, "https://api.anthropic.com/v1/messages",
+				map[string]string{"x-api-key": personal, "anthropic-version": "2023-06-01"}, payload)
+		}
 		key := os.Getenv("ANTHROPIC_API_KEY")
 		if key == "" {
 			return 0, nil, errProviderNotConfigured
@@ -286,8 +294,8 @@ func serveProviderBytes(c *gin.Context, provider string, raw []byte) {
 		c.JSON(http.StatusBadGateway, gin.H{"error": "AI provider unreachable"})
 		return
 	}
-	if status >= 400 {
-		log.Printf("[ai] provider=%s user=%v upstream status=%d body=%s", provider, uid, status, truncate(body, 200))
+	if status < 200 || status >= 300 {
+		log.Printf("[ai] provider=%s user=%v upstream status=%d", provider, uid, status)
 		c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("AI provider error (HTTP %d)", status)})
 		return
 	}
@@ -333,6 +341,9 @@ func handleClaude(c *gin.Context) {
 		return
 	}
 	model := strings.TrimSpace(probe.Model)
+	if ctxKey := c.Request.Context().Value(claudeCredential{}); ctxKey != nil {
+		model = defaultModel
+	}
 	if model == "" {
 		model = defaultModel
 	}
@@ -347,7 +358,7 @@ func handleClaude(c *gin.Context) {
 	defer cancel()
 	reply, err := AnalyzeProbability(ctx, probe.Message, model)
 	if err != nil {
-		log.Printf("[claude] error req=%v user=%v: %v", reqID, userID, err)
+		log.Printf("[claude] request failed req=%v user=%v", reqID, userID)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "AI inference failed"})
 		return
 	}
