@@ -283,7 +283,7 @@ select.fi option{background:#04101f}
     <span style="color:var(--ghost);margin:0 6px;font-size:13px">/</span>
     <div><div class="tb-mod">Meteorium</div><div class="tb-sub">Climate Risk Intelligence</div></div>
     <div class="tb-stat">
-      <div class="tb-si"><div class="sd" id="api-dot"></div><span id="api-lbl">CHECKING</span></div>
+      <div class="tb-si"><div class="sd" id="api-dot"></div><span id="api-lbl"></span></div>
       <div class="tb-si"><span id="tb-assets">CHECKING ASSETS</span></div>
       <div class="tb-si"><div class="sd warn" id="alert-dot"></div><span id="alert-lbl">ALERTS UNVERIFIED</span></div>
     </div>
@@ -400,37 +400,19 @@ select.fi option{background:#04101f}
       <!-- METO AI SECTION -->
       <div class="rpsec">
         <div class="rpsec-hd">
-          <span class="rpsec-t">Meto AI — Intelligence</span>
-          <span class="tag green" id="ai-model-badge" style="font-size:7px">GPT-OSS 120B</span>
+          <span class="rpsec-t">Meto AI</span>
+          <a id="manage-key" hidden href="claude.html">Personal key</a>
         </div>
-
-        <!-- MODEL SELECTOR TABS -->
-        <div style="display:flex;gap:3px;margin-bottom:10px;background:rgba(0,0,0,.3);padding:3px;border-radius:4px;border:1px solid var(--wire)">
-          <button class="model-tab" data-model="claude" style="flex:1;padding:5px 4px;border:1px solid transparent;background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
-            <div style="font-size:9px;margin-bottom:1px">&#9670;</div>Claude
-          </button>
-          <button class="model-tab active" data-model="openai" style="flex:1;padding:5px 4px;border:1px solid transparent;background:rgba(16,185,129,.15);color:#10B981;border-color:rgba(16,185,129,.3);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
-            <div style="font-size:9px;margin-bottom:1px">&#9675;</div>GPT-OSS
-          </button>
-          <button class="model-tab" data-model="gemini" style="flex:1;padding:5px 4px;border:1px solid transparent;background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
-            <div style="font-size:9px;margin-bottom:1px">&#9651;</div>Hydrogen
-          </button>
-          <button class="model-tab" data-model="helium" style="flex:1;padding:5px 4px;border:1px solid transparent;background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
-            <div style="font-size:9px;margin-bottom:1px">&#9651;</div>Helium
-          </button>
+        <div class="model-line">
+          <select id="model-picker" aria-label="AI model" disabled hidden></select>
+          <span id="model-status-text" role="status">Checking models…</span>
         </div>
-
-        <!-- MODEL STATUS STRIP -->
-        <div id="model-status" style="margin-bottom:8px;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid var(--wire);border-radius:3px;font-size:8px;color:var(--ghost);display:flex;align-items:center;gap:6px">
-          <span class="sd"></span>
-          <span id="model-status-text">Checking AI configuration</span>
-        </div>
-
         <div id="ai-chat" style="max-height:240px;overflow-y:auto"></div>
         <div class="ai-row">
-          <input class="ai-in" id="ai-input" placeholder="Ask Meto AI about risk, assets, scenarios…"/>
-          <button class="ai-go" id="ai-send" aria-label="Send message">&#9654;</button>
+          <input class="ai-in" id="ai-input" aria-label="Message Meto AI" placeholder="Ask about climate risk…" disabled>
+          <button class="ai-go" id="ai-send" aria-label="Send message" disabled>↑</button>
         </div>
+        <p class="model-notice" id="chat-disclosure"></p>
       </div>
 
       <!-- DISASTER SIMULATION -->
@@ -575,8 +557,8 @@ select.fi option{background:#04101f}
 <script src="modules/meteorium/mode.js?v=4"></script>
 <script src="modules/meteorium/globe.js?v=4"></script>
 <script src="modules/meteorium/map2d.js?v=2"></script>
-<link rel="stylesheet" href="modules/meteorium/workspace.css?v=6">
-<script defer src="modules/meteorium/workspace.js?v=4"></script>
+<link rel="stylesheet" href="modules/meteorium/workspace.css?v=7">
+<script defer src="modules/meteorium/workspace.js?v=5"></script>
 <script defer src="modules/meteorium/telemetry.js?v=5"></script>
 <script>
 'use strict';
@@ -584,7 +566,7 @@ select.fi option{background:#04101f}
 /* ================================================================
    METEORIUM — App Logic
    All data real: loads from /assets on boot, saves on submit.
-   AI: 3 models routed through /claude /openai /gemini (Go gateway, raw provider JSON).
+   AI: provider requests routed through /claude /openai /gemini (Go gateway, raw provider JSON).
    Simulation: uses the authenticated gateway.
    ================================================================ */
 
@@ -782,15 +764,15 @@ function checkAPI(){
       if(r.ok){
         STATE.apiOnline=true;
         qs('api-dot').className='sd live';
-        qs('api-lbl').textContent='API ONLINE';
+        qs('api-lbl').parentElement.hidden=true;
         if(qs('rp-dot')) qs('rp-dot').className='sd live pulse';
-        if(qs('rp-mode')) qs('rp-mode').textContent='API ONLINE';
+        if(qs('rp-mode')) qs('rp-mode').textContent='WORKSPACE';
       }
     })
     .catch(function(){
       STATE.apiOnline=false;
       if(qs('api-dot')) qs('api-dot').className='sd warn';
-      if(qs('api-lbl')) qs('api-lbl').textContent='API UNVERIFIED';
+      if(qs('api-lbl')) { qs('api-lbl').parentElement.hidden=false; qs('api-lbl').textContent='CONNECTION LOST'; }
       if(qs('rp-dot')) qs('rp-dot').className='sd warn';
       if(qs('rp-mode')) qs('rp-mode').textContent='UNVERIFIED';
       updateBadges();
@@ -1065,23 +1047,10 @@ qs('tslider').addEventListener('input',function(){
 });
 
 /* ================================================================
-   METO AI — 3 Models
-   Routes through backend proxy (keys are server-side).
-   Fixed: no AbortSignal.timeout, no CSS vars in JS styles,
-   no template literals.
+   METO AI — the gateway controls model routing and credentials.
    ================================================================ */
-
 var AI_MODEL = 'openai';
 
-/*
- * MODEL_CFG — one entry per provider.
- * buildPayload(messages, systemPrompt): returns the body your Go handler expects.
- * parseResponse(d): extracts the text string from whatever Go returns.
- *
- * Your Go gateway (/claude, /openai, /gemini) should accept these shapes
- * and forward to each provider's API using your server-side keys.
- * All three routes should return: { text: "..." } OR the raw provider response.
- */
 var MODEL_CFG = {
   claude: {
     name:  'Claude',
@@ -1103,7 +1072,7 @@ var MODEL_CFG = {
     }
   },
   openai: {
-    name:  'OpenAI via OpenRouter',
+    name:  'GPT-OSS 120B via OpenRouter',
     label: 'GPT-OSS 120B',
     badge: 'GPT-OSS 120B',
     color: '#10B981',
@@ -1164,24 +1133,9 @@ function buildCtx(){
   return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
 }
 
-function getWelcome(model){
-  var cfg=MODEL_CFG[model];
-  try{
-    var u=window.METEORIUM_DEMO?{full_name:'Demo Operator'}:JSON.parse(localStorage.getItem('prx_user')||'{}');
-    var o=window.METEORIUM_DEMO?{}:JSON.parse(localStorage.getItem('prexus_org_'+(u.email||''))||'{}');
-    var first=(u.full_name||o.fullName||'').split(' ')[0]||'there';
-    if(window.METEORIUM_DEMO) return 'This is an illustrative portfolio. Use the simulation below to compare hazards. AI chat is off in the demo.';
-    if(!STATE.assetsLoaded) return 'Portfolio status is unverified. You can ask general questions about climate risk.';
-    if(ASSETS.length===0){
-      return 'Hello '+first+'. Use Add Asset on the globe to register a site, or check public coordinates in Signals.';
-    }
-    var top=ASSETS.filter(function(a){return Number.isFinite(a.cr);}).sort(function(a,b){return b.cr-a.cr;})[0];
-    return 'Hello '+first+'. I am Meto AI on '+cfg.name+'. Your portfolio has '+ASSETS.length+' registered assets. '+
-      (top && Number.isFinite(top.cr)?'Highest recorded score: '+top.name+' at '+pct(top.cr)+'. ':'No recorded risk scores yet. ')+
-      'Chat receives your messages only. Omit private asset details.';
-  }catch(e){
-    return 'Hello. I am Meto AI on '+cfg.name+'. Add your assets to receive climate risk intelligence.';
-  }
+function getWelcome(){
+  if(window.METEORIUM_DEMO) return 'AI chat is off in the sample workspace.';
+  return 'Ask about a climate signal or compare two scenarios. Only your chat messages are shared.';
 }
 
 /* Initialize welcome messages */
@@ -1198,7 +1152,7 @@ function renderChat(){
   var c=qs('ai-chat');
   if(!c) return;
   c.innerHTML=msgs.map(function(m){
-    var lbl=m.r==='u'?'YOU':'METO AI \xB7 '+cfg.label.toUpperCase();
+    var lbl=m.r==='u'?'YOU':m===msgs[0]?'METO AI':'METO AI \xB7 '+cfg.label.toUpperCase();
     var cls=m.r==='u'?'u':'b';
     return '<div class="ai-bub '+cls+'"><div class="ai-lbl" style="color:'+(m.r==='u'?'#0EA5E9':cfg.color)+'">'+lbl+'</div>'+
       '<div style="white-space:pre-wrap">'+textHTML(m.t)+'</div></div>';
@@ -1249,7 +1203,7 @@ function sendAI(){
     try{
       var d=JSON.parse(xhr.responseText);
       /* Check for backend-level error first */
-      if(xhr.status===401 && typeof d.error==='string' && /expired|authorization required/i.test(d.error)) { handleExpired(); return; }
+      if(xhr.status===401) { handleExpired(); return; }
       if(xhr.status>=400 || d.error) { onFail(xhr.status===429?'Request limit reached. Try again later.':xhr.status===503?'Provider unavailable. Choose another configured model.':'Provider returned HTTP '+xhr.status+'.'); return; }
       var text=cfg.parseResponse(d);
       if(text) onResult(text);
@@ -1266,34 +1220,13 @@ qs('ai-input').addEventListener('keydown',function(e){
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault(); sendAI();}
 });
 
-/* ── Model tab switching — no CSS vars in JS ── */
-var MODEL_COLORS_BG   = {claude:'rgba(14,165,233,.18)',openai:'rgba(16,185,129,.15)',gemini:'rgba(245,158,11,.15)',helium:'rgba(245,158,11,.15)'};
-var MODEL_COLORS_TEXT = {claude:'#0EA5E9',openai:'#10B981',gemini:'#F59E0B',helium:'#F59E0B'};
-var MODEL_COLORS_BDR  = {claude:'rgba(14,165,233,.35)',openai:'rgba(16,185,129,.3)',gemini:'rgba(245,158,11,.3)',helium:'rgba(245,158,11,.3)'};
-
-document.querySelectorAll('.model-tab').forEach(function(tab){
-  tab.addEventListener('click',function(){
-    AI_MODEL=tab.dataset.model;
-    var cfg=MODEL_CFG[AI_MODEL];
-    document.querySelectorAll('.model-tab').forEach(function(t){
-      var isActive=t.dataset.model===AI_MODEL;
-      t.style.background  = isActive?MODEL_COLORS_BG[AI_MODEL]:'transparent';
-      t.style.color       = isActive?MODEL_COLORS_TEXT[AI_MODEL]:'#2A4A65';
-      t.style.borderColor = isActive?MODEL_COLORS_BDR[AI_MODEL]:'transparent';
-    });
-    var badge=qs('ai-model-badge');
-    if(badge){
-      badge.textContent=cfg.badge;
-      badge.style.background=MODEL_COLORS_BG[AI_MODEL];
-      badge.style.color=MODEL_COLORS_TEXT[AI_MODEL];
-      badge.style.border='1px solid '+MODEL_COLORS_BDR[AI_MODEL];
-    }
-    var statusEl=qs('model-status-text');
-    if(statusEl) statusEl.textContent=cfg.name+' \xB7 via prexus backend'+cfg.endpoint;
-    if(CHAT[AI_MODEL].length===0) CHAT[AI_MODEL]=[{r:'b',t:getWelcome(AI_MODEL)}];
-    renderChat();
-  });
-});
+/* One conversation per provider. Never infer personal-key consent from availability. */
+function chooseModel(model){
+  if(!Object.prototype.hasOwnProperty.call(MODEL_CFG,model)) return;
+  AI_MODEL=model;
+  if(!CHAT[model].length) CHAT[model]=[{r:'b',t:getWelcome(model)}];
+  renderChat();
+}
 
 /* ================================================================
    DISASTER SIMULATION — slider-driven

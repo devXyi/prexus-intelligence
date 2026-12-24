@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src https://prexus-intelligence.onrender.com; script-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Personal API key · Prexus Intelligence</title>
+<link rel="stylesheet" href="account.css?v=1">
+</head>
+<body>
+<main class="shell">
+<section class="panel">
+  <a class="brand" href="index.html" aria-label="Prexus Intelligence home"><img width="42" height="42" src="logo.png" alt=""><span>PREXUS<small>INTELLIGENCE</small></span></a>
+  <div class="content">
+    <h1>Personal API key</h1>
+    <p class="lead" id="account-email">Checking your account…</p>
+    <section id="key-settings" hidden>
+      <h2>Claude Haiku 4.5</h2>
+      <p id="key-status" class="lead"></p>
+      <form id="key-form" method="post" autocomplete="off" hidden>
+        <div class="field">
+          <div class="caption">
+            <label for="personal-key">Anthropic API key</label>
+            <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Get a key ↗</a>
+          </div>
+          <div class="entry"><input id="personal-key" type="password" placeholder="sk-ant-…" required maxlength="512" autocomplete="off" spellcheck="false" autocapitalize="none"></div>
+        </div>
+        <p class="hint">Prexus checks model access with Anthropic and stores your key encrypted. When you select Claude, your messages go to Anthropic and usage is billed to your Anthropic account.</p>
+        <button id="save-key" class="primary" type="submit">Connect Claude</button>
+      </form>
+      <div class="links"><button type="button" id="remove-key" class="danger">Remove saved key</button></div>
+    </section>
+    <div class="auth-error" id="key-error" role="alert"></div>
+    <div id="key-notice" class="notice" role="status" hidden></div>
+    <div class="links"><a href="meteorium.html?demo=0">← Return to Meteorium</a><a href="landing.html">Account</a></div>
+  </div>
+  <footer class="foot"><a href="index.html">← Back to Prexus</a><a href="demo.html">Book a demo ↗</a></footer>
+</section>
+<aside class="hero" aria-hidden="true">
+  <svg viewBox="0 0 760 950" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061829"/><stop offset=".29" stop-color="#0d4050"/><stop offset=".53" stop-color="#60c2b8"/><stop offset="1" stop-color="#041929"/></linearGradient>
+      <radialGradient id="halo"><stop stop-color="#fef2c6" stop-opacity=".58"/><stop offset="1" stop-color="#83ffe1" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffce7"/><stop offset="1" stop-color="#ffcb95"/></linearGradient>
+      <linearGradient id="night" x2="0" y2="1"><stop stop-color="#041125" stop-opacity="0"/><stop offset="1" stop-color="#041527" stop-opacity=".96"/></linearGradient>
+      <pattern id="grid" width="76" height="76" patternUnits="userSpaceOnUse"><path d="M76 0H0V76" stroke="#cffaf0" stroke-opacity=".13" fill="none"/></pattern>
+    </defs>
+    <path fill="url(#sky)" d="M0 0H760V950H0z"/>
+    <circle fill="url(#halo)" cx="453" cy="366" r="340"/>
+    <path fill="url(#grid)" d="M0 0H760V950H0z"/>
+    <g stroke="#d6fff1" stroke-width=".8" fill="none" opacity=".45">
+      <circle cx="453" cy="366" r="205" stroke-dasharray="1.5 6"/>
+      <circle cx="453" cy="366" r="145"/>
+      <path d="M453 38V660M58 366H733M445 161h16m-8-8v16M241 366h14m-7-7v14"/>
+    </g>
+    <circle cx="453" cy="366" r="90" fill="url(#sun)"/>
+    <g id="terrain"></g>
+    <rect y="540" width="760" height="410" fill="url(#night)"/>
+  </svg>
+  <div class="hero-title"><span>Climate intelligence</span><p>Meteorium</p></div>
+</aside>
+</main>
+<script src="account.js?v=1"></script>
+<script src="personal-key.js?v=1"></script>
+</body>
+</html>

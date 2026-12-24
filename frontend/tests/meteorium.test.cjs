@@ -331,3 +331,29 @@ test('2D map receives fresh thermal detections and drops them after a failed ref
   assert.equal(markers.length,0);
   assert.match(get('tm-cards').innerHTML,/STALE/);
 });
+
+test('small model picker defaults to OpenRouter, hides shared Claude and requires personal opt-in',async()=>{
+  assert.doesNotMatch(html,/model-tab|MODEL SELECTOR TABS/);
+  for(const [config,expected] of [
+    [{openai:true,gemini:true,claude:true},['openai','gemini','helium']],
+    [{openai:true,claude_storage:true,claude:true},['openai','claude']],
+    [{claude_storage:true,claude:true},['','claude']],
+    [{claude_storage:true,claude:false},[]]
+  ]){
+    const options=[],elements={}, chosen=[];
+    const get=id=>elements[id] ||= {id,appendChild(){}};
+    elements['model-picker']={replaceChildren(){options.length=0;},add(o){options.push(o.value);},
+      get length(){return options.length;},get value(){return options[0];}};
+    const ctx={window:{},document:{getElementById:get,createElement:()=>({setAttribute(){}}),querySelectorAll:()=>[],addEventListener(){}},
+      matchMedia:()=>({addEventListener(){}}),location:{search:''},URLSearchParams,AbortSignal,
+      tok:()=>true,API_BASE:'https://test.invalid',authH:()=>({}),chooseModel:m=>chosen.push(m),
+      Option:function(label,value){this.value=value;},
+      fetch:async()=>({status:200,ok:true,json:async()=>config})};
+    vm.runInNewContext(read('modules/meteorium/workspace.js'),ctx);
+    await settle();
+    assert.deepEqual(options,expected);
+    assert.deepEqual(chosen,expected[0]?[expected[0]]:[]);
+    assert.equal(get('ai-send').disabled,!expected[0]);
+    assert.equal(get('manage-key').hidden,config.claude_storage!==true);
+  }
+});
