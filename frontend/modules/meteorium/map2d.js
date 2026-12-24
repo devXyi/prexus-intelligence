@@ -64,7 +64,7 @@
       canvas.onpointercancel = () => {drag=null;};
       canvas.onpointerup = e => {
         if (drag && !drag.moved) {
-          const hit = this.hits.slice().reverse().find(h => Math.hypot(e.offsetX-h.x,e.offsetY-h.y)<15);
+          const hit = this.nearest(e.offsetX,e.offsetY);
           if (hit) {
             if (hit.asset) this.select(hit.asset);
             this.info.textContent = hit.label;
@@ -87,6 +87,16 @@
       this.resize = new ResizeObserver(() => this.draw());
       this.resize.observe(this.host);
       this.draw();
+    }
+    nearest(x,y) {
+      let closest, distance=15;
+      // A larger touch target must never steal a click closer to a neighboring pin.
+      // Resolve exact ties in paint order so the visible pin stays selectable.
+      for (const hit of this.hits) {
+        const d=Math.hypot(x-hit.x,y-hit.y);
+        if (d<=distance) { distance=d; closest=hit; }
+      }
+      return closest;
     }
     zoom(factor) { this.span=clamp(this.span*factor,1,360); this.draw(); }
     flyToGlobal() { this.lon=79; this.lat=22; this.span=48; this.draw(); }
