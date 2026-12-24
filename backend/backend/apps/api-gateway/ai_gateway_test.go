@@ -164,3 +164,40 @@ func TestQuota(t *testing.T) {
 		t.Fatal("quota must be per user")
 	}
 }
+
+func TestGemini_ExplicitModelAllowlist(t *testing.T) {
+	srv, cap := fakeProvider(t, 200, `{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}`)
+	t.Setenv("GEMINI_BASE_URL", srv.URL)
+	t.Setenv("GEMINI_API_KEY", "test-key")
+	t.Setenv("GEMINI_MODEL", geminiHydrogen)
+	for _, model := range []string{geminiHydrogen, geminiHelium} {
+		body := map[string]any{"model": model, "contents": []map[string]any{{"role": "user", "parts": []map[string]string{{"text": "x"}}}}}
+		w := doJSON(claudeRouter(), "POST", "/gemini", body, nil)
+		if w.Code != 200 || cap.path != "/v1beta/models/"+model+":generateContent" {
+			t.Fatalf("model=%s status=%d path=%s", model, w.Code, cap.path)
+		}
+		if _, exists := cap.body["model"]; exists {
+			t.Fatal("model must not be forwarded in Gemini body")
+		}
+	}
+	body := map[string]any{"model": "unapproved-model", "contents": []map[string]any{{"role": "user"}}}
+	if w := doJSON(claudeRouter(), "POST", "/gemini", body, nil); w.Code != 400 {
+		t.Fatalf("unsupported model status=%d", w.Code)
+	}
+}
+
+func TestOpenRouter_RequiresOwnKey(t *testing.T) {
+	t.Setenv("OPENAI_BASE_URL", "")
+	t.Setenv("OPENROUTER_API_KEY", "")
+	t.Setenv("OPENAI_API_KEY", "unrelated-key")
+	body := map[string]any{"messages": []map[string]string{{"role": "user", "content": "x"}}}
+	if w := doJSON(claudeRouter(), "POST", "/openai", body, nil); w.Code != 503 {
+		t.Fatalf("missing OpenRouter key status=%d", w.Code)
+	}
+	if openAIConfigured() {
+		t.Fatal("unrelated OpenAI key must not enable OpenRouter")
+	}
+	if openRouterModel != "openai/gpt-oss-120b:free" {
+		t.Fatal("hosted model must be free variant")
+	}
+}
