@@ -57,7 +57,11 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: OPENAI_API_KEY
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-4-hydrogen
+      - key: OPENAI_API_KEY          # optional, for an explicitly configured compatible endpoint
         sync: false
       - key: SMTP_HOST
         sync: false

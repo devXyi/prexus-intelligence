@@ -401,19 +401,22 @@ select.fi option{background:#04101f}
       <div class="rpsec">
         <div class="rpsec-hd">
           <span class="rpsec-t">Meto AI — Intelligence</span>
-          <span class="tag green" id="ai-model-badge" style="font-size:7px">CLAUDE</span>
+          <span class="tag green" id="ai-model-badge" style="font-size:7px">GPT-OSS 120B</span>
         </div>
 
         <!-- MODEL SELECTOR TABS -->
         <div style="display:flex;gap:3px;margin-bottom:10px;background:rgba(0,0,0,.3);padding:3px;border-radius:4px;border:1px solid var(--wire)">
-          <button class="model-tab active" data-model="claude" style="flex:1;padding:5px 4px;border:1px solid transparent;background:var(--cmd);color:var(--cobalt);border-color:var(--whi);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
+          <button class="model-tab" data-model="claude" style="flex:1;padding:5px 4px;border:1px solid transparent;background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
             <div style="font-size:9px;margin-bottom:1px">&#9670;</div>Claude
           </button>
-          <button class="model-tab" data-model="openai" style="flex:1;padding:5px 4px;border:1px solid transparent;background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
-            <div style="font-size:9px;margin-bottom:1px">&#9675;</div>GPT-4
+          <button class="model-tab active" data-model="openai" style="flex:1;padding:5px 4px;border:1px solid transparent;background:rgba(16,185,129,.15);color:#10B981;border-color:rgba(16,185,129,.3);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
+            <div style="font-size:9px;margin-bottom:1px">&#9675;</div>GPT-OSS
           </button>
           <button class="model-tab" data-model="gemini" style="flex:1;padding:5px 4px;border:1px solid transparent;background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
-            <div style="font-size:9px;margin-bottom:1px">&#9651;</div>Gemini
+            <div style="font-size:9px;margin-bottom:1px">&#9651;</div>Hydrogen
+          </button>
+          <button class="model-tab" data-model="helium" style="flex:1;padding:5px 4px;border:1px solid transparent;background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s">
+            <div style="font-size:9px;margin-bottom:1px">&#9651;</div>Helium
           </button>
         </div>
 
@@ -1068,7 +1071,7 @@ qs('tslider').addEventListener('input',function(){
    no template literals.
    ================================================================ */
 
-var AI_MODEL = 'claude';
+var AI_MODEL = 'openai';
 
 /*
  * MODEL_CFG — one entry per provider.
@@ -1100,9 +1103,9 @@ var MODEL_CFG = {
     }
   },
   openai: {
-    name:  'OpenAI',
-    label: 'GPT-4o',
-    badge: 'GPT-4o',
+    name:  'OpenAI via OpenRouter',
+    label: 'GPT-OSS 120B',
+    badge: 'GPT-OSS 120B',
     color: '#10B981',
     endpoint: '/openai',
     /* OpenAI format: system goes as first message with role:'system' */
@@ -1119,9 +1122,9 @@ var MODEL_CFG = {
     }
   },
   gemini: {
-    name:  'Gemini',
-    label: 'Gemini',
-    badge: 'GEMINI',
+    name:  'Gemini 4 Hydrogen',
+    label: 'Hydrogen',
+    badge: 'HYDROGEN',
     color: '#F59E0B',
     endpoint: '/gemini',
     /* Gemini format: contents array, system via systemInstruction */
@@ -1130,6 +1133,7 @@ var MODEL_CFG = {
         return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
       });
       return {
+        model: 'gemini-4-hydrogen',
         systemInstruction: { parts: [{ text: sys }] },
         contents: contents,
         generationConfig: { maxOutputTokens: 1000 }
@@ -1144,8 +1148,17 @@ var MODEL_CFG = {
   }
 };
 
+MODEL_CFG.helium = Object.assign({}, MODEL_CFG.gemini, {
+  name: 'Gemini Helium', label: 'Helium', badge: 'HELIUM',
+  buildPayload: function(messages, sys) {
+    var payload = MODEL_CFG.gemini.buildPayload(messages, sys);
+    payload.model = 'gemini-helium';
+    return payload;
+  }
+});
+
 /* Chat history per model */
-var CHAT = { claude:[], openai:[], gemini:[] };
+var CHAT = { claude:[], openai:[], gemini:[], helium:[] };
 
 function buildCtx(){
   return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
@@ -1254,9 +1267,9 @@ qs('ai-input').addEventListener('keydown',function(e){
 });
 
 /* ── Model tab switching — no CSS vars in JS ── */
-var MODEL_COLORS_BG   = {claude:'rgba(14,165,233,.18)',openai:'rgba(16,185,129,.15)',gemini:'rgba(245,158,11,.15)'};
-var MODEL_COLORS_TEXT = {claude:'#0EA5E9',openai:'#10B981',gemini:'#F59E0B'};
-var MODEL_COLORS_BDR  = {claude:'rgba(14,165,233,.35)',openai:'rgba(16,185,129,.3)',gemini:'rgba(245,158,11,.3)'};
+var MODEL_COLORS_BG   = {claude:'rgba(14,165,233,.18)',openai:'rgba(16,185,129,.15)',gemini:'rgba(245,158,11,.15)',helium:'rgba(245,158,11,.15)'};
+var MODEL_COLORS_TEXT = {claude:'#0EA5E9',openai:'#10B981',gemini:'#F59E0B',helium:'#F59E0B'};
+var MODEL_COLORS_BDR  = {claude:'rgba(14,165,233,.35)',openai:'rgba(16,185,129,.3)',gemini:'rgba(245,158,11,.3)',helium:'rgba(245,158,11,.3)'};
 
 document.querySelectorAll('.model-tab').forEach(function(tab){
   tab.addEventListener('click',function(){
