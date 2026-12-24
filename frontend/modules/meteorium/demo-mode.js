@@ -5,14 +5,8 @@
    Existing globe / dashboard code is untouched. To remove: delete this file and its one <script> tag. */
 (function () {
   'use strict';
-  var LS = localStorage, q = new URLSearchParams(location.search);
-  if (q.has('demo')) {
-    if (q.get('demo') === '0') { LS.removeItem('prx_demo'); if ((LS.getItem('prx_token') || '').indexOf('eyJhbGciOiJub25lIn0') === 0) LS.removeItem('prx_token'); }
-    else LS.setItem('prx_demo', '1');
-  }
-  if (LS.getItem('prx_demo') !== '1') return;
+  if (window.METEORIUM_DEMO !== true) return;
 
-  /* ── Illustrative portfolio (API shape the app normalises) · coordinates approximate ── */
   var now = new Date().toISOString();
   var DB = [
     { id: 'LKO-RET-001', name: 'Lulu Mall, Lucknow', type: 'Retail', country: 'India', cc: 'IND', city: 'Lucknow', latitude: 26.7706, longitude: 81.0001, value_mm: 290, composite_risk: .49, physical_risk: .58, transition_risk: .31, alerts: 1 },
@@ -75,6 +69,7 @@
     if (/\/health(\?|$)/.test(u)) return j({ status: 'ok', service: 'meteorium-demo' });
     return null;
   }
+  window.METEORIUM_FIXTURES_READY = true;
   var F = window.fetch;
   window.fetch = function (u, o) { var x = route(String((u && u.url) || u), o); return x ? Promise.resolve(x) : F.apply(this, arguments); };
   var XO = XMLHttpRequest.prototype.open, XS = XMLHttpRequest.prototype.send;

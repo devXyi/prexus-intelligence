@@ -47,7 +47,7 @@
   });
 
   // A demo, an unverified gateway and an unconfigured provider never issue prompts.
-  const demo = localStorage.getItem('prx_demo') === '1';
+  const demo = window.METEORIUM_DEMO || new URLSearchParams(location.search).get('demo') === '1';
   const tabs = Array.from(document.querySelectorAll('.model-tab'));
   const send = $('ai-send'), input = $('ai-input'), status = $('model-status-text');
   const warning = document.createElement('p');
@@ -63,7 +63,8 @@
     warning.textContent = 'Illustrative portfolio and scenarios. Sign in for connected services.';
     window.checkAPI = function () {
       STATE.apiOnline = false;
-      $('api-lbl').textContent = 'DEMO';
+      $('api-lbl').textContent = 'ILLUSTRATIVE DEMO';
+      $('api-lbl').style.color = '#F6B956';
       $('rp-mode').textContent = 'DEMO';
     };
     return;
