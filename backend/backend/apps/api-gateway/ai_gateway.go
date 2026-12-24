@@ -44,6 +44,8 @@ var errProviderNotConfigured = errors.New("AI provider not configured")
 var errUnsupportedAIModel = errors.New("unsupported AI model")
 
 const (
+	chatTimeout = 65 * time.Second
+	freeRouterModel = "openrouter/free"
 	openRouterModel = "openai/gpt-oss-120b:free"
 	geminiHydrogen = "gemini-4-hydrogen"
 	geminiHelium = "gemini-helium"
@@ -204,16 +206,26 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 		return postJSON(ctx, baseURL("ANTHROPIC_BASE_URL", "https://api.anthropic.com")+"/v1/messages",
 			map[string]string{"x-api-key": key, "anthropic-version": "2023-06-01"}, payload)
 	case "openai":
+		allowBackup, _ := payload["free_fallback"].(bool)
+		delete(payload, "free_fallback")
 		payload["max_tokens"] = clampTokens(payload["max_tokens"])
 		if openRouterSelected() {
 			key := strings.TrimSpace(os.Getenv("OPENROUTER_API_KEY"))
 			if key == "" {
 				return 0, nil, errProviderNotConfigured
 			}
-			// Pin the zero-price variant; never accept a client model or paid fallback.
+			// Ignore client model IDs. Only the explicitly enabled zero-cost
+			// router may handle an unavailable GPT-OSS endpoint.
+			const url = "https://openrouter.ai/api/v1/chat/completions"
+			headers := map[string]string{"Authorization": "Bearer " + key}
 			payload["model"] = openRouterModel
-			return postJSON(ctx, "https://openrouter.ai/api/v1/chat/completions",
-				map[string]string{"Authorization": "Bearer " + key}, payload)
+			status, data, err := postJSON(ctx, url, headers, payload)
+			if err == nil && allowBackup && (status == 404 || status == 503) {
+				log.Printf("[ai] GPT-OSS unavailable (HTTP %d), trying free router", status)
+				payload["model"] = freeRouterModel
+				return postJSON(ctx, url, headers, payload)
+			}
+			return status, data, err
 		}
 		// Existing explicitly configured compatible endpoint (e.g. local vLLM).
 		key := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
@@ -251,7 +263,7 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 
 var providerKeys = map[string][]string{
 	"claude": {"model", "max_tokens", "system", "messages", "temperature"},
-	"openai": {"model", "max_tokens", "messages", "temperature"},
+	"openai": {"model", "max_tokens", "messages", "temperature", "free_fallback"},
 	"gemini": {"model", "systemInstruction", "contents", "generationConfig"},
 }
 
@@ -277,7 +289,7 @@ func serveProviderBytes(c *gin.Context, provider string, raw []byte) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": need + " is required"})
 		return
 	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), chatTimeout)
 	defer cancel()
 	status, body, err := callProvider(ctx, provider, payload)
 	uid, _ := c.Get("user_id")
@@ -290,13 +302,30 @@ func serveProviderBytes(c *gin.Context, provider string, raw []byte) {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "AI provider not configured"})
 			return
 		}
-		log.Printf("[ai] provider=%s user=%v error: %v", provider, uid, err)
+		if errors.Is(err, context.DeadlineExceeded) {
+			log.Printf("[ai] provider=%s deadline exceeded", provider)
+			c.JSON(http.StatusGatewayTimeout, gin.H{"error": "Provider timed out", "code": "timeout"})
+			return
+		}
+		log.Printf("[ai] provider=%s user=%v unavailable", provider, uid)
 		c.JSON(http.StatusBadGateway, gin.H{"error": "AI provider unreachable"})
 		return
 	}
 	if status < 200 || status >= 300 {
 		log.Printf("[ai] provider=%s user=%v upstream status=%d", provider, uid, status)
-		c.JSON(http.StatusBadGateway, gin.H{"error": fmt.Sprintf("AI provider error (HTTP %d)", status)})
+		code := "provider_unavailable"
+		httpStatus := http.StatusBadGateway
+		switch status {
+		case 401, 402, 403:
+			code = "provider_access"
+		case 404:
+			code = "model_unavailable"
+		case 429:
+			httpStatus, code = http.StatusTooManyRequests, "provider_limit"
+		case 408, 504:
+			httpStatus, code = http.StatusGatewayTimeout, "timeout"
+		}
+		c.JSON(httpStatus, gin.H{"error": "AI provider unavailable", "code": code})
 		return
 	}
 	c.Data(http.StatusOK, "application/json", body)
@@ -354,7 +383,7 @@ func handleClaude(c *gin.Context) {
 	userID, _ := c.Get("user_id")
 	reqID, _ := c.Get("request_id")
 	log.Printf("[claude] req=%v user=%v model=%s ip=%s msg_len=%d", reqID, userID, model, c.ClientIP(), len(probe.Message))
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(c.Request.Context(), chatTimeout)
 	defer cancel()
 	reply, err := AnalyzeProbability(ctx, probe.Message, model)
 	if err != nil {

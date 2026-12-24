@@ -24,8 +24,8 @@ func handleUpdateAsset(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), dbTimeout)
 	defer cancel()
 	var a Asset
-	err := DB.QueryRowContext(ctx, `UPDATE assets SET name=$1,type=$2,country=$3,cc=$4,lat=$5,lon=$6,value_mm=$7,pr=$8,tr=$9,cr=$10,alerts=$11,updated_at=$12 WHERE id=$13 AND user_id=$14 RETURNING id,name,type,COALESCE(country,''),COALESCE(cc,''),lat,lon,value_mm,pr,tr,cr,alerts,updated_at`,
-		req.Name, req.Type, req.Country, req.CC, req.Lat, req.Lon, req.ValueMM, clamp01(req.PR), clamp01(req.TR), clamp01(req.CR), req.Alerts, time.Now().UTC(), assetID, userID).Scan(&a.ID, &a.Name, &a.Type, &a.Country, &a.CC, &a.Lat, &a.Lon, &a.ValueMM, &a.PR, &a.TR, &a.CR, &a.Alerts, &a.UpdatedAt)
+	err := DB.QueryRowContext(ctx, `UPDATE assets SET name=$1,type=$2,country=$3,cc=$4,lat=$5,lon=$6,value_mm=COALESCE($7::double precision,value_mm),value_provided=(value_provided OR $7::double precision IS NOT NULL),address=COALESCE($15,address),pr=$8,tr=$9,cr=$10,alerts=$11,updated_at=$12 WHERE id=$13 AND user_id=$14 RETURNING id,name,type,COALESCE(country,''),COALESCE(cc,''),COALESCE(address,''),lat,lon,CASE WHEN value_provided THEN value_mm END,pr,tr,cr,alerts,updated_at`,
+		req.Name, req.Type, req.Country, req.CC, req.Lat, req.Lon, req.ValueMM, clamp01(req.PR), clamp01(req.TR), clamp01(req.CR), req.Alerts, time.Now().UTC(), assetID, userID, req.Address).Scan(&a.ID, &a.Name, &a.Type, &a.Country, &a.CC, &a.Address, &a.Lat, &a.Lon, &a.ValueMM, &a.PR, &a.TR, &a.CR, &a.Alerts, &a.UpdatedAt)
 	if err != nil {
 		log.Printf("Update asset error (id=%s user=%s): %v", assetID, userID, err)
 		c.JSON(http.StatusNotFound, gin.H{"error": "Asset not found or not yours"})
