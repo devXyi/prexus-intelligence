@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"net/http"
 	"os"
@@ -10,8 +11,9 @@ import (
 )
 
 // Opt-in startup diagnostics for hosted providers. Only log HTTP status.
-// Never probe personal keys, submit prompts or send local-provider credentials.
+// The metadata check never forwards personal keys or local-provider credentials.
 func verifyModelAccess(parent context.Context, client *http.Client) {
+	defer checkFreeChat(parent)
 	probe := func(label, url, header, value string) {
 		ctx, cancel := context.WithTimeout(parent, 8*time.Second)
 		defer cancel()
@@ -37,4 +39,26 @@ func verifyModelAccess(parent context.Context, client *http.Client) {
 			probe(model, google+"/v1beta/models/"+model, "x-goog-api-key", key)
 		}
 	}
+}
+
+// Optional, time-boxed deployment check. Only exercise zero-price routing.
+// Expires automatically, logs no response text and cannot use personal keys.
+func checkFreeChat(parent context.Context) {
+	until, err := time.Parse(time.RFC3339, os.Getenv("METEORIUM_FREE_CHAT_CHECK_UNTIL"))
+	if err != nil || time.Until(until) <= 0 || time.Until(until) > 10*time.Minute || !openRouterSelected() || !openAIConfigured() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(parent, chatTimeout)
+	defer cancel()
+	status, body, err := callProvider(ctx, "openai", map[string]any{
+		"free_fallback": true,
+		"messages": []map[string]string{{"role": "user", "content": "Reply only with OK."}},
+		"max_tokens": 256,
+	})
+	var result struct {
+		Choices []struct{ Message struct{ Content string } }
+	}
+	ok := err == nil && status == 200 && json.Unmarshal(body, &result) == nil &&
+		len(result.Choices) > 0 && strings.TrimSpace(result.Choices[0].Message.Content) != ""
+	log.Printf("[free-chat-check] HTTP %d text_received=%t", status, ok)
 }

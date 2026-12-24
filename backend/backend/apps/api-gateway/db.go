@@ -25,11 +25,12 @@ type Asset struct {
 	UserID    string    `json:"user_id,omitempty"`
 	Name      string    `json:"name"`
 	Type      string    `json:"type"`
+	Address   string    `json:"address,omitempty"`
 	Country   string    `json:"country"`
 	CC        string    `json:"cc"`
 	Lat       float64   `json:"lat"`
 	Lon       float64   `json:"lon"`
-	ValueMM   float64   `json:"value_mm"`
+	ValueMM   *float64   `json:"value_mm"`
 	PR        float64   `json:"pr"`
 	TR        float64   `json:"tr"`
 	CR        float64   `json:"cr"`
@@ -40,11 +41,12 @@ type Asset struct {
 type AssetRequest struct {
 	Name    string  `json:"name" binding:"required"`
 	Type    string  `json:"type"`
+	Address *string `json:"address" binding:"omitempty,max=500"`
 	Country string  `json:"country"`
 	CC      string  `json:"cc"`
-	Lat     float64 `json:"lat"`
-	Lon     float64 `json:"lon"`
-	ValueMM float64 `json:"value_mm"`
+	Lat     *float64 `json:"lat" binding:"required,gte=-90,lte=90"`
+	Lon     *float64 `json:"lon" binding:"required,gte=-180,lte=180"`
+	ValueMM *float64 `json:"value_mm" binding:"omitempty,gt=0,lte=1000000"`
 	PR      float64 `json:"pr"`
 	TR      float64 `json:"tr"`
 	CR      float64 `json:"cr"`
@@ -152,6 +154,8 @@ func migrate() error {
 		alerts INTEGER NOT NULL DEFAULT 0,
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
+	ALTER TABLE assets ADD COLUMN IF NOT EXISTS address TEXT;
+	ALTER TABLE assets ADD COLUMN IF NOT EXISTS value_provided BOOLEAN NOT NULL DEFAULT TRUE;
 	CREATE INDEX IF NOT EXISTS idx_assets_user_id ON assets(user_id);
 		CREATE TABLE IF NOT EXISTS applications (
 			ref TEXT PRIMARY KEY,
@@ -204,7 +208,7 @@ func handleGetAssets(c *gin.Context) {
 	userID := c.GetString("user_id")
 	ctx, cancel := context.WithTimeout(c.Request.Context(), dbTimeout)
 	defer cancel()
-	rows, err := DB.QueryContext(ctx, `SELECT id,name,type,COALESCE(country,''),COALESCE(cc,''),lat,lon,value_mm,pr,tr,cr,alerts,updated_at FROM assets WHERE user_id=$1 ORDER BY cr DESC`, userID)
+	rows, err := DB.QueryContext(ctx, `SELECT id,name,type,COALESCE(country,''),COALESCE(cc,''),COALESCE(address,''),lat,lon,CASE WHEN value_provided THEN value_mm END,pr,tr,cr,alerts,updated_at FROM assets WHERE user_id=$1 ORDER BY cr DESC`, userID)
 	if err != nil {
 		log.Printf("DB error (get assets): %v", err)
 		c.JSON(500, gin.H{"error": "Database error"})
@@ -215,7 +219,7 @@ func handleGetAssets(c *gin.Context) {
 	for rows.Next() {
 		var a Asset
 		a.UserID = userID
-		if err := rows.Scan(&a.ID, &a.Name, &a.Type, &a.Country, &a.CC, &a.Lat, &a.Lon, &a.ValueMM, &a.PR, &a.TR, &a.CR, &a.Alerts, &a.UpdatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Name, &a.Type, &a.Country, &a.CC, &a.Address, &a.Lat, &a.Lon, &a.ValueMM, &a.PR, &a.TR, &a.CR, &a.Alerts, &a.UpdatedAt); err != nil {
 			log.Printf("Scan error: %v", err)
 			c.JSON(500, gin.H{"error": "Database error"})
 			return
@@ -241,8 +245,8 @@ func handleCreateAsset(c *gin.Context) {
 	defer cancel()
 	assetID := generateAssetID(req.CC, req.Type, userID)
 	var a Asset
-	err := DB.QueryRowContext(ctx, `INSERT INTO assets (id,user_id,name,type,country,cc,lat,lon,value_mm,pr,tr,cr,alerts,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id,name,type,COALESCE(country,''),COALESCE(cc,''),lat,lon,value_mm,pr,tr,cr,alerts,updated_at`,
-		assetID, userID, req.Name, req.Type, req.Country, req.CC, req.Lat, req.Lon, req.ValueMM, clamp01(req.PR), clamp01(req.TR), clamp01(req.CR), req.Alerts, time.Now().UTC()).Scan(&a.ID, &a.Name, &a.Type, &a.Country, &a.CC, &a.Lat, &a.Lon, &a.ValueMM, &a.PR, &a.TR, &a.CR, &a.Alerts, &a.UpdatedAt)
+	err := DB.QueryRowContext(ctx, `INSERT INTO assets (id,user_id,name,type,country,cc,lat,lon,value_mm,pr,tr,cr,alerts,updated_at,address,value_provided) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,COALESCE($9::double precision,0),$10,$11,$12,$13,$14,$15,$9::double precision IS NOT NULL) RETURNING id,name,type,COALESCE(country,''),COALESCE(cc,''),COALESCE(address,''),lat,lon,CASE WHEN value_provided THEN value_mm END,pr,tr,cr,alerts,updated_at`,
+		assetID, userID, req.Name, req.Type, req.Country, req.CC, req.Lat, req.Lon, req.ValueMM, clamp01(req.PR), clamp01(req.TR), clamp01(req.CR), req.Alerts, time.Now().UTC(), req.Address).Scan(&a.ID, &a.Name, &a.Type, &a.Country, &a.CC, &a.Address, &a.Lat, &a.Lon, &a.ValueMM, &a.PR, &a.TR, &a.CR, &a.Alerts, &a.UpdatedAt)
 	if err != nil {
 		log.Printf("Create asset error: %v", err)
 		c.JSON(500, gin.H{"error": "Failed to create asset"})
