@@ -41,6 +41,41 @@ const (
 )
 
 var errProviderNotConfigured = errors.New("AI provider not configured")
+var errUnsupportedAIModel = errors.New("unsupported AI model")
+
+const (
+	openRouterModel = "openai/gpt-oss-120b:free"
+	geminiHydrogen = "gemini-4-hydrogen"
+	geminiHelium = "gemini-helium"
+)
+
+// OpenRouter is the default hosted OpenAI-compatible provider. Explicit local
+// endpoints retain the existing air-gap hook; never send the OpenRouter key there.
+func openRouterSelected() bool {
+	base := strings.TrimRight(strings.TrimSpace(os.Getenv("OPENAI_BASE_URL")), "/")
+	return base == "" || base == "https://openrouter.ai/api" || base == "https://openrouter.ai/api/v1"
+}
+
+func openAIConfigured() bool {
+	if openRouterSelected() {
+		return strings.TrimSpace(os.Getenv("OPENROUTER_API_KEY")) != ""
+	}
+	return strings.TrimSpace(os.Getenv("OPENAI_BASE_URL")) != ""
+}
+
+func pickGeminiModel(v any) (string, error) {
+	model, _ := v.(string)
+	model = strings.TrimSpace(model)
+	if model == "" {
+		model = envOr("GEMINI_MODEL", geminiHydrogen)
+	}
+	switch model {
+	case geminiHydrogen, geminiHelium:
+		return model, nil
+	default:
+		return "", errUnsupportedAIModel
+	}
+}
 
 // sharedAIClient is reused across calls; the caller's context owns the deadline.
 var sharedAIClient = &http.Client{}
@@ -161,17 +196,29 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 		return postJSON(ctx, baseURL("ANTHROPIC_BASE_URL", "https://api.anthropic.com")+"/v1/messages",
 			map[string]string{"x-api-key": key, "anthropic-version": "2023-06-01"}, payload)
 	case "openai":
-		key := os.Getenv("OPENAI_API_KEY")
-		if key == "" && os.Getenv("OPENAI_BASE_URL") == "" {
-			return 0, nil, errProviderNotConfigured
-		}
-		payload["model"] = envOr("OPENAI_MODEL", "gpt-4o")
 		payload["max_tokens"] = clampTokens(payload["max_tokens"])
+		if openRouterSelected() {
+			key := strings.TrimSpace(os.Getenv("OPENROUTER_API_KEY"))
+			if key == "" {
+				return 0, nil, errProviderNotConfigured
+			}
+			// Pin the zero-price variant; never accept a client model or paid fallback.
+			payload["model"] = openRouterModel
+			return postJSON(ctx, "https://openrouter.ai/api/v1/chat/completions",
+				map[string]string{"Authorization": "Bearer " + key}, payload)
+		}
+		// Existing explicitly configured compatible endpoint (e.g. local vLLM).
+		key := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
+		payload["model"] = envOr("OPENAI_MODEL", "gpt-4o")
 		h := map[string]string{}
 		if key != "" {
 			h["Authorization"] = "Bearer " + key
 		}
-		return postJSON(ctx, baseURL("OPENAI_BASE_URL", "https://api.openai.com")+"/v1/chat/completions", h, payload)
+		base := strings.TrimRight(strings.TrimSpace(os.Getenv("OPENAI_BASE_URL")), "/")
+		if !strings.HasSuffix(base, "/v1") {
+			base += "/v1"
+		}
+		return postJSON(ctx, base+"/chat/completions", h, payload)
 	case "gemini":
 		key := os.Getenv("GEMINI_API_KEY")
 		if key == "" {
@@ -183,7 +230,11 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 		}
 		gc["maxOutputTokens"] = clampTokens(gc["maxOutputTokens"])
 		payload["generationConfig"] = gc
-		model := envOr("GEMINI_MODEL", "gemini-2.5-flash")
+		model, err := pickGeminiModel(payload["model"])
+		if err != nil {
+			return 0, nil, err
+		}
+		delete(payload, "model") // model belongs in the URL, not the Gemini body
 		return postJSON(ctx, baseURL("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com")+
 			"/v1beta/models/"+model+":generateContent", map[string]string{"x-goog-api-key": key}, payload)
 	}
@@ -193,7 +244,7 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 var providerKeys = map[string][]string{
 	"claude": {"model", "max_tokens", "system", "messages", "temperature"},
 	"openai": {"model", "max_tokens", "messages", "temperature"},
-	"gemini": {"systemInstruction", "contents", "generationConfig"},
+	"gemini": {"model", "systemInstruction", "contents", "generationConfig"},
 }
 
 // serveProviderBytes: whitelist keys, cap size/tokens, inject server-side keys,
@@ -223,6 +274,10 @@ func serveProviderBytes(c *gin.Context, provider string, raw []byte) {
 	status, body, err := callProvider(ctx, provider, payload)
 	uid, _ := c.Get("user_id")
 	if err != nil {
+		if errors.Is(err, errUnsupportedAIModel) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported AI model"})
+			return
+		}
 		if errors.Is(err, errProviderNotConfigured) {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "AI provider not configured"})
 			return
