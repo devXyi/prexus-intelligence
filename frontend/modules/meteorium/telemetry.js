@@ -145,7 +145,7 @@
     var note = (f.count > f.fires.length ? ' Showing the closest '+f.fires.length+' records.' : '') + (failed.length ? ' Not answering: ' + esc(failed.join(', ')) + '.' : '');
     if (f.count == null || (!f.count && (failed.length || f.status === 'partial'))) return 'No detections from responding instruments. Coverage incomplete.' + note;
     if (!f.count) return 'No detections within ' + esc(f.radius_km) + ' km in the last 2 days. Checked ' + when(f.fetched_at) + '.' + note;
-    return '<b style="color:#F97316">' + f.count + ' detections</b> within ' + esc(f.radius_km) + ' km · nearest ' + esc(f.nearest_km) + ' km · peak ' + esc(f.max_frp_mw) + ' MW · latest ' + when(f.latest_acquired) + '. Checked ' + when(f.fetched_at) + '.' + note;
+    return '<b style="color:#F97316">' + f.count + (f.count === 1 ? ' detection' : ' detections') + '</b> within ' + esc(f.radius_km) + ' km · nearest ' + esc(f.nearest_km) + ' km · peak ' + esc(f.max_frp_mw) + ' MW · latest ' + when(f.latest_acquired) + '. Checked ' + when(f.fetched_at) + '.' + note;
   }
   function weatherText(w) {
     if (w.status !== 'live' && w.status !== 'partial') return esc(w.error);

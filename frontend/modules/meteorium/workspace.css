@@ -63,7 +63,8 @@
  #add-modal{padding:8px}
  .mbody{padding:12px}
  #add-modal .mbox{max-height:97dvh}
- #panel-pipeline .panel>div>div:last-child{display:none!important}
+ #panel-pipeline .panel>div>div:last-child{min-width:0;overflow-wrap:anywhere}
+ #panel-pipeline .panel>div>div:last-child>div:last-child{flex-wrap:wrap}
  .tm-row{grid-template-columns:1fr}
  .tm-entry{padding:11px;gap:8px}
  .tm-entry label{grid-column:1/-1}
