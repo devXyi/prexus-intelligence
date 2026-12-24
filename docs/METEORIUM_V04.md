@@ -30,8 +30,14 @@ The old modular entry meteorium.js and its dashboard, signals, analysis, portfol
 
 The [backend checks](https://github.com/devXyi/prexus-intelligence/pull/26/checks) passed on 8679687. They included Go vet, race tests with PostgreSQL, vulnerability checks, 75 Python engine tests with 49 warnings, 23 Rust tests and 61 shared core and separate module tests. The independent control-plane checks cover that component alone. Render reported both services live on bea259a. The deployed Python process reported no Rust extension.
 
-Run `node --test frontend/tests/*.cjs` from the repository root. All 17 tests passed locally with controlled inputs. They exercise authenticated portal behavior, demo isolation, missing and expired evidence, failed provider refresh, unconfirmed asset creation, a failed portfolio refresh, an empty portfolio and AI failure. These tests neither exercise the full browser rendering stack nor verify real provider credentials.
+Run `node --test frontend/tests/*.cjs` from the repository root. All 19 tests passed locally with controlled inputs. They exercise authenticated portal behavior, demo isolation, missing and expired evidence, failed provider refresh, unconfirmed asset creation, a failed portfolio refresh, an empty portfolio and AI failure. These tests neither exercise the full browser rendering stack nor verify real provider credentials.
 
 Use the [operations and rollback guide](METEORIUM_OPERATIONS.md) for credentials, source licensing and denial checks. No SQL migration is needed. Deploy both services before the static client. To roll back the client, revert its merge through a reviewed PR and confirm Pages published the revert. Keep gateway and engine secrets in place. Do not re-enable unlicensed retrieval.
 
 Remaining acceptance work includes live credential checks, data rights, independently assessed model skill, durable ingestion, tenant review, approved hosting, restore testing and live authenticated browser validation. The NASA POWER, NOAA GFS and direct ECMWF connectors are inventory entries only. The hosted forecast route is through Open-Meteo. The application can save leads without a configured notification sender.
+
+## Map fallback
+
+When Cesium or WebGL cannot initialize, map2d.js draws the same registered sites and current thermal detections on a local 2D map. The initial view is centered on India. Drag the canvas, use its arrow keys, or select a portfolio record to center the map. Blue points are registered sites. Orange points are satellite detections. They are not hazard areas.
+
+The [Natural Earth 1:110m land dataset](https://github.com/nvkelso/natural-earth-vector/blob/693f11422f4e08d2da4566b854dda53eb7c39fb3/geojson/ne_110m_land.geojson) is [public domain](https://www.naturalearthdata.com/about/terms-of-use/). land-110m.json keeps the polygon coordinates in source order without metadata. This small-scale coastline is only for orientation. It is unsuitable for boundary, parcel or distance measurements. If the file is unavailable the view identifies itself as a coordinate grid. The hosted site still uses external resources. This fallback does not establish offline readiness.

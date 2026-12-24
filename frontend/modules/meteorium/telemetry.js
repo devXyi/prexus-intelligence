@@ -116,26 +116,32 @@
   /* ── Globe: one marker per FIRMS detection ── */
   function plot() {
     var g = window.STATE && STATE.globe;
-    if (!g || !g.viewer || !window.Cesium) return;
+    if (!g) return;
     try {
-      fireDots.forEach(function (e) { g.viewer.entities.remove(e); });
-      fireDots = [];
-      var seen = {};
+      var seen = new Set(), dots = [];
       all().forEach(function (p) {
         var f = !stale(p) && p.data && p.data.firms;
         if (!f || (f.status !== 'live' && f.status !== 'partial')) return;
         (f.fires || []).forEach(function (x) {
-          var id = x.lat + ',' + x.lon + ',' + x.acquired;
-          if (seen[id]) return;
-          seen[id] = 1;
-          fireDots.push(g.viewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(x.lon, x.lat),
-            point: { pixelSize: 8, color: Cesium.Color.ORANGERED, outlineColor: Cesium.Color.YELLOW, outlineWidth: 1, disableDepthTestDistance: 2000000 }
-          }));
+          if (!Number.isFinite(x.lat) || Math.abs(x.lat)>90 || !Number.isFinite(x.lon) || Math.abs(x.lon)>180) return;
+          var id = [x.lat,x.lon,x.acquired,x.instrument].join(',');
+          if (seen.has(id)) return;
+          seen.add(id);
+          dots.push(x);
         });
       });
+      if (g.replaceDetections) { g.replaceDetections(dots); return; }
+      if (!g.viewer || !window.Cesium) return;
+      fireDots.forEach(function (e) { g.viewer.entities.remove(e); });
+      fireDots = [];
+      dots.forEach(function (x) {
+        fireDots.push(g.viewer.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(x.lon, x.lat),
+          point: { pixelSize: 8, color: Cesium.Color.ORANGERED, outlineColor: Cesium.Color.YELLOW, outlineWidth: 1, disableDepthTestDistance: 2000000 }
+        }));
+      });
       g.viewer.scene.requestRender();
-    } catch (e) { console.warn('[telemetry] globe markers:', e); }
+    } catch (e) { console.warn('[telemetry] map markers:', e); }
   }
 
   /* ── Views ── */
