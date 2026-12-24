@@ -182,8 +182,11 @@ MeteoGlobe.prototype.zoom = function(factor) {
 
 MeteoGlobe.prototype.point = function(p) {
   var world = Cesium.Cartesian3.fromDegrees(p.lon,p.lat);
-  var visible = new Cesium.EllipsoidalOccluder(this.scene.globe.ellipsoid,this.viewer.camera.positionWC);
-  if(!visible.isPointVisible(world))return null;
+  // In unit-sphere space a surface point faces the camera above its tangent plane.
+  var ellipsoid = this.scene.globe.ellipsoid;
+  var camera = ellipsoid.transformPositionToScaledSpace(this.viewer.camera.positionWC);
+  var normal = ellipsoid.transformPositionToScaledSpace(world);
+  if(Cesium.Cartesian3.dot(camera,normal)<1)return null;
   var pos = this.scene.cartesianToCanvasCoordinates(world);
   return pos ? [pos.x,pos.y] : null;
 };

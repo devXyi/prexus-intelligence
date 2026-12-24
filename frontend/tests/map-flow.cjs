@@ -31,21 +31,27 @@ test('flat map selection handles date line and out-of-range latitude',()=>{
 
 test('rendered workspace supports pick, save, existing pin, navigation and drawer on desktop and phone',async t=>{
   const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable'].find(p=>fs.existsSync(p));
+  if(process.env.GITHUB_ACTIONS && process.platform==='linux')assert.ok(chrome,'Chrome required for CI map checks');
   if(!chrome)return t.skip('Chrome unavailable');
   const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'meteorium-site-'));
   const exec=require('node:util').promisify(require('node:child_process').execFile);
+  // Preload a fixed set of test responses. No incoming URL reaches the filesystem.
+  const files=new Map();
+  const html=read('meteorium.html').split('\n')
+    .filter(line=>!((line.startsWith('<link ')||line.startsWith('<script '))&&line.includes('https://')))
+    .join('\n').replace('<body>','<body><script src="verify.js"></script>');
+  files.set('/meteorium.html',['text/html',html]);
+  files.set('/verify.js',['text/javascript','('+verify.toString()+')()']);
+  for(const name of ['earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','workspace.css']){
+    const type={'js':'text/javascript','css':'text/css','json':'application/json'}[name.split('.').at(-1)];
+    files.set('/modules/meteorium/'+name,[type,read('modules/meteorium/'+name)]);
+  }
   const server=require('node:http').createServer((req,res)=>{
-    const file=req.url.split('?')[0].slice(1);
-    if(file==='verify.js'){
-      res.setHeader('Content-Type','text/javascript');
-      return res.end('('+verify.toString()+')()');
-    }
-    if(!/^(meteorium\.html|modules\/meteorium\/[\w-]+\.(js|json|css))$/.test(file)){
-      res.writeHead(404);return res.end();
-    }
-    res.setHeader('Content-Type',{'js':'text/javascript','css':'text/css','json':'application/json','html':'text/html'}[file.split('.').at(-1)]);
-    const src=read(file);
-    res.end(file==='meteorium.html'?src.replace(/<link[^>]+https:[^>]+>|<script[^>]+https:[^>]+><\/script>/g,'').replace('<body>','<body><script src="verify.js"></script>'):src);
+    const entry=files.get(req.url.split('?')[0]);
+    if(!entry){res.writeHead(404);return res.end();}
+    res.setHeader('Content-Type',entry[0]);
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.end(entry[1]);
   });
   function verify(){
     const mark=s=>document.body.dataset.stage=s;
