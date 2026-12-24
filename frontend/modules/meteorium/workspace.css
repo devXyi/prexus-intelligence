@@ -88,3 +88,21 @@ body #mxd{right:312px;bottom:120px;max-height:calc(100dvh - 190px);max-width:cal
 #rpanel .ai-bub{font-size:12px;line-height:1.5}
 #rpanel .model-tab:not(:disabled):not(.active){color:#87b4d7!important}
 #rpanel .ai-in::placeholder{color:#88a0b9}
+
+/* The same point data remains usable on screens without WebGL. */
+.flat-view .map-sel{display:none}
+.site-map{margin-bottom:104px;background:#041523;color:#a3c7d9}
+.site-map canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+.site-map canvas:active{cursor:grabbing}
+.site-map canvas:focus-visible{outline:2px solid #6cd4fc;outline-offset:-2px}
+.site-map .map-caption,.site-map .map-key,.site-map .map-info,.site-map .map-zoom{position:absolute;left:14px}
+.site-map .map-caption{top:15px;display:grid;gap:4px;pointer-events:none;text-shadow:0 1px 5px #000;font:11px system-ui,sans-serif}
+.site-map .map-caption strong{letter-spacing:.14em;color:#e2faff;font:600 12px monospace}
+.site-map .map-key{bottom:7px;font:10px system-ui,sans-serif;pointer-events:none}
+.site-map .map-zoom{top:67px;display:grid;gap:4px}
+.site-map .map-zoom button{background:#081e30;color:#b5ebff;border:1px solid #33647a;border-radius:4px;width:34px;height:34px;font-size:21px;cursor:pointer}
+.site-map .map-info{max-width:calc(100% - 28px);bottom:62px;padding:9px 12px;color:#e0f2fe;border-left:2px solid #38bdf8;background:#041322eb;font:12px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;pointer-events:none}
+@media(max-width:640px){.site-map{margin-bottom:114px}.site-map .map-key{font-size:9px}}
+.site-map .map-legend{position:absolute;left:14px;bottom:26px;display:flex;gap:13px;font:11px system-ui,sans-serif;color:#daeaf5;pointer-events:none}
+.site-map .map-legend span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#56cbef}
+.site-map .map-legend span+span::before{background:#f7843d}

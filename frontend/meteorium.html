@@ -321,7 +321,7 @@ select.fi option{background:#04101f}
       <div class="ni" data-view="sources"><span class="ni-ic">R</span><span>Data Source Registry</span></div>
     </div>
     <div class="ss"><div class="sl">Map evidence</div>
-      <div style="padding:8px 14px;font-size:11px;line-height:1.5;color:#9bb0c2">Pins show stored assets. Clicking open terrain shares coordinates with external map services. Check public sites only.</div>
+      <div style="padding:8px 14px;font-size:11px;line-height:1.5;color:#9bb0c2">Pins show stored assets. Clicking open terrain in 3D shares coordinates with external map services. Check public sites only.</div>
     </div>
     <div class="sb-bot">
       <div style="width:26px;height:26px;border-radius:50%;background:var(--cmd);border:1px solid var(--chi);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--cobalt)">M</div>
@@ -571,9 +571,10 @@ select.fi option{background:#04101f}
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
 <script src="modules/meteorium/mode.js?v=4"></script>
 <script src="modules/meteorium/globe.js?v=4"></script>
-<link rel="stylesheet" href="modules/meteorium/workspace.css?v=4">
+<script src="modules/meteorium/map2d.js?v=1"></script>
+<link rel="stylesheet" href="modules/meteorium/workspace.css?v=5">
 <script defer src="modules/meteorium/workspace.js?v=4"></script>
-<script defer src="modules/meteorium/telemetry.js?v=4"></script>
+<script defer src="modules/meteorium/telemetry.js?v=5"></script>
 <script>
 'use strict';
 
@@ -900,15 +901,30 @@ function renderAreaContext(info){
   }).catch(function(){if(request===_areaContextRequest) address.textContent='Locality lookup unavailable · coordinates shown below';});
 }
 
+function initSiteMap(){
+  var host=qs('globe-container');
+  qs('globe-view').classList.add('flat-view');
+  try {
+    var fallback=new window.MeteoriumSiteMap(host,function(asset){
+      STATE.simTarget=asset;
+      updateSimTarget();
+    });
+    fallback.init();
+    fallback.replaceAssets(ASSETS);
+    STATE.globe=fallback;
+    // Keep the map unobstructed on first load. The demo panel can still be opened.
+    var demo=document.getElementById('mxd');
+    if (demo && !demo.classList.contains('c')) qs('mxh').click();
+  } catch(e) {
+    STATE.globe=null;
+    host.textContent='Map unavailable. Open Signals or Asset Portfolio from the menu.';
+    console.warn('[Meteorium] 2D map unavailable',e.name);
+  }
+}
 function initGlobe(){
-  if(STATE.globe) return; /* already running */
+  if(STATE.globe) return;
   if(typeof MeteoGlobe === 'undefined' || typeof Cesium === 'undefined'){
-    /* globe.js or Cesium didn't load — show error in container */
-    var c = qs('globe-container');
-    if(c) c.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:12px;color:#2A4A65;font-family:\'Martian Mono\',monospace;font-size:10px;text-align:center;padding:40px">' +
-      '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:22px;color:#0EA5E9;letter-spacing:.12em">GLOBE OFFLINE</div>' +
-      '<div style="line-height:1.7">CesiumJS failed to load.<br>Check internet connection — CDN scripts required.<br>Make sure modules/meteorium/globe.js is in the correct folder.</div>' +
-      '</div>';
+    initSiteMap();
     return;
   }
   STATE.globe = new MeteoGlobe(qs('globe-container'), [], {
@@ -936,9 +952,9 @@ function initGlobe(){
   });
   try { STATE.globe.init(); }
   catch (error) {
+    try { STATE.globe.destroy(); } catch (_) {}
     STATE.globe=null;
-    qs('globe-container').textContent='Globe unavailable. Signals, portfolio and simulation remain accessible from the menu.';
-    console.warn('[Meteorium] Globe initialization failed', error.name);
+    initSiteMap();
   }
 }
 

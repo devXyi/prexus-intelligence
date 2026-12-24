@@ -272,3 +272,55 @@ test('failed portfolio refresh removes old pins and keeps independent detections
   assert.deepEqual([...ids],['fire_1']);
   assert.equal(globe.assets.length,0);
 });
+
+test('2D fallback wraps the date line, rejects invalid coordinates and keeps layers separate',()=>{
+  const c={window:{}};
+  vm.runInNewContext(read('modules/meteorium/map2d.js'),c);
+  const map=new c.window.MeteoriumSiteMap(null,()=>{});
+  map.width=600; map.height=400; map.scale=10;
+  map.flyToAsset({lat:0,lon:179});
+  assert.deepEqual(Array.from(map.point({lat:2,lon:-179})),[320,180]);
+  map.replaceAssets([{lat:0,lon:0},{lat:1,lon:null},{lat:91,lon:0}]);
+  assert.equal(map.assets.length,1);
+  map.replaceDetections([{lat:2,lon:4},{lat:2,lon:250}]);
+  map.replaceAssets([]);
+  assert.equal(map.detections.length,1);
+  map.replaceDetections([]);
+  assert.equal(map.detections.length,0);
+  const land=JSON.parse(read('modules/meteorium/land-110m.json'));
+  assert.equal(land.length,127);
+  for(const poly of land) for(const ring of poly) {
+    assert.deepEqual(ring[0],ring.at(-1));
+    assert.ok(ring.every(([lon,lat])=>Math.abs(lat)<=90 && Math.abs(lon)<=180));
+  }
+});
+
+test('2D map receives fresh thermal detections and drops them after a failed refresh',async()=>{
+  const {context:c,get}=harness();
+  let markers=[],online=true;
+  c.STATE.globe={replaceDetections:data=>{markers=data;}};
+  const dot={lat:0,lon:0,acquired:new Date().toISOString(),instrument:'VIIRS'};
+  c.fetch=async()=>{
+    if(!online) throw Error('offline');
+    return {ok:true,status:200,json:async()=>({
+      lat:0,lon:0,schema_version:'1.0',status:'partial',
+      evidence:[{field:'firms',quality:'live',expires_at:new Date(Date.now()+60000).toISOString(),normalized_sha256:'b'.repeat(64)},
+        {field:'era5',quality:'not_configured'},{field:'weather',quality:'error'}],
+      firms:{status:'live',count:1,instruments:{viirs:'ok'},fires:[dot]},
+      era5:{status:'not_configured'},weather:{status:'error'}
+    })};
+  };
+  vm.runInContext(telemetry,c);
+  c.buildSignals(get('panel-signals'));
+  get('tm-lat').valueAsNumber=0;
+  get('tm-lon').valueAsNumber=0;
+  get('tm-form').onsubmit({preventDefault(){}});
+  await settle();
+  assert.equal(markers.length,1);
+  assert.equal(markers[0],dot);
+  online=false;
+  get('tm-refresh').onclick();
+  await settle();
+  assert.equal(markers.length,0);
+  assert.match(get('tm-cards').innerHTML,/STALE/);
+});
