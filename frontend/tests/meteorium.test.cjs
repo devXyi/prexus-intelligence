@@ -357,3 +357,4 @@ test('small model picker defaults to OpenRouter, hides shared Claude and require
     assert.equal(get('manage-key').hidden,config.claude_storage!==true);
   }
 });
+require('./map-flow.cjs');

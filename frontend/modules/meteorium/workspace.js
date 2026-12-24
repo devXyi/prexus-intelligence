@@ -2,50 +2,6 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const buttons = Array.from(document.querySelectorAll('.drawer-trigger'));
-  const compact = matchMedia('(max-width: 1060px)');
-  const shade = document.createElement('button');
-  shade.type = 'button';
-  shade.id = 'drawer-shade';
-  shade.hidden = true;
-  shade.setAttribute('aria-label', 'Close panel');
-  $('shell').appendChild(shade);
-  let active;
-  function close() {
-    if (!active) return;
-    $(active.getAttribute('aria-controls')).classList.remove('drawer-open');
-    active.setAttribute('aria-expanded', 'false');
-    active.focus();
-    active = null;
-    shade.hidden = true;
-  }
-  window.closeMeteoDrawer = close;
-  shade.onclick = close;
-  compact.addEventListener('change', close);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  buttons.forEach(button => {
-    button.onclick = () => {
-      const toggle = active !== button;
-      close();
-      if (!toggle) return;
-      active = button;
-      const panel = $(button.getAttribute('aria-controls'));
-      button.setAttribute('aria-expanded', 'true');
-      shade.hidden = false;
-      panel.classList.add('drawer-open');
-      panel.tabIndex = -1;
-      panel.focus();
-    };
-  });
-  document.querySelectorAll('.ri,.ni').forEach(el => {
-    el.tabIndex = 0;
-    el.setAttribute('role', 'button');
-    if (el.title) el.setAttribute('aria-label', el.title);
-    el.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
-    });
-  });
-
   // A demo, an unverified gateway and an unconfigured provider never issue prompts.
   const demo = window.METEORIUM_DEMO || new URLSearchParams(location.search).get('demo') === '1';
   const picker = $('model-picker'), manage = $('manage-key');
@@ -58,7 +14,7 @@
       STATE.apiOnline = false;
       $('api-lbl').textContent = 'ILLUSTRATIVE DEMO';
       $('api-lbl').style.color = '#F6B956';
-      $('rp-mode').textContent = 'DEMO';
+      warning.textContent = 'Sign in to use AI with a connected provider.';
     };
     return;
   }
@@ -68,6 +24,7 @@
     send.disabled = input.disabled = !model;
     if (!model) return;
     chooseModel(model);
+    $('fallback-opt').hidden = model !== 'openai';
     status.textContent = model === 'openai' ? 'OpenRouter' : model === 'claude' ? 'Personal' : 'Google';
     warning.textContent = model === 'claude' ?
       'Claude uses your key. Anthropic charges apply.' : 'Keep private details out of chat.';

@@ -335,21 +335,12 @@
       });
   }
 
-  function addChip() {
-    var host = $('globe-controls');
-    if (!host || $('tm-chip')) return;
-    var b = document.createElement('button');
-    b.id = 'tm-chip'; b.type = 'button'; b.textContent = 'Check climate signals';
-    b.onclick = function () { navigate('signals'); };
-    host.appendChild(b);
-  }
-
   /* Swap in the live versions of the page's functions before its load handler runs. */
   function install() {
     window.buildSignals = buildSignals;
     window.buildSources = buildSources;
     window.checkAPI = checkAPI;
-    addChip();
+    document.addEventListener('meteorium-map-ready', draw);
     if (window.STATE && (STATE.view === 'signals' || STATE.view === 'sources')) navigate(STATE.view);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
