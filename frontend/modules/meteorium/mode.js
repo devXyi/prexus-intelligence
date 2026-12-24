@@ -6,7 +6,7 @@
   if (!enabled) return;
   // The page load event waits for this script. Never fall through to live calls.
   const fixtures = document.createElement('script');
-  fixtures.src = 'modules/meteorium/demo-mode.js?v=4';
+  fixtures.src = 'modules/meteorium/demo-mode.js?v=5';
   fixtures.async = false;
   document.head.appendChild(fixtures);
 })();

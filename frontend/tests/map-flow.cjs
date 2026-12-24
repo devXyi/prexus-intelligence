@@ -100,7 +100,14 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
       click('close-tools');
       document.querySelector('[data-view="portfolio"]').click();
       if(!$('panel-portfolio').textContent.includes('Local test'))return;
-      document.querySelector('[data-view="globe"]').click();
+      mark('links');
+      const link=[...$('panel-portfolio').querySelectorAll('[data-locate]')].find(b=>b.dataset.locate===String(site.id));
+      link.click();
+      if($('selection-title').textContent!=='Local test' || $('selection').hidden)return;
+      if($('nav-badge').textContent!=='3' || $('alert-lbl').textContent!=='3 alerts · 1 critical')return;
+      document.querySelector('[data-view="alerts"]').click();
+      $('panel-alerts').querySelector('button[data-locate]').click();
+      if($('selection-title').textContent!=='Alaknanda Hydro Plant' || $('selection').hidden)return;
       if(!document.body.dataset.error)mark('passed');
     },300));
   }

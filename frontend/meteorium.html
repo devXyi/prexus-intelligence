@@ -411,11 +411,11 @@ select.fi option{background:#04101f}
 </dialog>
 <script async src="https://unpkg.com/tabulator-tables@6.6.1/dist/js/tabulator.min.js"></script>
 <script src="modules/meteorium/earth.js?v=1"></script>
-<script src="modules/meteorium/mode.js?v=4"></script>
+<script src="modules/meteorium/mode.js?v=5"></script>
 <script src="modules/meteorium/globe.js?v=5"></script>
 <script src="modules/meteorium/map2d.js?v=3"></script>
 <link rel="stylesheet" href="modules/meteorium/workspace.css?v=8">
-<script defer src="modules/meteorium/controls.js?v=1"></script>
+<script defer src="modules/meteorium/controls.js?v=2"></script>
 <script defer src="modules/meteorium/workspace.js?v=6"></script>
 <script defer src="modules/meteorium/telemetry.js?v=6"></script>
 <script>
@@ -577,9 +577,9 @@ function checkAPI(){
 }
 function updateBadges(){
   var crit=ALERTS.filter(function(a){return a.sev==='CRITICAL'||a.severity==='CRITICAL';}).length;
-  qs('nav-badge').hidden=!crit;
-  qs('nav-badge').textContent=crit;
-  qs('alert-lbl').textContent=!STATE.alertsLoaded?'Alerts unavailable':ALERTS.length+(ALERTS.length===1?' alert':' alerts');
+  qs('nav-badge').hidden=!STATE.alertsLoaded || !ALERTS.length;
+  qs('nav-badge').textContent=ALERTS.length;
+  qs('alert-lbl').textContent=!STATE.alertsLoaded?'Alerts unavailable':ALERTS.length+(ALERTS.length===1?' alert':' alerts')+(crit?' · '+crit+' critical':'');
   qs('tb-assets').textContent=STATE.assetsLoaded?ASSETS.length+(ASSETS.length===1?' asset':' assets'):'Assets unavailable';
   updateSimTarget();
 }
@@ -734,7 +734,7 @@ function renderChat(){
   var c=qs('ai-chat');
   if(!c) return;
   c.innerHTML=msgs.map(function(m){
-    var lbl=m.r==='u'?'YOU':m===msgs[0]?'METO AI':'METO AI \xB7 '+cfg.label.toUpperCase();
+    var lbl=m.r==='u'?'YOU':'METO AI';
     var cls=m.r==='u'?'u':'b';
     return '<div class="ai-bub '+cls+'"><div class="ai-lbl" style="color:'+(m.r==='u'?'#0EA5E9':cfg.color)+'">'+lbl+'</div>'+
       '<div style="white-space:pre-wrap">'+textHTML(m.t)+'</div>'+(m.model?'<small class="reply-model">'+textHTML(m.model)+'</small>':'')+'</div>';
@@ -750,6 +750,8 @@ function sendAI(){
   inp.value='';
   btn.disabled=true;
 
+  var picker=qs('model-picker');
+  picker.disabled=true;
   var msgs=CHAT[AI_MODEL];
   msgs.push({r:'u',t:msg});
   msgs.push({r:'b',t:'Analyzing\u2026'});
@@ -769,13 +771,13 @@ function sendAI(){
 
   function onResult(text,model){
     msgs[msgs.length-1]={r:'b',t:text,model:model};
-    renderChat(); btn.disabled=false;
+    renderChat(); picker.disabled=btn.disabled=false;
   }
   function onFail(detail){
     if(!inp.value && cfg===MODEL_CFG[AI_MODEL]) inp.value=msg;
     var fallback=cfg.name+' could not respond. '+(detail||'Please retry.');
     msgs[msgs.length-1]={r:'b',t:fallback,failed:true};
-    renderChat(); btn.disabled=false;
+    renderChat(); picker.disabled=btn.disabled=false;
   }
 
   var xhr=new XMLHttpRequest();
@@ -794,7 +796,7 @@ function sendAI(){
         return;
       }
       var text=cfg.parseResponse(d);
-      if(typeof text==='string' && text.trim()) onResult(text,typeof d.model==='string'?d.model:cfg.label);
+      if(typeof text==='string' && text.trim()) onResult(text,d.model && typeof d.model==='string'?d.model:(AI_MODEL==='openai'?'OpenRouter · model unreported':cfg.label));
       else onFail('No text was returned. Try a different model.');
     }catch(_){onFail('Response unavailable. Try again.');}
   };
@@ -1108,11 +1110,7 @@ function buildDash(el){
     return isFinite(ms) ? new Date(ms).toISOString().replace('T',' ').slice(0,19) + ' UTC' : String(value);
   }
   function locateAsset(asset) {
-    if (!asset || !isFinite(Number(asset.lat)) || !isFinite(Number(asset.lon))) return;
-    navigate('globe');
-    setTimeout(function() {
-      if (STATE.globe) STATE.globe.flyToAsset(asset, 1100000);
-    }, 250);
+    window.mapWorkspace.locate(asset);
   }
 
   var mappedCount = 0, totalValue = 0, weightedTotal = 0, weightedBasis = 0;
@@ -1338,27 +1336,27 @@ function buildAlerts(el){
       '<div style="margin-bottom:8px"><div class="rb"><div class="rf" style="width:'+Math.round(score*100)+'%;background:'+(sev==='CRITICAL'?'var(--red)':sev==='HIGH'?'var(--amber)':'var(--cobalt)')+'"></div></div></div>'+
       '<div class="dec-meta"><span>'+textHTML(al.ts||al.timestamp||'—')+'</span><span>'+textHTML(al.src||al.source||'—')+'</span>'+
       '<div style="margin-left:auto;display:flex;gap:5px">'+
-      (assetId?'<span class="tag cobalt" style="cursor:pointer" onclick="navigate(\'globe\');setTimeout(function(){var a=ASSETS['+ASSETS.findIndex(function(x){return x.id===assetId;})+'];if(a&&STATE.globe)STATE.globe.flyToAsset(a);},300)">VIEW ON GLOBE</span>':'')+
+      (assetId?'<button class="tool" data-locate="'+textHTML(assetId)+'">View on map</button>':'')+
       '</div></div></div>';
   }).join('');
 }
 
 function buildPortfolio(el){
   if (!STATE.assetsLoaded) { el.innerHTML=emptyState('Asset feed unavailable.'); return; }
-  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Stored Asset Scores \xB7 '+ASSETS.length+' Assets</div><div class="pright"><button onclick="window.mapWorkspace.add()" style="padding:3px 10px;background:var(--cobalt);border:none;border-radius:3px;color:white;cursor:pointer;font-family:\'Martian Mono\',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase">+ ADD ASSET</button></div></div>'+
+  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Stored Asset Scores \xB7 '+ASSETS.length+' Assets</div><div class="pright"><button class="tool primary" onclick="window.mapWorkspace.add()">+ Add asset</button></div></div>'+
     (ASSETS.length===0?emptyState('No assets registered yet. Add your assets to build your climate risk portfolio.','+ Add First Asset',"window.mapWorkspace.add()"):
-    '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Country</th><th>Value</th><th>Composite</th><th>Physical</th><th>Transition</th><th>Globe</th></tr></thead><tbody>'+
+    '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>Asset</th><th>Map</th><th>Type</th><th>Country</th><th>Value</th><th>Composite</th><th>Physical</th><th>Transition</th><th>ID</th></tr></thead><tbody>'+
     [].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;}).map(function(a){
-      return '<tr style="cursor:pointer">'+
-        '<td style="font-family:\'Martian Mono\',monospace;font-size:10px;color:var(--cobalt)">'+textHTML(a.id)+'</td>'+
-        '<td style="font-size:11px;color:var(--ice)">'+textHTML(a.name)+'</td>'+
+      return '<tr>'+
+        '<td>'+textHTML(a.name)+(a.address?'<br><small>'+textHTML(a.address)+'</small>':'')+'</td>'+
+        '<td><button class="tool" data-locate="'+textHTML(a.id)+'">View on map</button></td>'+
         '<td style="font-size:9px;color:var(--steel);text-transform:uppercase">'+textHTML(a.type)+'</td>'+
-        '<td style="font-size:10px;color:var(--steel)">'+textHTML(a.cc)+'</td>'+
+        '<td style="font-size:10px;color:var(--steel)">'+textHTML(a.cc||a.country||'—')+'</td>'+
         '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:var(--ice)">'+usd(a.val)+'</td>'+
         '<td><span style="font-family:\'Bebas Neue\',sans-serif;font-size:16px;color:'+rc(a.cr)+'">'+pct(a.cr)+'</span></td>'+
         '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:#0EA5E9">'+pct(a.pr)+'</td>'+
         '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:#F59E0B">'+pct(a.tr)+'</td>'+
-        '<td><span class="tag cobalt" style="cursor:pointer" onclick="navigate(\'globe\');setTimeout(function(){if(STATE.globe)STATE.globe.flyToAsset(ASSETS['+ASSETS.indexOf(a)+']);},300)">FLY TO</span></td>'+
+        '<td>'+textHTML(a.id)+'</td>'+
         '</tr>';
     }).join('')+'</tbody></table></div>')+'</div>';
 }
