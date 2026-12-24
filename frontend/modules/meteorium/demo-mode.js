@@ -11,12 +11,12 @@
   var DB = [
     { id: 'LKO-RET-001', name: 'Lulu Mall, Lucknow', type: 'Retail', country: 'India', cc: 'IND', city: 'Lucknow', latitude: 26.7706, longitude: 81.0001, value_mm: 290, composite_risk: .49, physical_risk: .58, transition_risk: .31, alerts: 1 },
     { id: 'KNP-LOG-002', name: 'Kanpur Cold-Chain Hub', type: 'Logistics', country: 'India', cc: 'IND', city: 'Kanpur', latitude: 26.4686, longitude: 80.2506, value_mm: 78, composite_risk: .57, physical_risk: .66, transition_risk: .42, alerts: 1 },
-    { id: 'UKD-ENE-003', name: 'Alaknanda Hydro Plant', type: 'Energy', country: 'India', cc: 'IND', city: 'Srinagar, Uttarakhand', latitude: 30.2237, longitude: 78.7834, value_mm: 370, composite_risk: .67, physical_risk: .74, transition_risk: .35, alerts: 2 }
+    { id: 'UKD-ENE-003', name: 'Alaknanda Hydro Plant', type: 'Energy', country: 'India', cc: 'IND', city: 'Srinagar, Uttarakhand', latitude: 30.2237, longitude: 78.7834, value_mm: 370, composite_risk: .67, physical_risk: .74, transition_risk: .35, alerts: 1 }
   ];
   var AL = [
-    { alert_id: 'A-101', severity: 'critical', risk_score: .81, asset_id: 'UKD-ENE-003', asset_name: 'Alaknanda Hydro Plant', message: 'Glacial-melt inflow above 1-in-20 threshold; spillway stress rising', source: 'SIM-HYDRO', timestamp: now },
-    { alert_id: 'A-102', severity: 'high', risk_score: .68, asset_id: 'KNP-LOG-002', asset_name: 'Kanpur Cold-Chain Hub', message: 'Heatwave advisory: 46°C forecast, cooling load at 94%', source: 'SIM-HEAT', timestamp: now },
-    { alert_id: 'A-103', severity: 'elevated', risk_score: .52, asset_id: 'LKO-RET-001', asset_name: 'Lulu Mall, Lucknow', message: 'Gomti basin rainfall surge; drainage at 71% capacity', source: 'SIM-FLOOD', timestamp: now }
+    { alert_id: 'A-101', risk_type: 'Hydrology', severity: 'critical', risk_score: .81, asset_id: 'UKD-ENE-003', asset_name: 'Alaknanda Hydro Plant', message: 'Glacial-melt inflow above 1-in-20 threshold; spillway stress rising', source: 'SIM-HYDRO', timestamp: now },
+    { alert_id: 'A-102', risk_type: 'Extreme heat', severity: 'high', risk_score: .68, asset_id: 'KNP-LOG-002', asset_name: 'Kanpur Cold-Chain Hub', message: 'Heatwave advisory: 46°C forecast, cooling load at 94%', source: 'SIM-HEAT', timestamp: now },
+    { alert_id: 'A-103', risk_type: 'Flood', severity: 'elevated', risk_score: .52, asset_id: 'LKO-RET-001', asset_name: 'Lulu Mall, Lucknow', message: 'Gomti basin rainfall surge; drainage at 71% capacity', source: 'SIM-FLOOD', timestamp: now }
   ];
 
   /* ── Hazard model (nominal, uncalibrated): flood · heat · wildfire · drought ── */

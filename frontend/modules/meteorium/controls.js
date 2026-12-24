@@ -74,7 +74,7 @@
     pin.hidden=!visible;
     if(visible){
       pin.style.left=xy[0]+'px';pin.style.top=xy[1]+'px';
-      card.classList.toggle('opposite',xy[0]<map.clientWidth/2 && xy[1]>map.clientHeight/2);
+      card.classList.toggle('opposite',(map.clientWidth<=840 || xy[0]<map.clientWidth/2) && xy[1]>map.clientHeight/2);
     }
   }
   function clear(){
@@ -103,6 +103,25 @@
     select({lat:a.lat,lon:a.lon,asset:a,address:a.address,
       description:[a.type,a.country,Number.isFinite(a.cr)?'Recorded score '+pct(a.cr):'Unassessed'].filter(Boolean).join(' · ')});
   }
+  api.locate=function(asset){
+    if(!asset || !Number.isFinite(asset.lat) || !Number.isFinite(asset.lon)){
+      toast('Asset location unavailable');
+      return;
+    }
+    navigate('globe');
+    chooseAsset(asset);
+    STATE.globe?.flyToAsset(asset,1100000);
+  };
+  $('content').addEventListener('click',event=>{
+    const button=event.target.closest('button[data-locate]');
+    if(!button)return;
+    const asset=ASSETS.find(a=>String(a.id)===button.dataset.locate);
+    if(!asset){
+      button.textContent='Asset unavailable';button.disabled=true;
+      return;
+    }
+    api.locate(asset);
+  });
   $('clear-selection').onclick=clear;
   $('copy-point').onclick=async()=>{
     try{await navigator.clipboard.writeText(coords(selected));toast('Coordinates copied');}

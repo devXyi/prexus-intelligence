@@ -106,6 +106,26 @@ test('chat sends the newest question without the local welcome or portfolio',()=
   assert.doesNotMatch(get('ai-chat').innerHTML,/<heat>/);
 });
 
+test('a routed reply identifies the actual model and locks the conversation until complete',()=>{
+  const {context:c,get}=harness();
+  c.AI_MODEL='openai';
+  c.CHAT={openai:[{r:'b',t:'Welcome'}]};
+  c.MODEL_CFG={openai:{name:'GPT-OSS',label:'GPT-OSS',endpoint:'/openai',buildPayload:messages=>({messages}),parseResponse:d=>d.answer}};
+  let request;
+  c.XMLHttpRequest=class {open(){} setRequestHeader(){} send(){request=this;}};
+  vm.runInContext(section('function textHTML','function pct')+section('function buildCtx','function getWelcome')+
+    section('function renderChat',"qs('ai-send').addEventListener"),c);
+  get('ai-input').value='Explain rain';
+  c.sendAI();
+  assert.equal(get('model-picker').disabled,true);
+  request.status=200;
+  request.responseText=JSON.stringify({model:'routed/test:free',answer:'Precipitation'});
+  request.onload();
+  assert.equal(get('model-picker').disabled,false);
+  assert.match(get('ai-chat').innerHTML,/routed\/test:free/);
+  assert.doesNotMatch(get('ai-chat').innerHTML,/GPT-OSS/);
+});
+
 test('new assets stay unassessed and fractional million amounts survive rendering',()=>{
   const c={};
   vm.runInNewContext(app.slice(app.indexOf('function markUnassessed'), app.indexOf('function rcl(')),c);
@@ -176,6 +196,7 @@ test('an AI outage leaves a retryable error and no invented analysis',()=>{
   assert.match(failure.t,/^Claude could not respond\. Network error/);
   assert.doesNotMatch(failure.t,/[%$]|exposure|loss/i);
   assert.equal(get('ai-send').disabled,false);
+  assert.equal(get('model-picker').disabled,false);
 });
 
 test('a freshly received response cannot renew expired evidence or enable its export',async()=>{
@@ -203,7 +224,7 @@ test('only an explicit demo URL loads fixtures and the live entry excludes legac
     vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location:{search},URLSearchParams,
       localStorage:{getItem:()=>'1'},document:{createElement:()=>({}),head:{appendChild:x=>scripts.push(x.src)}}});
     assert.equal(window.METEORIUM_DEMO,search==='?demo=1');
-    assert.deepEqual(scripts,search==='?demo=1'?['modules/meteorium/demo-mode.js?v=4']:[]);
+    assert.deepEqual(scripts,search==='?demo=1'?['modules/meteorium/demo-mode.js?v=5']:[]);
   }
   assert.doesNotMatch(html,/<script[^>]+(?:demo-mode|dashboard|signals|analysis|ai|predict)\.js/);
   assert.doesNotMatch(read('modules/meteorium/globe.js'),/RISK_ZONES|HEATWAVE_SOURCES|Math\.random/);
