@@ -7,7 +7,7 @@
 .drawer-trigger,#drawer-shade{display:none}
 .model-notice,.tm-note{font:12px/1.55 system-ui,sans-serif;color:#9db3c9;overflow-wrap:anywhere}
 .model-notice{margin:8px 0 0}
-.model-tab:disabled,.ai-go:disabled{opacity:.43;cursor:default}
+.ai-go:disabled{opacity:.43;cursor:default}
 #add-modal .mbox{max-height:92dvh;overflow-y:auto}
 #add-modal .mhd{position:sticky;top:0;background:#071526;z-index:2}
 #tm-chip,.drawer-trigger,.tm-action{font-weight:500;line-height:1.3;font-family:inherit;font-size:11px;cursor:pointer;color:#bde5ff;background:#092238;border:1px solid #245373;border-radius:5px;padding:9px 12px}
@@ -45,7 +45,7 @@
  .tb-right{gap:6px}
  .ni{min-height:42px}
  #ai-input,.fi{font-size:16px}
- .map-btn,.globe-ctrl-btn,#tm-chip,.tm-action,.model-tab{min-height:36px}
+ .map-btn,.globe-ctrl-btn,#tm-chip,.tm-action{min-height:36px}
 }
 @media(max-width:640px){
  #topbar{padding:0 9px}
@@ -86,7 +86,7 @@ body #mxd{right:312px;bottom:120px;max-height:calc(100dvh - 190px);max-width:cal
 #rpanel{--ghost:#90a8c0}
 #model-status-text,#rpanel .rpsec-t,#rpanel .ai-bub{color:#aec6dc}
 #rpanel .ai-bub{font-size:12px;line-height:1.5}
-#rpanel .model-tab:not(:disabled):not(.active){color:#87b4d7!important}
+
 #rpanel .ai-in::placeholder{color:#88a0b9}
 
 /* The same point data remains usable on screens without WebGL. */
@@ -106,3 +106,16 @@ body #mxd{right:312px;bottom:120px;max-height:calc(100dvh - 190px);max-width:cal
 .site-map .map-legend{position:absolute;left:14px;bottom:26px;display:flex;gap:13px;font:11px system-ui,sans-serif;color:#daeaf5;pointer-events:none}
 .site-map .map-legend span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#56cbef}
 .site-map .map-legend span+span::before{background:#f7843d}
+
+#rpanel [hidden],.tb-si[hidden]{display:none!important}
+.model-line{display:flex;align-items:center;gap:9px;margin:0 0 10px;min-height:30px}
+#model-picker{flex:1;min-width:0;color-scheme:dark;background:#0b2031;color:#e3eff8;border:1px solid #304b61;border-radius:6px;padding:7px 5px;font:500 12px system-ui,sans-serif}
+#model-picker:focus-visible,#manage-key:focus-visible{outline:2px solid #6ddace;outline-offset:2px}
+#manage-key,#model-status-text{font:500 11px/1.45 system-ui,sans-serif}
+#manage-key{display:inline-flex;align-items:center;min-height:28px;color:#7cdcd3;text-decoration:none}
+#manage-key:hover{text-decoration:underline}
+#rpanel .model-notice{font-size:11px;line-height:1.45}
+#rpanel .model-notice:empty{display:none}
+#ai-send{font:600 17px/1 system-ui,sans-serif;border-radius:6px}
+#ai-input{min-width:0}
+@media(max-width:640px){#model-picker{font-size:16px}#manage-key{min-height:40px;font-size:13px}}

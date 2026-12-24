@@ -1,675 +1,91 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<meta name="theme-color" content="#080808"/>
-<title>Prexus Intelligence — Secure Access</title>
-<meta name="description" content="Authorized access portal for the Prexus Sovereign Intelligence Platform."/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Martian+Mono:wght@300;400;500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
-<style>
-:root{
-  --void:#080808;--deep:#0d0d0d;--panel:rgba(13,13,13,.88);
-  --cobalt:#0EA5E9;--cobalt-lo:rgba(14,165,233,.07);--cobalt-mid:rgba(14,165,233,.18);--cobalt-hi:rgba(14,165,233,.32);
-  --ice:#E8D9C8;--ice-dim:rgba(232,217,200,.6);--steel:#8A9BAD;--muted:#2E4558;
-  --wire-soft:rgba(232,217,200,.055);--wire:rgba(232,217,200,.1);--wire-strong:rgba(232,217,200,.18);
-  --green:#10B981;--amber:#F59E0B;--red:#EF4444;
-  --f-display:'Bebas Neue',sans-serif;--f-data:'Martian Mono',monospace;
-  --f-serif:'Source Serif 4',serif;--f-ui:'IBM Plex Sans',sans-serif;
-  --ease-out5:cubic-bezier(.16,1,.3,1);--ease-out3:cubic-bezier(.23,1,.32,1);--ease-spring:cubic-bezier(.34,1.56,.64,1);
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{
-  background:var(--void);color:var(--ice);font-family:var(--f-ui);font-size:15px;line-height:1.6;
-  overflow-x:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;min-height:100vh;
-}
-h1,h2,h3{text-rendering:optimizeLegibility}
-a{text-decoration:none;color:inherit}
-a,button{cursor:pointer}
-::-webkit-scrollbar{width:2px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:var(--muted);border-radius:2px}
-body::before{
-  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  opacity:.022;
-}
-
-/* ── PAGE SYSTEM ── */
-.page{display:none;min-height:100vh;position:relative}
-.page.active{display:flex}
-
-/* ══ NAV ══ */
-.nav{
-  position:fixed;top:0;left:0;right:0;z-index:400;height:54px;
-  display:flex;align-items:center;padding:0 40px;
-  background:rgba(8,8,8,.72);
-  backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);
-  border-bottom:1px solid var(--wire-soft);transition:border-color .35s,background .35s;
-}
-.nav-logo{display:flex;align-items:center;gap:12px}
-.nav-logo-icon{transition:filter .35s;animation:logoBreathe 5s ease-in-out infinite;flex-shrink:0}
-.nav-wordmark{font-family:var(--f-display);font-size:22px;letter-spacing:.18em;color:var(--ice);line-height:1}
-.nav-product{font-family:var(--f-data);font-size:7.5px;letter-spacing:.22em;color:rgba(232,217,200,.35);text-transform:uppercase;line-height:1;margin-top:2px}
-.nav-right{margin-left:auto;display:flex;align-items:center;gap:14px}
-.nav-back-link{
-  font-family:var(--f-data);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
-  color:rgba(232,217,200,.3);display:flex;align-items:center;gap:6px;
-  padding:6px 12px;border:1px solid var(--wire-soft);border-radius:2px;
-  transition:color .2s,border-color .2s;
-}
-.nav-back-link:hover{color:rgba(232,217,200,.65);border-color:var(--wire)}
-.nav-status-cluster{display:flex;align-items:center;gap:5px}
-.nav-status-dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 6px rgba(16,185,129,.55);animation:pulseSoft 2.8s ease-in-out infinite}
-.nav-status-text{font-family:var(--f-data);font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(16,185,129,.55)}
-.nav-clock{font-family:var(--f-data);font-size:9px;letter-spacing:.06em;color:var(--muted);border-left:1px solid var(--wire-soft);padding-left:14px}
-
-/* ══ PAGE 1: AUTH ══ */
-#page-auth{flex-direction:column;align-items:center;justify-content:center;padding:80px 24px 40px;overflow:hidden}
-.auth-bg-grid{
-  position:absolute;inset:0;pointer-events:none;
-  background-image:linear-gradient(var(--wire-soft) 1px,transparent 1px),linear-gradient(90deg,var(--wire-soft) 1px,transparent 1px);
-  background-size:80px 80px;opacity:.35;
-  mask-image:radial-gradient(ellipse 80% 90% at 50% 50%,black 40%,transparent 100%);
-}
-.auth-bg-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 60% at 50% 50%,rgba(232,217,200,.025) 0%,transparent 60%)}
-.auth-wrap{
-  position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;
-  width:100%;max-width:380px;opacity:0;animation:authReveal .9s .1s var(--ease-out5) forwards;
-}
-.auth-logo{display:flex;align-items:center;gap:14px;margin-bottom:40px}
-.auth-logo-mark{font-family:var(--f-display);font-size:32px;letter-spacing:.2em;color:var(--ice);line-height:1}
-.auth-logo-sub{font-family:var(--f-data);font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:rgba(232,217,200,.3);margin-top:3px}
-.auth-logo-divider{width:1px;height:36px;background:var(--wire)}
-.auth-card{
-  width:100%;background:var(--panel);border:1px solid var(--wire-soft);border-radius:4px;overflow:hidden;
-  box-shadow:0 32px 80px rgba(0,0,0,.6),0 0 0 1px rgba(232,217,200,.03);
-}
-.auth-card-head{
-  padding:11px 22px;border-bottom:1px solid var(--wire-soft);background:rgba(0,0,0,.4);
-  display:flex;align-items:center;justify-content:space-between;
-}
-.auth-card-head-label{
-  font-family:var(--f-data);font-size:9px;letter-spacing:.18em;text-transform:uppercase;
-  color:rgba(232,217,200,.35);display:flex;align-items:center;gap:8px;
-}
-.auth-card-head-label svg{opacity:.5}
-.auth-card-body{padding:28px 28px 24px}
-.auth-card-foot{
-  padding:10px 22px;border-top:1px solid var(--wire-soft);background:rgba(0,0,0,.25);
-  display:flex;justify-content:space-between;align-items:center;
-}
-.auth-card-foot-text{font-family:var(--f-data);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:rgba(232,217,200,.18)}
-.auth-tabs{
-  display:flex;gap:0;background:rgba(0,0,0,.4);border:1px solid var(--wire-soft);
-  border-radius:2px;padding:2px;margin-bottom:22px;
-}
-.auth-tab{
-  flex:1;padding:7px 12px;border:none;background:transparent;color:rgba(232,217,200,.3);cursor:pointer;
-  font-family:var(--f-data);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
-  transition:all .18s;border-radius:1px;
-}
-.auth-tab.active{background:rgba(232,217,200,.07);color:var(--ice);border:1px solid var(--wire)}
-.field-group{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
-.field-label{
-  font-family:var(--f-data);font-size:8.5px;letter-spacing:.18em;text-transform:uppercase;
-  color:rgba(232,217,200,.4);display:block;margin-bottom:5px;
-}
-.field-req{color:var(--cobalt)}
-.field-input{
-  width:100%;background:rgba(0,0,0,.5);border:1px solid var(--wire-soft);
-  color:var(--ice);font-family:var(--f-data);font-size:11.5px;
-  padding:11px 13px;border-radius:2px;transition:border-color .2s,box-shadow .2s;outline:none;letter-spacing:.04em;
-}
-.field-input:focus{border-color:rgba(232,217,200,.28);box-shadow:0 0 0 3px rgba(232,217,200,.04)}
-.field-input::placeholder{color:rgba(46,69,88,.8);letter-spacing:.06em}
-.field-input.pw{letter-spacing:.22em}
-.field-input.pw::placeholder{letter-spacing:.06em}
-.auth-error{
-  display:none;padding:10px 12px;background:rgba(239,68,68,.06);
-  border:1px solid rgba(239,68,68,.2);border-radius:2px;
-  font-family:var(--f-data);font-size:9.5px;letter-spacing:.04em;color:rgba(239,68,68,.8);margin-bottom:14px;
-}
-.auth-error.show{display:block}
-.btn-auth{
-  position:relative;overflow:hidden;width:100%;padding:13px;
-  background:var(--ice);color:#080808;border:none;border-radius:2px;cursor:pointer;
-  font-family:var(--f-data);font-size:10.5px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;
-  transition:filter .25s,box-shadow .25s,transform .15s;
-  box-shadow:0 0 0 1px rgba(232,217,200,.2),0 8px 28px rgba(232,217,200,.07);
-}
-.btn-auth::after{
-  content:'';position:absolute;inset:0;
-  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.15) 50%,transparent 70%);
-  transform:translateX(-150%);transition:transform .55s ease;
-}
-.btn-auth:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 0 0 1px rgba(232,217,200,.35),0 10px 32px rgba(232,217,200,.12)}
-.btn-auth:hover:not(:disabled)::after{transform:translateX(150%)}
-.btn-auth:disabled{opacity:.5;cursor:not-allowed}
-.btn-auth:active:not(:disabled){transform:scale(.98)}
-.auth-footnote{
-  margin-top:18px;font-family:var(--f-data);font-size:8px;letter-spacing:.16em;
-  text-transform:uppercase;color:rgba(232,217,200,.18);text-align:center;
-}
-
-/* ══ PAGE 2: MODULES ══ */
-#page-modules{flex-direction:column;padding:54px 0 0}
-.modules-bg-grid{
-  position:fixed;inset:0;pointer-events:none;
-  background-image:linear-gradient(var(--wire-soft) 1px,transparent 1px),linear-gradient(90deg,var(--wire-soft) 1px,transparent 1px);
-  background-size:80px 80px;opacity:.25;
-  mask-image:radial-gradient(ellipse 80% 80% at 50% 30%,black 40%,transparent 100%);
-}
-.modules-bg-glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 60% 40% at 50% 20%,rgba(232,217,200,.02) 0%,transparent 55%)}
-.cls-strip{
-  background:rgba(16,185,129,.04);border-bottom:1px solid rgba(16,185,129,.08);
-  padding:7px 0;text-align:center;font-family:var(--f-data);font-size:8px;
-  letter-spacing:.25em;text-transform:uppercase;color:rgba(16,185,129,.45);position:relative;z-index:10;
-}
-.user-bar{
-  display:flex;align-items:center;justify-content:space-between;padding:12px 48px;
-  border-bottom:1px solid var(--wire-soft);background:rgba(8,8,8,.85);
-  backdrop-filter:blur(12px);position:relative;z-index:10;
-}
-.user-bar-info{display:flex;align-items:center;gap:18px}
-.user-bar-email{font-family:var(--f-data);font-size:9px;letter-spacing:.1em;color:rgba(232,217,200,.45)}
-.user-bar-badge{
-  font-family:var(--f-data);font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;
-  padding:3px 8px;border-radius:2px;background:rgba(16,185,129,.08);
-  border:1px solid rgba(16,185,129,.18);color:rgba(16,185,129,.7);
-}
-.user-bar-signout{
-  font-family:var(--f-data);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
-  color:rgba(232,217,200,.25);background:none;border:1px solid var(--wire-soft);
-  padding:6px 14px;border-radius:2px;transition:color .2s,border-color .2s;
-}
-.user-bar-signout:hover{color:rgba(239,68,68,.6);border-color:rgba(239,68,68,.2)}
-.modules-section{max-width:1100px;margin:0 auto;padding:60px 48px 100px;position:relative;z-index:10}
-.modules-eyebrow{
-  font-family:var(--f-data);font-size:9px;letter-spacing:.28em;text-transform:uppercase;
-  color:rgba(232,217,200,.4);margin-bottom:14px;display:flex;align-items:center;gap:10px;
-}
-.modules-eyebrow::before{content:'';display:block;width:22px;height:1px;background:var(--ice);opacity:.22}
-.modules-h2{
-  font-family:var(--f-display);font-size:clamp(28px,4vw,48px);
-  letter-spacing:.04em;text-transform:uppercase;color:var(--ice);margin-bottom:12px;line-height:1.05;
-}
-.modules-lead{
-  font-family:var(--f-serif);font-size:15px;font-weight:300;
-  color:rgba(232,217,200,.4);line-height:1.8;max-width:560px;margin-bottom:52px;
-}
-.mod-grid{
-  display:grid;grid-template-columns:repeat(2,1fr);gap:2px;
-  border:1px solid var(--wire-soft);border-radius:4px;overflow:hidden;
-}
-.mod-card{
-  padding:32px 30px;background:rgba(13,13,13,.7);position:relative;overflow:hidden;
-  border-right:1px solid var(--wire-soft);border-bottom:1px solid var(--wire-soft);transition:background .25s;
-}
-.mod-card:nth-child(even){border-right:none}
-.mod-card:nth-last-child(-n+2){border-bottom:none}
-.mod-card:hover{background:rgba(232,217,200,.025)}
-.mod-card::before,.mod-card::after{
-  content:'';position:absolute;width:8px;height:8px;
-  border-color:rgba(232,217,200,.2);border-style:solid;opacity:0;transition:opacity .25s;
-}
-.mod-card::before{top:-1px;left:-1px;border-width:1.5px 0 0 1.5px}
-.mod-card::after{bottom:-1px;right:-1px;border-width:0 1.5px 1.5px 0}
-.mod-card:hover::before,.mod-card:hover::after{opacity:1}
-.mod-status{
-  position:absolute;top:20px;right:20px;font-family:var(--f-data);font-size:7px;
-  letter-spacing:.14em;text-transform:uppercase;padding:3px 8px;border-radius:2px;
-}
-.mod-status.dev{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);color:rgba(245,158,11,.7)}
-.mod-status.restricted{background:rgba(232,217,200,.04);border:1px solid var(--wire-soft);color:rgba(232,217,200,.3)}
-.mod-status.planned{background:rgba(46,69,88,.15);border:1px solid rgba(46,69,88,.35);color:var(--muted)}
-.mod-icon{
-  width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;
-  margin-bottom:18px;background:rgba(232,217,200,.04);border:1px solid var(--wire-soft);
-  color:rgba(232,217,200,.5);transition:filter .3s,border-color .3s;
-}
-.mod-card:hover .mod-icon{border-color:var(--wire);filter:drop-shadow(0 0 8px rgba(232,217,200,.12))}
-.mod-name{font-family:var(--f-display);font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:var(--ice);margin-bottom:4px}
-.mod-tagline{font-family:var(--f-data);font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(232,217,200,.3);margin-bottom:12px}
-.mod-body{font-family:var(--f-serif);font-size:13.5px;font-weight:300;color:rgba(232,217,200,.42);line-height:1.7;margin-bottom:18px}
-.mod-notice{
-  padding:11px 13px;background:rgba(0,0,0,.3);border:1px solid var(--wire-soft);
-  border-left:2px solid rgba(245,158,11,.3);border-radius:2px;
-  font-family:var(--f-data);font-size:9px;letter-spacing:.04em;color:rgba(245,158,11,.6);
-  line-height:1.65;margin-bottom:14px;
-}
-.mod-notice.restricted-notice{border-left-color:rgba(232,217,200,.15);color:rgba(232,217,200,.28)}
-.mod-notice.planned-notice{border-left-color:rgba(46,69,88,.5);color:rgba(46,69,88,.8)}
-.mod-pricing-link{
-  display:inline-flex;align-items:center;gap:7px;font-family:var(--f-data);font-size:9.5px;
-  letter-spacing:.12em;text-transform:uppercase;color:rgba(232,217,200,.45);
-  padding:8px 14px;border:1px solid var(--wire-soft);border-radius:2px;
-  background:rgba(232,217,200,.03);transition:color .2s,border-color .2s,background .2s;
-}
-.mod-pricing-link:hover{color:var(--ice);border-color:var(--wire);background:rgba(232,217,200,.06)}
-.mod-pricing-link svg{opacity:.5;transition:transform .2s,opacity .2s}
-.mod-pricing-link:hover svg{transform:translateX(3px);opacity:.9}
-.mod-specs{
-  display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;
-  padding-top:14px;border-top:1px solid var(--wire-soft);
-}
-.mod-spec{font-family:var(--f-data);font-size:8px;letter-spacing:.1em;color:rgba(46,69,88,.9);text-transform:uppercase}
-.mod-spec span{color:rgba(232,217,200,.32)}
-.compliance-row{
-  margin-top:52px;padding:12px 0;border-top:1px solid var(--wire-soft);
-  font-family:var(--f-data);font-size:7.5px;letter-spacing:.18em;text-transform:uppercase;
-  color:rgba(232,217,200,.15);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
-}
-.access-banner{max-width:1100px;margin:0 auto;padding:0 48px;position:relative;z-index:10;margin-bottom:-20px}
-.access-banner-inner{
-  padding:18px 24px;background:rgba(14,165,233,.04);border:1px solid rgba(14,165,233,.1);
-  border-radius:3px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
-}
-.access-banner-text{font-family:var(--f-data);font-size:9px;letter-spacing:.1em;color:rgba(14,165,233,.55);text-transform:uppercase}
-.access-banner-text strong{color:rgba(14,165,233,.8);display:block;font-size:10.5px;margin-bottom:2px}
-.btn-demo{
-  display:inline-flex;align-items:center;gap:7px;padding:10px 20px;
-  background:transparent;color:rgba(232,217,200,.5);border:1px solid var(--wire);border-radius:2px;
-  font-family:var(--f-data);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
-  transition:border-color .2s,color .2s,background .2s;
-}
-.btn-demo:hover{border-color:rgba(232,217,200,.28);color:var(--ice);background:rgba(232,217,200,.04)}
-
-/* ── KEYFRAMES ── */
-@keyframes authReveal{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-@keyframes logoBreathe{0%,100%{filter:drop-shadow(0 0 10px rgba(232,217,200,.04))}50%{filter:drop-shadow(0 0 20px rgba(232,217,200,.1))}}
-@keyframes pulseSoft{0%,100%{opacity:.65}50%{opacity:1}}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-.fu  {opacity:0;animation:fadeUp .65s        var(--ease-out5) forwards}
-.fu-1{opacity:0;animation:fadeUp .65s  .08s  var(--ease-out5) forwards}
-.fu-2{opacity:0;animation:fadeUp .65s  .16s  var(--ease-out5) forwards}
-.fu-3{opacity:0;animation:fadeUp .65s  .24s  var(--ease-out5) forwards}
-.fu-4{opacity:0;animation:fadeUp .65s  .32s  var(--ease-out5) forwards}
-
-@media(max-width:700px){
-  .mod-grid{grid-template-columns:1fr}
-  .mod-card{border-right:none}
-  .mod-card:nth-last-child(-n+2){border-bottom:1px solid var(--wire-soft)}
-  .mod-card:last-child{border-bottom:none}
-  .user-bar{padding:10px 20px}
-  .modules-section{padding:40px 20px 80px}
-  .access-banner{padding:0 20px}
-  .nav{padding:0 20px}
-}
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .auth-wrap,.fu,.fu-1,.fu-2,.fu-3,.fu-4{opacity:1;transform:none}
-}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src https://prexus-intelligence.onrender.com; script-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Sign in · Prexus Intelligence</title>
+<link rel="stylesheet" href="account.css?v=1">
 </head>
 <body>
-
-<!-- ════════════ NAV ════════════ -->
-<nav class="nav" id="main-nav">
-  <a href="index.html" class="nav-logo">
-    <div class="nav-logo-icon">
-      <img src="logo.png" alt="Prexus" style="width:32px;height:32px;object-fit:contain;display:block"/>
-    </div>
-    <div>
-      <div class="nav-wordmark">PREXUS</div>
-      <div class="nav-product">Intelligence Platform</div>
-    </div>
-  </a>
-  <div class="nav-right">
-    <a href="index.html" class="nav-back-link">
-      <svg width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.2">
-        <path d="M5 1L2 4.5L5 8"/>
-      </svg>
-      Home
-    </a>
-    <div class="nav-status-cluster">
-      <div class="nav-status-dot"></div>
-      <span class="nav-status-text">EARLY ACCESS</span>
-    </div>
-    <div class="nav-clock" id="nav-clock">--:--:-- UTC</div>
-  </div>
-</nav>
-
-<!-- ════════════ PAGE 1: AUTH ════════════ -->
-<div id="page-auth" class="page">
-  <div class="auth-bg-grid" aria-hidden="true"></div>
-  <div class="auth-bg-glow"  aria-hidden="true"></div>
-
-  <div class="auth-wrap">
-    <div class="auth-logo">
-      <div>
-        <div class="auth-logo-mark">PREXUS</div>
-        <div class="auth-logo-sub">Sovereign Intelligence Platform</div>
-      </div>
-      <div class="auth-logo-divider"></div>
-      <div style="font-family:var(--f-data);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:rgba(232,217,200,.3)">
-        Secure<br/>Access
-      </div>
-    </div>
-
-    <div class="auth-card">
-      <div class="auth-card-head">
-        <div class="auth-card-head-label">
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.2">
-            <rect x="1.5" y="5" width="8" height="5.5" rx="1"/>
-            <path d="M3.5 5V3.5a2 2 0 0 1 4 0V5"/>
-          </svg>
-          Authorized Access Only
+<main class="shell">
+<section class="panel">
+  <a class="brand" href="index.html" aria-label="Prexus Intelligence home"><img width="42" height="42" src="logo.png" alt=""><span>PREXUS<small>INTELLIGENCE</small></span></a>
+  <div class="content">
+    <section id="page-auth" class="page active">
+      <h1 id="auth-title" tabindex="-1">Welcome back</h1>
+      <p class="lead" id="auth-lead">Sign in to your Prexus workspace.</p>
+      <form id="auth-form" method="post">
+        <div class="field" id="field-name" hidden>
+          <label for="inp-name">Full name</label>
+          <div class="entry"><input id="inp-name" autocomplete="name" placeholder="Your name" disabled maxlength="120"></div>
         </div>
-        <div style="display:flex;align-items:center;gap:5px">
-          <div class="nav-status-dot"></div>
-          <span style="font-family:var(--f-data);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:rgba(16,185,129,.5)" id="api-status-text">CHECKING…</span>
+        <div class="field" id="field-email">
+          <label for="inp-email">Email address</label>
+          <div class="entry"><input id="inp-email" type="email" inputmode="email" autocomplete="username" placeholder="you@company.com" maxlength="254" required></div>
         </div>
-      </div>
-
-      <div class="auth-card-body">
-        <div class="auth-tabs">
-          <button class="auth-tab active" id="tab-login"    onclick="setMode('login')">Sign In</button>
-          <button class="auth-tab"        id="tab-register" onclick="setMode('register')">Register</button>
-        </div>
-
-        <form id="auth-form" onsubmit="handleAuth(event)">
-          <div class="field-group">
-            <div id="field-name" style="display:none">
-              <label class="field-label" for="inp-name">Full Name <span class="field-req">*</span></label>
-              <input type="text" id="inp-name" class="field-input" placeholder="FULL NAME" autocomplete="name"/>
-            </div>
-            <div>
-              <label class="field-label" for="inp-email">Email Address <span class="field-req">*</span></label>
-              <input type="email" id="inp-email" class="field-input" placeholder="you@org.gov" required autocomplete="email"/>
-            </div>
-            <div>
-              <label class="field-label" for="inp-pw">Password <span class="field-req">*</span></label>
-              <input type="password" id="inp-pw" class="field-input pw" placeholder="••••••••" required minlength="6" autocomplete="current-password"/>
-            </div>
+        <div class="field" id="field-pw">
+          <div class="caption"><label id="pw-label" for="inp-pw">Password</label><button id="forgot" type="button">Forgot password?</button></div>
+          <div class="entry">
+            <input type="password" id="inp-pw" autocomplete="current-password" placeholder="Enter your password" required>
+            <button class="eye" id="reveal" type="button" aria-label="Show password" aria-pressed="false">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+                <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/><path d="M4 4L20 20"/>
+              </svg>
+            </button>
           </div>
-          <div class="auth-error" id="auth-error"></div>
-          <button type="submit" class="btn-auth" id="auth-btn">Sign In</button>
-        </form>
-      </div>
-
-      <div class="auth-card-foot">
-        <span class="auth-card-foot-text">Access managed by Prexus</span>
-        <span class="auth-card-foot-text">Prexus v2.0</span>
-      </div>
-    </div>
-
-    <p class="auth-footnote">Cloud pilot outside India. Use public locations only.</p>
+          <p class="hint" id="pw-hint" hidden>Use at least 12 characters.</p>
+        </div>
+        <div class="field" id="field-confirm" hidden>
+          <label for="inp-confirm">Confirm new password</label>
+          <div class="entry"><input type="password" id="inp-confirm" autocomplete="new-password" disabled></div>
+        </div>
+        <div class="auth-error" id="auth-error" role="alert"></div>
+        <div class="notice" id="auth-notice" role="status" hidden></div>
+        <button class="primary" type="submit" id="auth-btn">Sign in</button>
+      </form>
+      <p class="switch"><span id="switch-caption">New to Prexus?</span> <button type="button" id="switch">Create an account</button></p>
+    </section>
+    <section id="page-modules" class="page">
+      <h1>Workspace</h1>
+      <p class="lead" id="user-email-display"></p>
+      <h2>Meteorium</h2>
+      <p>Explore climate risk, weather forecasts and satellite fire detections.</p>
+      <p class="hint">Cloud pilot hosted outside India. Use public locations only. Scenario estimates are illustrative.</p>
+      <a href="meteorium.html?demo=0" class="primary">Open Meteorium</a>
+      <div class="links"><a href="meteorium.html?demo=1">Sample data</a><a href="pricing.html">Plans</a><a href="claude.html">Personal API key</a></div>
+      <p class="hint">Also in development · Healtho, Raksha and Artha</p>
+      <button class="switch" id="sign-out" type="button">Sign out</button>
+    </section>
   </div>
-</div>
-
-<!-- ════════════ PAGE 2: MODULES ════════════ -->
-<div id="page-modules" class="page">
-  <div class="modules-bg-grid" aria-hidden="true"></div>
-  <div class="modules-bg-glow"  aria-hidden="true"></div>
-
-  <div class="cls-strip">Early access · Public locations only · No confidential data</div>
-
-  <div class="user-bar fu">
-    <div class="user-bar-info">
-      <span class="user-bar-email" id="user-email-display">—</span>
-      <span class="user-bar-badge">Authenticated</span>
-    </div>
-    <button class="user-bar-signout" onclick="signOut()">Sign Out</button>
-  </div>
-
-  <div class="access-banner" style="padding-top:40px">
-    <div class="access-banner-inner fu-1">
-      <div class="access-banner-text">
-        <strong>Early Access Program — Registration Open</strong>
-        Modules are in active development. Book a guided demonstration to discuss procurement and timeline.
-      </div>
-      <a href="demo.html" class="btn-demo">Book a Demo →</a>
-    </div>
-  </div>
-
-  <div class="modules-section">
-    <div class="modules-eyebrow fu-2">Platform Intelligence Suite</div>
-    <h2 class="modules-h2 fu-2">Intelligence<br/>Modules</h2>
-    <p class="modules-lead fu-3">
-      Meteorium is open for evaluation. Permissions determine which features you can use.
-    </p>
-
-    <div class="mod-grid">
-
-      <!-- METEORIUM -->
-      <div class="mod-card fu">
-        <span class="mod-status dev">Early Access</span>
-        <div class="mod-icon">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.1">
-            <circle cx="10" cy="10.5" r="4.5"/>
-            <circle cx="10" cy="10.5" r="8.5" stroke-dasharray="3.5 4.5" opacity=".4"/>
-            <circle cx="10" cy="2" r="1.5" fill="currentColor" stroke="none" opacity=".8"/>
-            <line x1="10" y1="3.5" x2="10" y2="6" opacity=".5"/>
-          </svg>
-        </div>
-        <div class="mod-name">Meteorium</div>
-        <div class="mod-tagline">Climate Risk Intelligence</div>
-        <div class="mod-body">Compare fire detections and weather forecasts at public sites. Inspect coverage and export the source evidence for review.</div>
-        <div class="mod-notice">Use public data only. Scenario estimates are illustrative and have not been validated for lending decisions.</div>
-        <a href="meteorium.html?demo=0" class="mod-pricing-link" style="font-size:13px;color:var(--ice);padding:12px 16px">Open Meteorium →</a>
-        <a href="meteorium.html?demo=1" class="mod-pricing-link">Explore sample data</a>
-        <a href="pricing.html" class="mod-pricing-link">
-          View Pricing &amp; Plans
-          <svg width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 4.5h6M5 1.5l3 3-3 3"/></svg>
-        </a>
-        <div class="mod-specs">
-          <span class="mod-spec">Evidence <span>JSON</span></span>
-          <span class="mod-spec">Refresh <span>10 min</span></span>
-        </div>
-      </div>
-
-      <!-- HEALTHO -->
-      <div class="mod-card fu-1">
-        <span class="mod-status dev">In Development</span>
-        <div class="mod-icon">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.1">
-            <circle cx="10" cy="10" r="8" opacity=".35"/>
-            <path d="M2 10L6 10L8.5 4L11 16L13 7.5L15.5 10L18 10" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="mod-name">Healtho</div>
-        <div class="mod-tagline">Health Risk Intelligence</div>
-        <div class="mod-body">Epidemiological forecasting, outbreak vector analysis, and pandemic probability modeling across 190+ jurisdictions. Healthcare system stress modeling under concurrent crisis scenarios.</div>
-        <div class="mod-notice">Currently in development. Healtho requires Healthcare CISO-level authorization and formal procurement agreement. Contact your Prexus deployment liaison for onboarding.</div>
-        <div class="mod-specs">
-          <span class="mod-spec">Coverage <span>190+ Jurisdictions</span></span>
-          <span class="mod-spec">Auth <span>Level 4</span></span>
-          <span class="mod-spec">Procurement <span>Required</span></span>
-        </div>
-      </div>
-
-      <!-- RAKSHA -->
-      <div class="mod-card fu-2">
-        <span class="mod-status restricted">Clearance Required</span>
-        <div class="mod-icon">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.1">
-            <path d="M10 1.5L18 4.8L18 11.5C18 15.5 14.5 18.5 10 20C5.5 18.5 2 15.5 2 11.5L2 4.8Z"/>
-            <circle cx="10" cy="11" r="3" opacity=".6"/>
-            <circle cx="10" cy="11" r="1" fill="currentColor" stroke="none"/>
-          </svg>
-        </div>
-        <div class="mod-name">Raksha</div>
-        <div class="mod-tagline">Strategic Intelligence</div>
-        <div class="mod-body">Strategic asset movement, geopolitical threat vector modeling, military geospatial analytics, and conflict risk simulation. Designed for verified defense and national security organizations.</div>
-        <div class="mod-notice restricted-notice">Access restricted to defense-cleared personnel and authorized government entities. Requires DoD Level-5 equivalent clearance verification and a signed Master Service Agreement.</div>
-        <div class="mod-specs">
-          <span class="mod-spec">Classification <span>Restricted</span></span>
-          <span class="mod-spec">Auth <span>Level 5</span></span>
-          <span class="mod-spec">MSA <span>Required</span></span>
-        </div>
-      </div>
-
-      <!-- ARTHA -->
-      <div class="mod-card fu-3">
-        <span class="mod-status planned">Planned</span>
-        <div class="mod-icon">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.1">
-            <path d="M2 19L18 19" opacity=".3"/>
-            <rect x="2.5" y="13" width="3.5" height="6"  rx=".4"/>
-            <rect x="8.2"  y="9"  width="3.5" height="10" rx=".4" opacity=".7"/>
-            <rect x="14"   y="5"  width="3.5" height="14" rx=".4" opacity=".45"/>
-            <path d="M4.2 13L10 9L15.7 5" opacity=".3" stroke-dasharray="1.5 2"/>
-          </svg>
-        </div>
-        <div class="mod-name">Artha</div>
-        <div class="mod-tagline">Economic Intelligence</div>
-        <div class="mod-body">Macro-economic signal fusion, trade flow disruption modeling, currency risk analysis, and supply chain stress mapping across global corridors.</div>
-        <div class="mod-notice planned-notice">Artha is currently in the architectural design phase. Expected to enter development following the Meteorium general availability milestone. Register interest for early access.</div>
-        <div class="mod-specs">
-          <span class="mod-spec">Status <span>Architecture Phase</span></span>
-          <span class="mod-spec">ETA <span>Post-Meteorium GA</span></span>
-        </div>
-      </div>
-
-    </div><!-- /mod-grid -->
-
-    <div class="compliance-row fu-4">
-      <span>Hosted pilot · Services in the United States and Singapore</span>
-      <span>Access managed by Prexus · Prexus Systems © 2026</span>
-    </div>
-  </div>
-</div>
-
-
-<script>
-'use strict';
-
-const API = 'https://prexus-intelligence.onrender.com';
-let authMode   = 'login';
-let sessionUser = null;
-
-/* ── PAGE ROUTING ── */
-function navigate(id) {
-  document.querySelectorAll('.page').forEach(p => { p.classList.remove('active'); p.style.display = ''; });
-  const el = document.getElementById('page-' + id);
-  if (el) el.classList.add('active');
-}
-
-/* ── NAV CLOCK ── */
-(function() {
-  const el  = document.getElementById('nav-clock');
-  if (!el) return;
-  const pad = n => String(n).padStart(2, '0');
-  const tick = () => { const d = new Date(); el.textContent = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`; };
-  tick(); setInterval(tick, 1000);
-})();
-
-/* ── API HEALTH ── */
-async function checkApi() {
-  const txt = document.getElementById('api-status-text');
-  try {
-    const r = await fetch(API + '/ready', { cache: 'no-store', signal: AbortSignal.timeout(45000) });
-    const state = r.ok ? await r.json() : null;
-    if (txt) txt.textContent = state?.status === 'ready' && state.db === 'ok' ? 'API ONLINE' : 'API UNAVAILABLE';
-  } catch (_) { if (txt) txt.textContent = 'API UNAVAILABLE'; }
-}
-
-/* ── MODE TOGGLE ── */
-function setMode(mode) {
-  authMode = mode;
-  document.getElementById('inp-name').required = mode === 'register';
-  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
-  document.getElementById('tab-register').classList.toggle('active', mode === 'register');
-  document.getElementById('auth-btn').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
-  document.getElementById('field-name').style.display = mode === 'register' ? 'block' : 'none';
-  document.getElementById('inp-pw').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
-  document.getElementById('auth-error').className = 'auth-error';
-}
-
-/* ── AUTH SUBMIT ── */
-async function handleAuth(e) {
-  e.preventDefault();
-  const email    = document.getElementById('inp-email').value.trim();
-  const password = document.getElementById('inp-pw').value;
-  const errEl    = document.getElementById('auth-error');
-  const btn      = document.getElementById('auth-btn');
-
-  errEl.className = 'auth-error';
-  btn.disabled    = true;
-  btn.textContent = authMode === 'login' ? 'Authenticating…' : 'Creating Account…';
-
-  try {
-    const registering = authMode === 'register';
-    const body = {email, password};
-    if (registering) body.full_name = document.getElementById('inp-name').value.trim();
-    const response = await fetch(API + (registering ? '/register' : '/login'), {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify(body), signal: AbortSignal.timeout(45000)
-    });
-    const userData = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(userData?.error || 'Could not verify access. Please try again.');
-    if (!validUser(userData?.user) || typeof userData?.token !== 'string' || !userData.token.trim()) {
-      throw new Error('No session was issued. Please sign in again.');
-    }
-    document.getElementById('inp-pw').value = '';
-    localStorage.removeItem('prx_demo');
-    localStorage.setItem('prx_user', JSON.stringify(userData.user));
-    localStorage.setItem('prx_token', userData.token);
-    sessionUser = userData.user;
-    enterModules();
-
-  } catch (err) {
-    errEl.textContent  = '✕  ' + (err.message || 'Authentication error. Please try again.');
-    errEl.className    = 'auth-error show';
-  } finally {
-    btn.disabled    = false;
-    btn.textContent = authMode === 'login' ? 'Sign In' : 'Create Account';
-  }
-}
-
-/* ── ENTER MODULES ── */
-function enterModules() {
-  const emailDisplay = document.getElementById('user-email-display');
-  if (emailDisplay && sessionUser) emailDisplay.textContent = sessionUser.email;
-  navigate('modules');
-}
-
-/* ── SIGN OUT ── */
-function signOut() {
-  localStorage.removeItem('prx_token');
-  localStorage.removeItem('prx_user');
-  localStorage.removeItem('prx_demo');
-  document.getElementById('inp-pw').value = '';
-  document.getElementById('user-email-display').textContent = '';
-  sessionUser = null;
-  navigate('auth');
-}
-
-/* ── INIT ── */
-function validUser(user) {
-  return !!user && typeof user.id === 'string' && !!user.id && typeof user.email === 'string' && !!user.email;
-}
-
-async function restoreSession() {
-  navigate('auth');
-  const token = localStorage.getItem('prx_token');
-  if (!token) return;
-  if (token.startsWith('sim_') || token.startsWith('eyJhbGciOiJub25lIn0.')) return signOut();
-  try {
-    const response = await fetch(API + '/me', {
-      headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', signal: AbortSignal.timeout(30000)
-    });
-    if (token !== localStorage.getItem('prx_token') || sessionUser) return;
-    if (response.status === 401 || response.status === 403) return signOut();
-    if (!response.ok) return;
-    const user = await response.json();
-    if (token !== localStorage.getItem('prx_token') || sessionUser || !validUser(user)) return;
-    sessionUser = user;
-    localStorage.setItem('prx_user', JSON.stringify(user));
-    enterModules();
-  } catch (_) {
-    // Keep the sign-in form available during a cold start.
-  }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  checkApi();
-  restoreSession();
-});
-</script>
+  <footer class="foot"><a href="index.html">← Back to Prexus</a><a href="demo.html">Book a demo ↗</a></footer>
+</section>
+<aside class="hero" aria-hidden="true">
+  <svg viewBox="0 0 760 950" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#061829"/><stop offset=".29" stop-color="#0d4050"/><stop offset=".53" stop-color="#60c2b8"/><stop offset="1" stop-color="#041929"/></linearGradient>
+      <radialGradient id="halo"><stop stop-color="#fef2c6" stop-opacity=".58"/><stop offset="1" stop-color="#83ffe1" stop-opacity="0"/></radialGradient>
+      <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fffce7"/><stop offset="1" stop-color="#ffcb95"/></linearGradient>
+      <linearGradient id="night" x2="0" y2="1"><stop stop-color="#041125" stop-opacity="0"/><stop offset="1" stop-color="#041527" stop-opacity=".96"/></linearGradient>
+      <pattern id="grid" width="76" height="76" patternUnits="userSpaceOnUse"><path d="M76 0H0V76" stroke="#cffaf0" stroke-opacity=".13" fill="none"/></pattern>
+    </defs>
+    <path fill="url(#sky)" d="M0 0H760V950H0z"/>
+    <circle fill="url(#halo)" cx="453" cy="366" r="340"/>
+    <path fill="url(#grid)" d="M0 0H760V950H0z"/>
+    <g stroke="#d6fff1" stroke-width=".8" fill="none" opacity=".45">
+      <circle cx="453" cy="366" r="205" stroke-dasharray="1.5 6"/>
+      <circle cx="453" cy="366" r="145"/>
+      <path d="M453 38V660M58 366H733M445 161h16m-8-8v16M241 366h14m-7-7v14"/>
+    </g>
+    <circle cx="453" cy="366" r="90" fill="url(#sun)"/>
+    <g id="terrain"></g>
+    <rect y="540" width="760" height="410" fill="url(#night)"/>
+  </svg>
+  <div class="hero-title"><span>Climate intelligence</span><p>Meteorium</p></div>
+</aside>
+</main>
+<script src="account.js?v=1"></script>
+<script src="access.js?v=1"></script>
 </body>
 </html>

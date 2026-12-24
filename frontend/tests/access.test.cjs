@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 function portal(file, fetch) {
   const src = read(file);
-  const blocks = src.split('<script>');
+  const blocks = file==='landing.html' ? ['',read('account.js')+'\n'+read('access.js')] : src.split('<script>');
   assert.equal(blocks.length, 2);
   const elements = new Map(), memory = new Map();
   function el(id) {
@@ -22,7 +22,7 @@ function portal(file, fetch) {
     return elements.get(id);
   }
   const ctx = {
-    fetch, AbortSignal, setInterval(){}, window:{},
+    fetch, AbortSignal, TextEncoder, setInterval(){}, window:{},
     localStorage:{getItem:k=>memory.get(k)||null, setItem:(k,v)=>memory.set(k,v), removeItem:k=>memory.delete(k)},
     document:{getElementById:el, querySelector:el, querySelectorAll:()=>[], addEventListener(){}}
   };
@@ -111,4 +111,56 @@ test('a demo request displays only a confirmed server reference and retains fiel
       assert.equal(el('d-email').value,user.email);
     }
   }
+});
+
+test('recovery requests only transmit email and never issue a session', async()=>{
+  for (const status of [503,202]) {
+    const calls=[];
+    const {ctx,el,memory}=portal('landing.html',async(url,opts)=>{
+      calls.push([url,JSON.parse(opts.body)]);return response(status,{});
+    });
+    ctx.setMode('forgot');
+    el('inp-email').value=user.email;
+    el('inp-pw').value='must-never-be-submitted';
+    await ctx.handleAuth(event);
+    assert.deepEqual(calls,[['https://prexus-intelligence.onrender.com/auth/forgot-password',{email:user.email}]]);
+    assert.equal(memory.size,0);
+    if(status===503) assert.match(el('auth-error').textContent,/unavailable/);
+    else assert.match(el('auth-notice').textContent,/15 minutes/);
+  }
+});
+
+test('consume the fragment before session restoration and require matching passwords', async()=>{
+  const token='x'.repeat(43), password='correct horse example';
+  const calls=[];
+  const {ctx,memory,el}=portal('landing.html',async(url,opts)=>{
+    calls.push([url,JSON.parse(opts.body)]);return response(204,{});
+  });
+  let cleaned;
+  ctx.window.location={hash:'#reset='+token,pathname:'/frontend/landing.html'};
+  ctx.window.history={replaceState(a,b,path){cleaned=path;}};
+  memory.set('prx_token','prior');
+  ctx.startAccess();
+  assert.equal(cleaned,'/frontend/landing.html');
+  assert.equal(el('inp-email').disabled,true);
+  el('inp-pw').value=password;
+  await ctx.handleAuth(event);
+  assert.equal(calls.length,0);
+  el('inp-confirm').value=password;
+  await ctx.handleAuth(event);
+  assert.deepEqual(calls,[['https://prexus-intelligence.onrender.com/auth/reset-password',{password,token}]]);
+  assert.equal(memory.size,0);
+  assert.equal(el('inp-pw').value,'');
+  assert.equal(el('auth-btn').textContent,'Sign in');
+});
+
+test('account pages load local scripts only and reject browser form submission',()=>{
+  for(const file of ['landing.html','claude.html']){
+    const src=read(file);
+    assert.match(src,/form-action 'none'/);
+    assert.match(src,/script-src 'self';/);
+    assert.doesNotMatch(src,/API ONLINE|Authorized Access Only|<script src="https?:/i);
+    for(const [,path] of src.matchAll(/<script src="([^"?]+)/g))new vm.Script(read(path));
+  }
+  assert.doesNotMatch(read('personal-key.js'),/setItem\(/);
 });
