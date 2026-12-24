@@ -329,6 +329,9 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 	go cleanupLimiters(ctx)
+	if os.Getenv("METEORIUM_VERIFY_AI") == "1" {
+		go verifyModelAccess(ctx, sharedAIClient)
+	}
 	if os.Getenv("METEORIUM_VERIFY_FEEDS") == "1" {
 		go verifyFeeds(ctx)
 	}

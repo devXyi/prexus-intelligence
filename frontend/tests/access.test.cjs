@@ -164,3 +164,49 @@ test('account pages load local scripts only and reject browser form submission',
   }
   assert.doesNotMatch(read('personal-key.js'),/setItem\(/);
 });
+
+// On runners with Chrome, enforce the real CSP and test both breakpoints.
+// Only these local files are served. No form submission or network login.
+test('browser opens recovery links, switches modes and fits mobile and desktop',async t=>{
+  const chrome = ['/usr/bin/google-chrome','/usr/bin/google-chrome-stable'].find(p=>fs.existsSync(p));
+  if(!chrome) return t.skip('Chrome unavailable');
+  const http=require('node:http'), os=require('node:os');
+  const run=require('node:util').promisify(require('node:child_process').execFile);
+  const files={'landing.html':'text/html','account.css':'text/css','account.js':'text/javascript','access.js':'text/javascript','logo.png':'image/png'};
+  const server=http.createServer((req,res)=>{
+    const file=req.url.split('?')[0].slice(1);
+    if(file==='verify.js'){
+      res.writeHead(200,{'Content-Type':'text/javascript'});
+      return res.end(`document.addEventListener("DOMContentLoaded",()=>{
+        const visible=id=>document.getElementById(id).getBoundingClientRect().width>0;
+        const fits=()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth;
+        const button=id=>document.getElementById(id).click();
+        if(location.hash || !visible('inp-confirm') || visible('inp-email') || !fits()) return;
+        button('switch');
+        if(!visible('forgot') || !visible('inp-email') || !fits()) return;
+        button('switch');
+        if(!visible('inp-name') || visible('forgot') || !fits()) return;
+        button('switch');
+        button('forgot');
+        if(visible('inp-pw') || !visible('inp-email') || !fits()) return;
+        const wide=matchMedia('(min-width:861px)').matches;
+        if(wide && !document.querySelector('#terrain path')) return;
+        document.body.dataset.checked=wide?'desktop':'mobile';
+      });`);
+    }
+    if(!Object.hasOwn(files,file)){res.writeHead(404);return res.end();}
+    res.writeHead(200,{'Content-Type':files[file]});
+    if(file==='landing.html')return res.end(read(file).replace('</body>','<script src="verify.js"></script></body>'));
+    res.end(fs.readFileSync(path.join(__dirname,'..',file)));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>server.close());
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'prexus-account-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const url='http://127.0.0.1:'+server.address().port+'/landing.html#reset='+'a'.repeat(43);
+  for(const [width,mode] of [[390,'mobile'],[1440,'desktop']]){
+    const {stdout}=await run(chrome,['--headless','--disable-background-networking','--no-first-run',
+      '--user-data-dir='+dir+'/'+mode,'--window-size='+width+',860','--dump-dom',url],{timeout:25000,maxBuffer:4*1024*1024});
+    assert.ok(stdout.includes('data-checked="'+mode+'"'),mode+' browser recovery flow failed');
+  }
+});

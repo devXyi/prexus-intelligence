@@ -144,3 +144,37 @@ func TestPortalContract(t *testing.T) {
 	}
 	t.Logf("%s", out)
 }
+
+func TestModelAccessChecksAreReadOnlyAndProviderSpecific(t *testing.T) {
+	t.Setenv("OPENAI_BASE_URL", "")
+	t.Setenv("GEMINI_BASE_URL", "")
+	t.Setenv("OPENROUTER_API_KEY", "router-test")
+	t.Setenv("GEMINI_API_KEY", "google-test")
+	calls := 0
+	client := &http.Client{Transport: referenceTransport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		if req.Method != "GET" || req.Body != nil || req.URL.Scheme != "https" || req.URL.RawQuery != "" {
+			t.Fatal("unexpected request")
+		}
+		switch req.URL.Host {
+		case "openrouter.ai":
+			if req.Header.Get("Authorization") != "Bearer router-test" || req.Header.Get("x-goog-api-key") != "" {
+				t.Fatal("OpenRouter credential routing")
+			}
+		case "generativelanguage.googleapis.com":
+			if req.Header.Get("x-goog-api-key") != "google-test" || req.Header.Get("Authorization") != "" {
+				t.Fatal("Gemini credential routing")
+			}
+		default:
+			t.Fatal("unexpected destination")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})}
+	verifyModelAccess(context.Background(), client)
+	t.Setenv("OPENAI_BASE_URL", "http://localhost")
+	t.Setenv("GEMINI_BASE_URL", "http://localhost")
+	verifyModelAccess(context.Background(), client)
+	if calls != 3 {
+		t.Fatalf("expected three hosted checks only, got %d", calls)
+	}
+}
