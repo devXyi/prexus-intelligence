@@ -237,3 +237,7 @@ body.focus-map #selection{bottom:26px}
 }
 @media(max-width:370px){.tool.meto svg,#nav-badge{display:none}.wordmark{font-size:16px}.ni{font-size:12px!important}.tool.meto{padding:0 7px}}
 @media(max-height:510px){#map-hint,#map-count{display:none}#map-actions{display:flex;bottom:8px;top:auto;transform:none}#map-modes{left:var(--space);right:auto;bottom:8px}#selection,#selection.opposite{max-height:calc(100% - 128px);top:65px;left:8px;bottom:auto}}
+
+#configure-agent{font-size:13px;align-self:flex-start}
+.mc-jump{display:block;margin-bottom:15px;padding:10px 13px;background:#102b29;border:1px solid #28534c;border-radius:8px}
+@media(max-width:1060px){#company-link{display:none}}

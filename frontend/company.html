@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://prexus-intelligence.onrender.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Company workspace · Meteorium</title>
+<link rel="stylesheet" href="modules/meteorium/company.css?v=1">
+<script defer src="modules/meteorium/company.js?v=1"></script>
+</head>
+<body>
+<header><a href="meteorium.html?demo=0" class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><ellipse cx="18" cy="18" rx="7" ry="14" transform="rotate(34 18 18)"/><path d="M5 13C9 24 26 29 31 22M7 9C14 9 27 16 29 26"/></svg>Meteorium</a>
+<a class="back" href="meteorium.html?demo=0">← Map</a>
+<a class="avatar" id="avatar" href="#profile" aria-label="Profile and settings">…</a></header>
+<div class="layout">
+<aside>
+ <div class="eyebrow">Workspace</div><strong id="company-name">Loading…</strong>
+ <nav aria-label="Company workspace">
+  <a href="#plan"><svg viewBox="0 0 24 24"><path d="M3 19h18M5 16v-3m5 3V6m5 10V3m5 13V9"/></svg>Monte Carlo</a>
+  <a href="#history"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2"/></svg>Run history</a>
+  <a href="#agent"><svg viewBox="0 0 24 24"><path d="M10 3Q10 12 2 13Q10 14 10 22Q11 12 20 12Q11 12 10 3ZM19 2V8M16 5H22"/></svg>My agent</a>
+  <a href="#profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile &amp; settings</a>
+ </nav>
+ <p class="aside-note">Private to this account. A shared company name does not grant access to another portfolio.</p>
+</aside>
+<main>
+ <div class="deployment">Cloud pilot · Hosted outside India. Use approved, non-sensitive inputs only.</div>
+ <div id="load" role="status">Opening your workspace…</div>
+ <button id="retry" hidden>Reload workspace</button>
+ <section id="profile" hidden>
+  <div class="eyebrow">Account</div><h1>Profile &amp; settings</h1>
+  <p>Choose the identity used on new simulation records.</p>
+  <form class="box" id="profile-form">
+   <h2>Company profile</h2>
+   <div class="grid">
+    <label>Name<input id="full-name" maxlength="120" autocomplete="name" required></label>
+    <label>Company<input id="org-name" maxlength="160" autocomplete="organization" required></label>
+    <label>Sign-in email<input id="email" type="email" readonly></label>
+    <label>Account role<input id="role" readonly></label>
+   </div>
+   <div class="actions"><button class="primary">Save profile</button><a href="#plan">Open Monte Carlo →</a></div>
+   <p id="profile-status" role="status"></p>
+  </form>
+  <div class="box"><h2>Access &amp; data</h2>
+   <div class="setting"><div><b>Personal agent</b><p>Set instructions and connect an existing model.</p></div><a href="#agent">Configure</a></div>
+   <div class="setting" id="personal-claude"><div><b>Claude API key</b><p>Manage personal Anthropic billing for Meto AI.</p></div><a href="claude.html">Manage key</a></div>
+   <div class="setting"><div><b>Account security</b><p>Request a reset by email or close this session.</p></div><div class="actions"><a href="landing.html#forgot">Reset password</a><button id="signout">Sign out</button></div></div>
+  </div>
+ </section>
+ <section id="plan" hidden>
+  <div class="eyebrow">Portfolio analysis</div><h1>Monte Carlo</h1>
+  <p>Estimate the loss across your sites if one event occurs. You supply the damage ranges and financial terms.</p>
+  <div class="notice" id="plan-gate" hidden></div>
+  <form id="plan-form" hidden>
+   <div class="box">
+    <div class="line"><h2>Event assumptions</h2><span id="revision" class="tag"></span></div>
+    <div class="grid">
+     <label>Event name<input id="scenario" required maxlength="120" placeholder="River flood at two plants"></label>
+     <label>Valuation date<input id="as-of" type="date" required></label>
+     <label>Currency · whole units<select id="currency" required><option value="">Choose currency</option><option value="INR">INR · rupees</option><option value="USD">USD · dollars</option></select></label>
+     <label>Damage across sites<select id="dependence" required><option value="">Choose dependence</option><option value="common">Common severity percentile</option><option value="independent">Independent severity draws</option></select></label>
+     <label class="wide">Source of assumptions<textarea id="basis" rows="2" maxlength="600" required placeholder="Cite your estimates, loss history or engineering report and any limitations."></textarea></label>
+    </div>
+    <details><summary>How the calculation works</summary>
+     <p>Damage follows a triangular distribution between the stated bounds. Common severity uses the same percentile for all sites in a trial. Independent severity samples each site separately.</p>
+     <p>Property loss equals replacement cost multiplied by damage. Recovery equals the amount above the deductible, capped by the site limit. Interruption equals outage days times lost contribution margin per day. Retained loss equals property loss plus interruption less recovery.</p>
+     <p>Outage duration is fixed. This model excludes shared policy limits, interruption insurance, event frequency and exchange rates. Select only affected sites. Check that lost margins do not overlap.</p>
+    </details>
+   </div>
+   <div class="box">
+    <div class="line"><h2>Site exposures</h2><span class="tag" id="count"></span></div>
+    <p id="units">Choose the currency above. Use zero for terms that do not apply.</p>
+    <div id="site-rows"></div>
+    <div class="actions"><button type="button" id="add-site">＋ Include site</button><a href="meteorium.html?demo=0">Manage map assets</a></div>
+    <details><summary>Import site inputs from a spreadsheet</summary>
+     <p>Download a CSV with one row per saved asset. Keep the header and IDs. Remove unused rows. Enter plain numbers in the selected currency without thousands separators. Import replaces only the site rows in this draft.</p>
+     <div class="actions"><button id="template" type="button">CSV template</button><label for="import" class="button">Import CSV</label><input id="import" type="file" accept=".csv,text/csv" hidden></div>
+     <p id="import-status" role="status"></p>
+    </details>
+   </div>
+   <div class="box">
+    <h2>Run settings</h2>
+    <div class="grid">
+     <label>Trials<select id="draws"><option value="10000">10,000</option><option value="50000">50,000</option></select></label>
+     <label>Random seed<input type="number" required min="1" max="4294967295" step="1" id="seed"></label>
+    </div>
+    <p>Keep the seed and input order fixed to reproduce a run. The gateway calculates losses without sending company records to an AI provider.</p>
+    <div class="actions"><button class="primary" id="run" type="submit">Save &amp; run</button><button type="submit" id="save">Save inputs</button><button type="button" id="reload">Reload saved</button></div>
+    <p id="plan-status" role="status"></p>
+   </div>
+  </form>
+ </section>
+ <section id="history" hidden>
+  <div class="eyebrow">Portfolio analysis</div><h1>Run history</h1>
+  <p>Review the latest 30 saved runs. Export records you need to keep.</p>
+  <div id="run-list" class="box"></div>
+ </section>
+ <section id="report" hidden>
+  <div class="line"><a href="#history">← Run history</a><button id="export" disabled>Download JSON</button></div>
+  <div id="receipt"></div>
+  <div class="actions" id="report-actions" hidden><button class="primary" id="restore">Use these inputs</button><button id="print">Print report</button><button id="copy">Copy financial totals</button></div>
+  <p id="copy-status" role="status"></p>
+ </section>
+ <section id="agent" hidden>
+  <div class="eyebrow">Meto AI</div><h1>My agent</h1>
+  <p>Customize a workspace model or connect your own deployed fine-tune. Changing instructions does not train a model.</p>
+  <form class="box" id="agent-form">
+   <div class="line"><h2>Agent settings</h2><span id="agent-state" class="tag">Loading</span></div>
+   <div class="grid">
+    <label>Name<input id="agent-label" required maxlength="48" placeholder="Climate analyst" autocomplete="off"></label>
+    <label>Model source<select id="provider" required></select></label>
+    <label class="wide" id="model-field">Model ID<input id="model" autocomplete="off" maxlength="240"></label>
+    <label class="wide" id="key-field">Personal API key<input id="key" type="password" maxlength="512" autocomplete="new-password" spellcheck="false"></label>
+    <p id="provider-info" class="wide"></p>
+    <label class="wide">Instructions<textarea id="instructions" rows="6" required maxlength="2000" placeholder="Explain loss drivers to my operations team. List assumptions and missing evidence."></textarea></label>
+   </div>
+   <p id="disclosure"></p>
+   <div class="actions"><button id="save-agent" class="primary" disabled>Save agent</button><a hidden id="chat-agent" href="meteorium.html?demo=0#agent">Chat with agent →</a><button id="delete-agent" class="danger" type="button" hidden>Remove agent</button></div>
+   <p id="agent-status" role="status"></p>
+  </form>
+ </section>
+</main>
+</div>
+</body></html>

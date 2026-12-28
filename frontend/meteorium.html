@@ -237,17 +237,22 @@ select.fi option{background:#04101f}
     </nav>
     <div class="tb-right">
       <span id="demo-flag" hidden>Demo</span>
+      <a href="company.html#plan" id="company-link" class="tool" data-company hidden>Monte Carlo</a>
       <button class="tool meto" id="open-chat" aria-controls="rpanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM19 2V8M16 5H22"/></svg>Meto AI</button>
       <button id="menu-toggle" class="tool square" aria-label="More tools and account" aria-controls="tools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     </div>
     <section id="tools" class="float" hidden aria-label="More tools">
       <div class="caption">Workspace</div>
-      <button id="open-sim">Scenario simulator</button>
+      <a href="company.html#plan" data-company hidden>Company Monte Carlo</a>
+      <a href="company.html#history" data-company hidden>Run history</a>
+      <button id="open-sim">Illustrative site simulator</button>
       <button class="ni" data-view="sources">Data sources</button>
       <button class="ni" data-view="pipeline">Processing pipeline</button>
       <button id="help-toggle">Map guide &amp; shortcuts</button>
       <div class="caption" id="sb-name">Account</div>
-      <a href="claude.html" id="personal-menu">Personal API key</a>
+      <a href="company.html#profile" data-company hidden>Profile &amp; settings</a>
+      <a href="company.html#agent" data-company hidden>My agent</a>
+      <a href="claude.html" id="personal-menu">Personal Claude key</a>
       <a href="landing.html">Back to Prexus</a>
       <button id="logout">Sign out</button>
       <div class="caption" id="api-lbl"></div>
@@ -325,8 +330,10 @@ select.fi option{background:#04101f}
           <button class="ai-go" id="ai-send" aria-label="Send message" disabled>↑</button>
         </div>
         <p class="model-notice" id="chat-disclosure"></p>
+        <a id="configure-agent" href="company.html#agent" data-company hidden>Configure my agent →</a>
       </section>
       <section id="simulator" hidden>
+        <a class="mc-jump" href="company.html#plan" data-company hidden>Run company Monte Carlo →</a>
         <div class="rpsec-hd"><span class="rpsec-t">Illustrative scenario</span><span id="sim-scenario-badge">FLOOD</span></div>
         <div id="timebar">
           <label for="tslider">Scenario year <strong id="time-val">2030</strong></label>
@@ -414,9 +421,9 @@ select.fi option{background:#04101f}
 <script src="modules/meteorium/mode.js?v=5"></script>
 <script src="modules/meteorium/globe.js?v=5"></script>
 <script src="modules/meteorium/map2d.js?v=3"></script>
-<link rel="stylesheet" href="modules/meteorium/workspace.css?v=8">
+<link rel="stylesheet" href="modules/meteorium/workspace.css?v=9">
 <script defer src="modules/meteorium/controls.js?v=2"></script>
-<script defer src="modules/meteorium/workspace.js?v=6"></script>
+<script defer src="modules/meteorium/workspace.js?v=7"></script>
 <script defer src="modules/meteorium/telemetry.js?v=6"></script>
 <script>
 'use strict';
@@ -715,8 +722,9 @@ function buildCtx(){
   return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
 }
 
-function getWelcome(){
+function getWelcome(model){
   if(window.METEORIUM_DEMO) return 'AI chat is off in the sample workspace.';
+  if(model==='agent')return 'Your saved instructions apply to this conversation. Company data stays in the workspace unless you share it.';
   return 'Ask about a climate signal or compare two scenarios. Only your chat messages are shared.';
 }
 
@@ -753,6 +761,7 @@ function sendAI(){
   var picker=qs('model-picker');
   picker.disabled=true;
   var msgs=CHAT[AI_MODEL];
+  if(!msgs.length)msgs.push({r:'b',t:getWelcome(AI_MODEL)});
   msgs.push({r:'u',t:msg});
   msgs.push({r:'b',t:'Analyzing\u2026'});
   renderChat();
@@ -790,7 +799,7 @@ function sendAI(){
       var d={};
       try{d=JSON.parse(xhr.responseText);}catch(_){}
       if(xhr.status>=400 || d.error) {
-        var reason={provider_access:'Check provider access or credits.',provider_limit:'Provider limit reached. Try again later.',
+        var reason={agent_changed:'Your agent changed. Reload before continuing.',provider_access:'Check provider access or credits.',provider_limit:'Provider limit reached. Try again later.',
           model_unavailable:'The selected endpoint is unavailable. Try a different model.',timeout:'The request timed out. Try a shorter question.'};
         onFail(reason[d.code] || (xhr.status===429?'Request limit reached. Try again later.':'Choose another model or retry.'));
         return;
@@ -906,10 +915,11 @@ qs('sim-btn').addEventListener('click',function(){
   var simXhr = new XMLHttpRequest();
   simXhr.open('POST', API_BASE + '/risk/simulate', true);   /* via the authenticated gateway; the engine is not browser-reachable */
   Object.keys(authH()).forEach(function(k){ simXhr.setRequestHeader(k, authH()[k]); });
-  simXhr.timeout = 30000;
+  simXhr.timeout = 85000;
 
   simXhr.onload = function(){
     btn.disabled = false; btn.textContent = 'Run Simulation';
+    if(simXhr.status===401){handleExpired();return;}
     try {
       var d = JSON.parse(simXhr.responseText);
       if (simXhr.status < 200 || simXhr.status >= 300 || d.error) { renderSimError(d.error || ('HTTP ' + simXhr.status)); return; }
@@ -1405,6 +1415,15 @@ window.addEventListener('load', function(){
     return;
   }
   var token = tok();
+  if(token && !window.METEORIUM_DEMO){
+    document.querySelectorAll('[data-company]').forEach(function(link){link.hidden=false;});
+    // Keep a previous user's portfolio and agent history out of a new session.
+    function sessionChanged(){
+      if(localStorage.getItem('prx_token')!==token)window.location.replace('landing.html');
+    }
+    window.addEventListener('storage',sessionChanged);
+    window.addEventListener('pageshow',sessionChanged);
+  }
   if (!token && !window.METEORIUM_DEMO) {
     window.location.replace('landing.html');
     return;
