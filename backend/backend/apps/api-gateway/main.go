@@ -144,6 +144,15 @@ func isPlaceholderSecret(v string) bool {
 
 func validateConfig(env string) (fatal, warn []string) {
 	prod := env == "production"
+	switch os.Getenv("METEORIUM_AI_MODE") {
+	case "", "hosted":
+	case "local":
+		if !validLocalModel() {
+			fatal = append(fatal, "local AI requires a loopback OPENAI_BASE_URL and explicit OPENAI_MODEL")
+		}
+	default:
+		fatal = append(fatal, "unknown METEORIUM_AI_MODE")
+	}
 	if prod {
 		for _, k := range []string{"JWT_SECRET", "ENGINE_SECRET"} {
 			if isPlaceholderSecret(os.Getenv(k)) {
@@ -238,6 +247,10 @@ func buildRouter() *gin.Engine {
 		company.POST("/runs", runCompanyPlan)
 		company.GET("/runs/:revision", readCompanyRun)
 
+		auth.GET("/me/agent", RequirePermission("risk:run"), agentSettings)
+		auth.PUT("/me/agent", RequirePermission("risk:run"), newLimiterSet(rate.Every(5*time.Second), 6).Middleware(), saveAgent)
+		auth.DELETE("/me/agent/:version", RequirePermission("risk:run"), deleteAgent)
+		auth.POST("/api/v1/agent/chat", RequirePermission("risk:run"), RateLimitMiddleware(), quota, agentChat)
 		auth.GET("/assets", RequirePermission("assets:read"), handleGetAssets)
 		auth.POST("/assets", RequirePermission("assets:create"), handleCreateAsset)
 		auth.PUT("/assets/:id", RequirePermission("assets:update"), handleUpdateAsset)
@@ -257,17 +270,17 @@ func buildRouter() *gin.Engine {
 		auth.GET("/lake/stats", RequirePermission("risk:run"), proxyToDataEngineGET("/lake/stats"))
 		auth.GET("/lake/files", RequirePermission("risk:run"), proxyToDataEngineGET("/lake/files"))
 
-		auth.POST("/chat", RateLimitMiddleware(), RequirePermission("risk:run"), quota, proxyToDataEngine("/chat"))
-		auth.POST("/analyze", RateLimitMiddleware(), RequirePermission("risk:run"), quota, proxyToDataEngine("/analyze"))
-		auth.POST("/claude", RateLimitMiddleware(), RequirePermission("risk:run"), personalClaude, quota, handleClaude)
+		auth.POST("/chat", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), quota, proxyToDataEngine("/chat"))
+		auth.POST("/analyze", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), quota, proxyToDataEngine("/analyze"))
+		auth.POST("/claude", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), personalClaude, quota, handleClaude)
 		auth.POST("/openai", RateLimitMiddleware(), RequirePermission("risk:run"), quota, handleLegacyAI("openai"))
-		auth.POST("/gemini", RateLimitMiddleware(), RequirePermission("risk:run"), quota, handleLegacyAI("gemini"))
+		auth.POST("/gemini", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), quota, handleLegacyAI("gemini"))
 
 		auth.GET("/conduit/tools", RequirePermission("conduit:read"), handleConduitTools)
 		auth.GET("/admin/applications", RequirePermission("applications:read"), handleListApplications)
 		auth.GET("/admin/applications/:ref", RequirePermission("applications:read"), handleGetApplication)
 		auth.GET("/me", handleGetMe)
-		auth.PUT("/me/claude-key", RequirePermission("risk:run"), newLimiterSet(rate.Every(15*time.Second), 5).Middleware(), saveClaudeKey(sharedAIClient))
+		auth.PUT("/me/claude-key", blockHostedAI, RequirePermission("risk:run"), newLimiterSet(rate.Every(15*time.Second), 5).Middleware(), saveClaudeKey(sharedAIClient))
 		auth.DELETE("/me/claude-key", RequirePermission("risk:run"), deleteClaudeKey)
 		auth.PUT("/me", handleUpdateMe)
 	}
@@ -335,7 +348,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 	go cleanupLimiters(ctx)
-	if os.Getenv("METEORIUM_VERIFY_AI") == "1" {
+	if !localAI() && os.Getenv("METEORIUM_VERIFY_AI") == "1" {
 		go verifyModelAccess(ctx, sharedAIClient)
 	}
 	if os.Getenv("METEORIUM_VERIFY_FEEDS") == "1" {

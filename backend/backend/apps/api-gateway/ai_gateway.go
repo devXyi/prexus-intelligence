@@ -189,6 +189,9 @@ func postJSON(ctx context.Context, url string, headers map[string]string, payloa
 // callProvider forwards an already-whitelisted payload to the provider and
 // returns the provider's raw status/body.
 func callProvider(ctx context.Context, provider string, payload map[string]any) (int, []byte, error) {
+	if localAI() && (provider != "openai" || !validLocalModel()) {
+		return 0, nil, errProviderNotConfigured
+	}
 	switch provider {
 	case "claude":
 		if personal, ok := ctx.Value(claudeCredential{}).(string); ok && personal != "" {

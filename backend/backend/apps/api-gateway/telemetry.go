@@ -32,14 +32,25 @@ func telemetryLimit() gin.HandlerFunc {
 // health check and never requires sending a prompt to an external model.
 func handleAIProviders(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
-	_, keyErr := readClaudeKey(c.Request.Context(), c.GetString("user_id"))
+	uid := c.GetString("user_id")
+	_, keyErr := readClaudeKey(c.Request.Context(), uid)
 	_, storageErr := keyCipher()
-	c.JSON(http.StatusOK, gin.H{
-		"claude": keyErr == nil,
-		"claude_storage": storageErr == nil,
-		"gemini": os.Getenv("GEMINI_API_KEY") != "",
-		"openai": openAIConfigured(),
-	})
+	model := "GPT-OSS 120B"
+	if !openRouterSelected() {
+		model = envOr("OPENAI_MODEL", "gpt-4o")
+	}
+	state := gin.H{
+		"claude": !localAI() && keyErr == nil, "claude_storage": !localAI() && storageErr == nil,
+		"gemini": !localAI() && os.Getenv("GEMINI_API_KEY") != "",
+		"openai": openAIConfigured(), "openai_label": model,
+		"router": openRouterSelected(), "local_only": localAI(),
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), dbTimeout)
+	defer cancel()
+	if a, _, err := loadAgent(ctx, uid); err == nil && agentEnabled(a.Provider) {
+		state["agent"] = gin.H{"label": a.Label, "provider": a.Provider, "model": a.Model, "version": a.Version}
+	}
+	c.JSON(http.StatusOK, state)
 }
 
 // Optional post-deploy check using public Mumbai coordinates. Never load a
