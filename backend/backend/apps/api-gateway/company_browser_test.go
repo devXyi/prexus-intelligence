@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"mime"
 	"net/http"
@@ -39,6 +40,37 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 	t.Setenv("OPENAI_BASE_URL", model.URL)
 	t.Setenv("OPENAI_API_KEY", "")
 	t.Setenv("OPENAI_MODEL", "local-fixture")
+	// Verify the browser sends only the selected population and a digest.
+	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/api/v1/lab/sources" {
+			io.WriteString(w, `{"version":1,"sources":[]}`)
+			return
+		}
+		raw, _ := io.ReadAll(r.Body)
+		var q struct {
+			Rows     int
+			Seed     int64
+			Manifest string `json:"manifest_sha256"`
+			Points   [][]any
+		}
+		if r.URL.Path != "/api/v1/lab/runs" || json.Unmarshal(raw, &q) != nil ||
+			len(q.Manifest) != 64 || q.Rows != 4 || len(q.Points) != 3 ||
+			strings.Contains(string(raw), "private-marker") || strings.Contains(string(raw), "rain_amount") {
+			t.Error("unexpected simulation request")
+			w.WriteHeader(422)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{
+			"simulation_id": "fixture", "status": "PRECISION_TARGET_NOT_MET",
+			"calibrated": false, "probability": .5, "warnings": []string{"fixture"},
+			"provenance": map[string]any{"client_manifest_sha256": q.Manifest, "rows": 4, "random_seed": q.Seed},
+			"sampling": map[string]any{"mc_ci_95": []float64{.49, .51}, "draws": 10000, "event_count": 5000, "trace": []int{}},
+			"primary_quantiles": map[string]any{"p05": 0, "p50": 10, "p95": 20, "rank_error_95": .02},
+		})
+	}))
+	defer service.Close()
+	t.Setenv("DATA_ENGINE_URL", service.URL)
 	r := newTestRouter(t)
 	id, _ := testAccount(t, r, "browser@example.test")
 	if _, err := DB.Exec("UPDATE users SET role='ORG_ADMIN' WHERE id=$1", id); err != nil {
@@ -64,8 +96,8 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 		http.ServeFile(w, req, "testdata/company-flow.js")
 	})
 	root := repoRoot(t)
-	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html")
-	for _, name := range strings.Fields("controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css land-110m.json") {
+	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html lab.html")
+	for _, name := range strings.Fields("controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
 		files = append(files, "modules/meteorium/"+name)
 	}
 	for _, file := range files {
