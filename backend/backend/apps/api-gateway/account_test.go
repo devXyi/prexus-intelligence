@@ -138,7 +138,7 @@ func TestPortalContract(t *testing.T) {
 	if err != nil {
 		t.Skip("node unavailable")
 	}
-	out, err := exec.Command(node, "--test", dir+"access.test.cjs", dir+"meteorium.test.cjs").CombinedOutput()
+	out, err := exec.Command(node, "--test", dir+"access.test.cjs", dir+"meteorium.test.cjs", dir+"lab.test.cjs").CombinedOutput()
 	if err != nil {
 		t.Fatalf("frontend contract: %v\n%s", err, out)
 	}

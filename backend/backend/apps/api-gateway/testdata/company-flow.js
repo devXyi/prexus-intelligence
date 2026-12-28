@@ -85,6 +85,27 @@
     enter('ai-input','What is P95?');click('ai-send');
     await wait('agent reply',()=>el('ai-chat').textContent.includes('Browser test response'));
     if(el('tb-assets').textContent!=='1 asset')await wait('asset reload',()=>el('tb-assets').textContent==='1 asset');
+    frame.src='/frontend/lab.html';
+    await wait('lab session',()=>el('lab')&&!el('lab').hidden);
+    fits();
+    const transfer=new DataTransfer();
+    transfer.items.add(new File(['rain_amount,private-marker\n0,x\n10,x\n20,x\n20,x\n,x'],'fixture.csv',{type:'text/csv'}));
+    el('files').files=transfer.files;
+    el('files').dispatchEvent(new Event('change'));
+    await wait('file preview',()=>!el('mapping').hidden);
+    click('prepare');
+    await wait('numeric preview',()=>el('population').textContent==='4 rows');
+    fits();
+    enter('a-unit','mm');enter('a-threshold','10');enter('budget','10000');
+    click('consent');click('run');
+    await wait('sample run',()=>el('probability').textContent==='50.0000%');
+    if(el('prompt').textContent.includes('private-marker'))throw Error('identifier leak');
+    fits();
+    frame.width='1280';
+    await wait('wide lab',()=>doc().documentElement.clientWidth>1000);
+    fits();
+    enter('a-threshold','12');
+    if(!el('results').hidden)throw Error('stale lab receipt');
     stage='ok';
   }catch(e){stage+=' '+e.name+' '+e.message.slice(0,80);}
   await fetch('/done',{method:'POST',body:stage});

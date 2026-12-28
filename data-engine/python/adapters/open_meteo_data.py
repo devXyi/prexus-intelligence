@@ -45,14 +45,14 @@ def timeout(deadline):
     return min(left, 4.0)
 
 
-class PublicFile:
-    """Small, bounded fsspec-compatible backend. Each object is pinned by ETag."""
+class RangeReader:
+    """Bounded block access on the fixed Open-Meteo origin, pinned by ETag."""
 
-    def __init__(self, client: httpx.Client, run: datetime, variable: str, deadline: float):
-        if variable not in FIELDS:
-            raise DataError("Unsupported field")
+    def __init__(self, client: httpx.Client, path: str, deadline: float):
+        if not path.startswith(("/data/", "/data_run/")) or ".." in path:
+            raise DataError("Unsupported object")
         self.client = client
-        self.path = f"/data_run/{DOMAIN}/{run:%Y/%m/%d/%H00Z}/{variable}.om"
+        self.path = path
         self.deadline = deadline
         self.cache = {}
         self.available = 1 << 20
@@ -93,6 +93,13 @@ class PublicFile:
             raise DataError("Truncated OM block")
         self.cache[first] = data
         return data[start-first:end-first]
+
+
+class PublicFile(RangeReader):
+    def __init__(self, client: httpx.Client, run: datetime, variable: str, deadline: float):
+        if variable not in FIELDS:
+            raise DataError("Unsupported field")
+        super().__init__(client, f"/data_run/{DOMAIN}/{run:%Y/%m/%d/%H00Z}/{variable}.om", deadline)
 
 
 def point_series(client, run, variable, y, x, deadline):

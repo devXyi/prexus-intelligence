@@ -40,6 +40,7 @@ from layer3.preprocessor import GeospatialPreprocessor
 from layer4.feature_store import FeatureStore
 from layer5.engine import RiskEngine, RUST_AVAILABLE, InsufficientEvidence
 from core.observations import ingest, envelope, catalog
+from layer6.lab import api as lab_api
 
 logging.basicConfig(
     level   = logging.INFO,
@@ -667,6 +668,7 @@ async def simulate_event(req: SimulateRequest):
             "default_inputs": {k: v for k, v in vars(req).items() if k not in fields and v is not None}}
 
 
+protected.include_router(lab_api)
 app.include_router(protected)
 
 

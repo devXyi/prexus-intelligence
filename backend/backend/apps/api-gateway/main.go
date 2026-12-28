@@ -261,6 +261,10 @@ func buildRouter() *gin.Engine {
 		auth.POST("/risk/portfolio", RequirePermission("risk:run"), proxyToDataEngine("/risk/portfolio"))
 		auth.POST("/risk/stress-test", RequirePermission("risk:run"), proxyToDataEngine("/risk/stress-test"))
 		auth.POST("/risk/simulate", RequirePermission("risk:run"), proxyToDataEngine("/risk/simulate"))
+		lab := auth.Group("/api/v1/lab", RequirePermission("risk:run"), telemetryLimit())
+		lab.GET("/sources", proxyToDataEngineGET("/api/v1/lab/sources"))
+		lab.POST("/series", proxyToDataEngine("/api/v1/lab/series"))
+		lab.POST("/runs", companyRunLimit(), proxyToDataEngine("/api/v1/lab/runs"))
 		sourceLimit := telemetryLimit()
 		auth.POST("/telemetry", RequirePermission("risk:run"), sourceLimit, proxyToDataEngine("/telemetry"))
 		auth.POST("/api/v1/observations", RequirePermission("risk:run"), sourceLimit, proxyToDataEngine("/api/v1/observations"))
@@ -351,6 +355,11 @@ func main() {
 	go cleanupLimiters(ctx)
 	if !localAI() && os.Getenv("METEORIUM_VERIFY_AI") == "1" {
 		go verifyModelAccess(ctx, sharedAIClient)
+	} else if checkWindow("METEORIUM_FREE_CHAT_CHECK_UNTIL") {
+		go checkFreeChat(ctx)
+	}
+	if checkWindow("METEORIUM_LAB_CHECK_UNTIL") {
+		go verifyLab(ctx)
 	}
 	if !localAI() && (os.Getenv("METEORIUM_VERIFY_FEEDS") == "1" || checkWindow("METEORIUM_FEED_CHECK_UNTIL")) {
 		go verifyFeeds(ctx)

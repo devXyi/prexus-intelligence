@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src https://prexus-intelligence.onrender.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Data lab · Meteorium</title>
+<link rel="stylesheet" href="modules/meteorium/company.css?v=1">
+<link rel="stylesheet" href="modules/meteorium/lab.css?v=1">
+<script defer src="modules/meteorium/lab.js?v=1"></script>
+</head>
+<body>
+<header><a class="brand" href="meteorium.html?demo=0"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><ellipse cx="18" cy="18" rx="7" ry="14" transform="rotate(34 18 18)"/><path d="M5 13C9 24 26 29 31 22M7 9C14 9 27 16 29 26"/></svg>Meteorium</a>
+<a class="back" href="meteorium.html?demo=0">Map</a><a href="company.html#plan">Company</a></header>
+<main>
+<div class="line"><div><div class="eyebrow">Prexus Predictive Engine</div><h1>Data lab</h1></div>
+<div class="tools"><a href="#directory">Sources</a><button id="clear">New analysis</button></div></div>
+<p id="load" role="status">Checking workspace access…</p>
+<div id="lab" hidden>
+<div class="modes" aria-label="Input method">
+<button data-mode="own" aria-pressed="true">My data</button><button data-mode="history">Public history</button>
+<button data-mode="match">Match by date</button><button data-mode="forecast">Forecasts</button>
+</div>
+<p id="purpose"></p>
+<div class="columns">
+<section id="intake">
+<div id="public" class="box" hidden>
+ <div class="line"><h2 id="public-title">Public records</h2><span class="tag">UTC</span></div>
+ <div id="query"><label>Source<select id="source"></select></label>
+ <div class="grid">
+ <label>Latitude<input id="lat" type="number" step="any" min="-90" max="90" placeholder="19.076"></label>
+ <label>Longitude<input id="lon" type="number" step="any" min="-180" max="180" placeholder="72.878"></label>
+ </div>
+ <div id="dates" class="grid">
+ <label>From<input id="from" type="date"></label><label>Through<input id="to" type="date"></label>
+ </div></div>
+ <p id="location-note"></p>
+ <div class="actions"><button class="primary" id="fetch">Fetch records</button><button id="mumbai">Use Mumbai</button></div>
+ <p role="status" id="source-note"></p>
+ <div id="feed" hidden><p id="credit"></p><div class="scroll" id="public-table"></div>
+ <div class="actions"><button id="download">Save source JSON</button><a id="provider" target="_blank" rel="noreferrer">Source</a><a id="licence" target="_blank" rel="noreferrer">CC BY 4.0</a></div></div>
+</div>
+<div id="private" class="box">
+ <div class="line"><h2>Import records</h2><span class="tag">Local preview</span></div>
+ <div id="drop">
+ <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 20V4m-7 7 7-7 7 7M4 17v7a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2v-7"/></svg>
+ <b>Drop files here</b><p>CSV, TSV, JSONL, NDJSON or gzip</p>
+ <div class="actions"><button class="primary" id="browse">Choose files</button><button id="browse-folder">Choose folder</button></div>
+ <input id="files" type="file" multiple accept=".csv,.tsv,.jsonl,.ndjson,.gz" hidden><input id="folder" type="file" multiple webkitdirectory hidden>
+ </div>
+ <details><summary>Paste or enter data</summary>
+ <label>Include column names<textarea id="manual" rows="6" spellcheck="false" autocomplete="off" placeholder="date,rain_mm,loss_inr"></textarea></label>
+ <div class="actions"><button id="paste">Read table</button><button id="template">Blank CSV template</button></div></details>
+ <p>Up to 2,000 files, 2 GiB expanded and 20 million rows per batch. Use UTF-8 and matching column names. Files stay on this device.</p>
+ <p id="file-info" role="status"></p><div class="scroll" id="preview"></div>
+</div>
+<form id="mapping" class="box" hidden>
+ <h2>Choose records</h2>
+ <div id="own-map">
+ <div class="grid">
+ <label>Primary column<select id="x"></select></label>
+ <label>Value rule<select id="x-rule"></select></label>
+ <label id="pair-label">Paired column<select id="y"></select></label>
+ <label id="pair-rule">Value rule<select id="y-rule"></select></label>
+ <label id="identity-label">Unique record ID · optional<select id="identity"></select></label>
+ <label id="day-label">Company date · YYYY-MM-DD<select id="day"></select></label>
+ <label>Missing codes<input id="missing" placeholder="e.g. -999, -9999"></label>
+ </div><p id="duplicate-note"></p></div>
+ <div class="grid" id="public-map">
+ <label id="first-public">Primary measure<select id="px"></select></label>
+ <label id="second-public">Paired measure<select id="py"></select></label>
+ </div>
+ <label>Numeric precision<select id="precision"><option value="">Keep original numbers</option><option value="2">Round to hundredths</option><option value="1">Round to tenths</option><option value="0">Round to whole units</option></select></label>
+ <p>Up to 12,000 distinct value pairs. Rounding changes the population and may move values across a threshold.</p>
+ <div class="actions"><button id="prepare" class="primary">Check records</button></div>
+</form>
+<p id="inspect" role="status"></p>
+<button id="stop" hidden>Cancel import</button>
+</section>
+<section id="analysis">
+ <div id="empty" class="box"><div class="eyebrow">Analysis</div><h2 id="empty-title">Build a population</h2><p id="guide"></p>
+ <ol id="steps"><li>Map one or two numeric columns.</li><li>Check coverage and exclusions.</li><li>Set the event and simulation budget.</li></ol>
+ <details><summary>Replay a saved run</summary><p>Choose a Data lab receipt. Review the numerical inputs before resubmitting.</p><input aria-label="Open receipt" type="file" id="replay" accept=".json"></details></div>
+ <div id="review" class="box" hidden>
+  <div class="line"><h2>Input review</h2><span class="tag" id="population"></span></div>
+  <div id="quality" class="metrics"></div>
+  <p id="limits"></p><p id="issues"></p>
+  <details><summary>Inspect numeric input</summary><p>Repeated pairs are stored once with their exact counts. The first 20 pairs appear below.</p><div id="pairs" class="scroll"></div></details>
+ </div>
+ <form id="scenario" hidden class="box">
+  <div class="line"><h2>Monte Carlo</h2><span class="tag">Uncalibrated</span></div>
+  <div id="controls"></div>
+  <div class="grid">
+   <label>Records per trial<input id="periods" type="number" min="1" max="31" required value="1"></label>
+   <label>Seed<input id="seed" type="number" min="0" max="4294967295" required></label>
+   <label class="wide">Draw budget<select id="budget"><option value="10000">10,000 · Preliminary</option><option value="100000" selected>100,000 · Standard</option><option value="1000000">1,000,000 · High precision</option></select></label>
+  </div>
+  <p>Each trial samples whole rows with replacement. Paired values stay together. Successive records are independent, so this does not model persistent weather or unseen extremes.</p>
+  <label class="consent"><input type="checkbox" id="consent" required><span>I approve sending the selected numeric values, counts, units, fingerprint and settings to the cloud engine outside India. Use non-sensitive data only.</span></label>
+  <div class="actions"><button class="primary" id="run">Run simulation</button><button type="button" id="cancel" hidden>Cancel run</button></div>
+ </form>
+ <p role="status" id="run-note"></p>
+ <section id="results" class="box" hidden tabindex="-1">
+  <div class="eyebrow">Modelled scenario · Uncalibrated</div>
+  <h2 id="definition"></h2><strong id="probability"></strong><div id="precision-state"></div>
+  <p id="uncertainty"></p><div id="summary" class="metrics"></div>
+  <p id="caution"></p><details><summary>Convergence and evidence</summary><div class="scroll" id="trace"></div><p id="proof"></p></details>
+  <div class="actions"><button class="primary" id="save">Save replay JSON</button></div>
+  <p>Keep the receipt private. It includes the numerical population and selected column names.</p>
+  <details id="explain"><summary>Explain with Meto AI</summary>
+  <p>Only this message goes to OpenRouter Free. The model may be different on each request.</p>
+  <p id="prompt"></p><div class="actions"><button id="ask">Send to Meto</button></div><p id="reply" role="status"></p></details>
+ </section>
+</section>
+</div>
+<details id="directory" class="box"><summary>Source directory</summary><p>Direct sources are checked when requested. Additional providers offer downloads for use with My data. Confirm terms and units for each product.</p><div id="directory-items"></div></details>
+</div>
+</main>
+</body>
+</html>
