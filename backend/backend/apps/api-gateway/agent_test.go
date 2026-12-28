@@ -109,7 +109,7 @@ func TestPG_LocalOnlyRoutes(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "")
 	r := newTestRouter(t)
 	_, mine := testAccount(t, r, "local@example.test")
-	for _, path := range []string{"/gemini", "/chat", "/analyze", "/claude"} {
+	for _, path := range []string{"/gemini", "/chat", "/analyze", "/claude", "/api/v1/ai/free"} {
 		if doJSON(r, "POST", path, nil, mine).Code != 403 {
 			t.Fatalf("unexpected hosted route %s", path)
 		}
@@ -148,5 +148,54 @@ func TestAgentRegistryID(t *testing.T) {
 		if modelMatches(a, strings.NewReader(data)) {
 			t.Fatal("accepted a different model or invalid response")
 		}
+	}
+}
+
+func TestPG_ExplicitFreeRouter(t *testing.T) {
+	pgSetup(t)
+	t.Setenv("METEORIUM_AI_MODE", "hosted")
+	t.Setenv("OPENROUTER_API_KEY", "fixture")
+	t.Setenv("OPENAI_BASE_URL", "")
+	r := newTestRouter(t)
+	_, mine := testAccount(t, r, "router@example.test")
+	const route = "/api/v1/ai/free"
+	if doJSON(r, "POST", route, nil, nil).Code != 401 {
+		t.Fatal("anonymous inference")
+	}
+	orig := sharedAIClient
+	t.Cleanup(func() { sharedAIClient = orig })
+	calls := 0
+	sharedAIClient = &http.Client{Transport: referenceTransport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		var sent map[string]any
+		if req.URL.String() != "https://openrouter.ai/api/v1/chat/completions" || req.Header.Get("Authorization") != "Bearer fixture" ||
+			json.NewDecoder(req.Body).Decode(&sent) != nil || sent["model"] != "openrouter/free" || sent["free_fallback"] != nil || sent["tools"] != nil {
+			t.Fatal("unexpected destination or request")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"model":"provider/test:free","choices":[{"message":{"content":"Response"}}]}`))}, nil
+	})}
+	var cfg struct {
+		Free bool `json:"free_router"`
+	}
+	if json.Unmarshal(doJSON(r, "GET", "/ai/providers", nil, mine).Body.Bytes(), &cfg) != nil || !cfg.Free {
+		t.Fatal("missing routing capability")
+	}
+	messages := []agentMessage{{"user", "Explain P95"}}
+	body := map[string]any{"model": "paid", "tools": []string{"ignored"}, "messages": messages, "free_fallback": true}
+	if w := doJSON(r, "POST", route, body, mine); w.Code != 200 || calls != 1 || !strings.Contains(w.Body.String(), "provider/test:free") {
+		t.Fatal("expected a single direct request and model attribution")
+	}
+	var a agentConfig
+	w := doJSON(r, "PUT", "/me/agent", agentConfig{Provider: "free", Label: "Analyst", Instructions: "Explain assumptions"}, mine)
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &a) != nil || a.Model != freeRouterModel {
+		t.Fatal("unable to save automatic route")
+	}
+	chat := map[string]any{"messages": messages, "version": a.Version}
+	if w := doJSON(r, "POST", "/api/v1/agent/chat", chat, mine); w.Code != 200 || calls != 2 || !strings.Contains(w.Body.String(), "provider/test:free") {
+		t.Fatal("agent inference or attribution")
+	}
+	t.Setenv("OPENAI_BASE_URL", "http://127.0.0.1:8001/v1")
+	if doJSON(r, "POST", route, body, mine).Code != 503 || doJSON(r, "POST", "/api/v1/agent/chat", chat, mine).Code != 409 || calls != 2 {
+		t.Fatal("agent followed a changed endpoint")
 	}
 }

@@ -27,9 +27,14 @@
     chooseModel(model);
     $('fallback-opt').hidden = model !== 'openai' || config.router===false;
     if(model==='agent'){
-      const source={local:'Local',router:'OpenRouter',fireworks:'Fireworks',openai:'OpenAI'}[config.agent.provider];
+      const source={local:'Local',free:'OpenRouter Free',router:'OpenRouter',fireworks:'Fireworks',openai:'OpenAI'}[config.agent.provider];
       status.textContent=source;
-      warning.textContent='Your agent uses '+config.agent.model+' via '+source+'. Instructions and chat messages are sent. No company data is attached automatically.';
+      warning.textContent=(config.agent.provider==='free'?'OpenRouter chooses a free model per request.':'Your agent uses '+config.agent.model+' via '+source+'.')+' Instructions and chat messages are sent. No company data is attached automatically.';
+      return;
+    }
+    if(model==='free'){
+      status.textContent='Auto';
+      warning.textContent='OpenRouter chooses a free model for each message. The provider can vary. Use public information only.';
       return;
     }
     if(model==='openai' && config.router===false){
@@ -53,6 +58,9 @@
       // Require the new personal-storage capability too, including during rolling deploys.
       manage.hidden = cfg.claude_storage !== true;
       picker.replaceChildren();
+      if(cfg.free_router===true && cfg.local_only!==true){
+        picker.add(new Option('OpenRouter Free · automatic','free'));
+      }
       if(cfg.openai===true){
         if(cfg.openai_label){
           MODEL_CFG.openai.name=MODEL_CFG.openai.label=cfg.openai_label;

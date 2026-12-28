@@ -57,8 +57,7 @@ func checkFreeChat(parent context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(parent, chatTimeout)
 	defer cancel()
-	status, body, err := callProvider(ctx, "openai", map[string]any{
-		"free_fallback": true,
+	status, body, err := callProvider(ctx, "free", map[string]any{
 		"messages": []map[string]string{{"role": "user", "content": "Reply only with OK."}},
 		"max_tokens": 256,
 	})
@@ -67,5 +66,5 @@ func checkFreeChat(parent context.Context) {
 	}
 	ok := err == nil && status == 200 && json.Unmarshal(body, &result) == nil &&
 		len(result.Choices) > 0 && strings.TrimSpace(result.Choices[0].Message.Content) != ""
-	log.Printf("[free-chat-check] HTTP %d text_received=%t", status, ok)
+	log.Printf("[free-chat-check] auto HTTP %d text_received=%t", status, ok)
 }

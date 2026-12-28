@@ -208,7 +208,10 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 		payload["max_tokens"] = clampTokens(payload["max_tokens"])
 		return postJSON(ctx, baseURL("ANTHROPIC_BASE_URL", "https://api.anthropic.com")+"/v1/messages",
 			map[string]string{"x-api-key": key, "anthropic-version": "2023-06-01"}, payload)
-	case "openai":
+	case "openai", "free":
+		if provider == "free" && !openRouterSelected() {
+			return 0, nil, errProviderNotConfigured
+		}
 		allowBackup, _ := payload["free_fallback"].(bool)
 		delete(payload, "free_fallback")
 		payload["max_tokens"] = clampTokens(payload["max_tokens"])
@@ -221,6 +224,11 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 			// router may handle an unavailable GPT-OSS endpoint.
 			const url = "https://openrouter.ai/api/v1/chat/completions"
 			headers := map[string]string{"Authorization": "Bearer " + key}
+			if provider == "free" {
+				// Explicit automatic routing is separate from pinned GPT-OSS.
+				payload["model"] = freeRouterModel
+				return postJSON(ctx, url, headers, payload)
+			}
 			payload["model"] = openRouterModel
 			status, data, err := postJSON(ctx, url, headers, payload)
 			if err == nil && allowBackup && (status == 404 || status == 503) {
@@ -267,6 +275,7 @@ func callProvider(ctx context.Context, provider string, payload map[string]any) 
 var providerKeys = map[string][]string{
 	"claude": {"model", "max_tokens", "system", "messages", "temperature"},
 	"openai": {"model", "max_tokens", "messages", "temperature", "free_fallback"},
+	"free":   {"max_tokens", "messages"},
 	"gemini": {"model", "systemInstruction", "contents", "generationConfig"},
 }
 

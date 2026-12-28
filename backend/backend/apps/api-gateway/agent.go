@@ -66,7 +66,7 @@ func agentOptions() []string {
 	}
 	opts := []string{}
 	if openRouterSelected() && openAIConfigured() {
-		opts = append(opts, "router")
+		opts = append(opts, "free", "router")
 	}
 	if _, err := keyCipher(); err == nil {
 		opts = append(opts, "fireworks", "openai")
@@ -173,12 +173,15 @@ func saveAgent(c *gin.Context) {
 	defer cancel()
 	uid := c.GetString("user_id")
 	var data []byte
-	if a.Provider == "local" || a.Provider == "router" {
+	if a.Provider == "local" || a.Provider == "router" || a.Provider == "free" {
 		if in.Key != "" {
 			c.JSON(422, gin.H{"error": "This route does not accept a personal key."})
 			return
 		}
 		a.Model = openRouterModel
+		if a.Provider == "free" {
+			a.Model = freeRouterModel
+		}
 		if a.Provider == "local" {
 			a.Model = strings.TrimSpace(os.Getenv("OPENAI_MODEL"))
 		}
@@ -292,6 +295,7 @@ func agentChat(c *gin.Context) {
 	a, data, err := loadAgent(ctx, uid)
 	if err != nil || a.Version != in.Version || !agentEnabled(a.Provider) ||
 		(a.Provider == "local" && a.Model != strings.TrimSpace(os.Getenv("OPENAI_MODEL"))) ||
+		(a.Provider == "free" && a.Model != freeRouterModel) ||
 		(a.Provider == "router" && a.Model != openRouterModel) {
 		c.JSON(409, gin.H{"error": "Agent configuration changed.", "code": "agent_changed"})
 		return
@@ -302,7 +306,9 @@ func agentChat(c *gin.Context) {
 	payload := map[string]any{"messages": messages, "max_tokens": 1200}
 	var status int
 	var raw []byte
-	if a.Provider == "local" || a.Provider == "router" {
+	if a.Provider == "free" {
+		status, raw, err = callProvider(ctx, "free", payload)
+	} else if a.Provider == "local" || a.Provider == "router" {
 		status, raw, err = callProvider(ctx, "openai", payload)
 	} else {
 		key, keyErr := agentKey(uid, a, data)

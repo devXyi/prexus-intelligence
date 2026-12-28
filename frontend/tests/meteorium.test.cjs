@@ -365,6 +365,8 @@ test('2D map receives fresh thermal detections and drops them after a failed ref
 test('small model picker defaults to OpenRouter, hides shared Claude and requires personal opt-in',async()=>{
   assert.doesNotMatch(html,/model-tab|MODEL SELECTOR TABS/);
   for(const [config,expected] of [
+    [{free_router:true,openai:true,gemini:true},['free','openai','gemini','helium']],
+    [{free_router:true,local_only:true,openai:true},['openai']],
     [{openai:true,gemini:true,claude:true},['openai','gemini','helium']],
     [{openai:true,claude_storage:true,claude:true},['openai','claude']],
     [{claude_storage:true,claude:true},['','claude']],
