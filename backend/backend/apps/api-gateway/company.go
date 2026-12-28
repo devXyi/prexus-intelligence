@@ -14,6 +14,7 @@ import (
 	"github.com/devXyi/prexus-intelligence/backend/internal/exposure"
 	"github.com/gin-gonic/gin"
 	"github.com/lib/pq"
+	"golang.org/x/time/rate"
 )
 
 func strictBody(c *gin.Context, dst any) bool {
@@ -150,6 +151,18 @@ func saveCompanyPlan(c *gin.Context) {
 // A duplicate run for the same saved revision returns its original receipt.
 var companySlots = make(chan struct{}, 2)
 
+func companyRunLimit() gin.HandlerFunc {
+	users := newLimiterSet(rate.Every(2*time.Second), 6)
+	return func(c *gin.Context) {
+		if !users.allow(c.GetString("user_id")) {
+			c.Header("Retry-After", "2")
+			c.AbortWithStatusJSON(429, gin.H{"error": "Please wait two seconds before running again."})
+			return
+		}
+		c.Next()
+	}
+}
+
 func runCompanyPlan(c *gin.Context) {
 	var in struct {
 		Revision int64 `json:"revision"`
@@ -180,9 +193,14 @@ func runCompanyPlan(c *gin.Context) {
 	defer tx.Rollback()
 	var body, existing []byte
 	var name string
-	err = tx.QueryRowContext(ctx, `SELECT p.plan,p.company FROM prexus_private.company_plans p
-		JOIN users u ON u.id=p.user_id AND u.org_name=p.company
-		WHERE p.user_id=$1 AND p.revision=$2 FOR UPDATE OF p`, uid, in.Revision).Scan(&body, &name)
+	// Always acquire the account lock before reading the plan. A competing
+	// save or profile update must finish before we take the revision snapshot.
+	if err = tx.QueryRowContext(ctx, "SELECT COALESCE(org_name,'') FROM users WHERE id=$1 FOR UPDATE", uid).Scan(&name); err != nil {
+		storageError(c)
+		return
+	}
+	err = tx.QueryRowContext(ctx, `SELECT plan FROM prexus_private.company_plans
+		WHERE user_id=$1 AND revision=$2 AND company=$3`, uid, in.Revision, name).Scan(&body)
 	if errors.Is(err, sql.ErrNoRows) {
 		changed(c)
 		return

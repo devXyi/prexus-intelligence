@@ -78,11 +78,20 @@
         picker.add(new Option(a.label+' · My agent','agent'));
         if(location.hash==='#agent')picker.value='agent';
       }
+      if (location.hash==='#agent') {
+        const openChat=()=>$('chat-tab').click();
+        if(document.readyState==='complete')openChat();
+        else window.addEventListener('load',openChat,{once:true});
+        if(picker.value!=='agent'){
+          picker.add(new Option('Select a model',''),0);
+          picker.value='';
+          warning.textContent='Your saved agent is unavailable. Check its settings or explicitly choose another model.';
+        }
+      }
       if (!picker.length) { status.textContent = 'No models connected'; return; }
       picker.disabled = picker.hidden = false;
       status.textContent = '';
       selectProvider();
-      if(location.hash==='#agent' && picker.value==='agent')$('chat-tab').click();
     } catch (_) {
       status.textContent = 'Models unavailable';
       const retry = document.createElement('button');

@@ -244,7 +244,7 @@ func buildRouter() *gin.Engine {
 		company := auth.Group("/api/v1/company", RequirePermission("risk:run"))
 		company.GET("", companyState)
 		company.PUT("", saveCompanyPlan)
-		company.POST("/runs", runCompanyPlan)
+		company.POST("/runs", companyRunLimit(), runCompanyPlan)
 		company.GET("/runs/:revision", readCompanyRun)
 
 		auth.GET("/me/agent", RequirePermission("risk:run"), agentSettings)

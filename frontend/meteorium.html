@@ -4,8 +4,6 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Meteorium — Climate Risk Intelligence</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Martian+Mono:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css"/>
 <style>
 :root{
   --void:#020912;--deep:#04101f;
@@ -188,19 +186,6 @@ select.fi option{background:#04101f}
 #panel-dashboard .ov-input::placeholder{color:#758592}
 #panel-dashboard .ov-input:focus,#panel-dashboard .ov-select:focus{border-color:#7897ac}
 #panel-dashboard .ov-hint{font:9px 'Martian Mono',monospace;color:#758592}
-#dashboard-assets-grid .tabulator{border:1px solid #2a3945;background:#0b141c;color:#d6e0e7;font:11px 'IBM Plex Sans',sans-serif}
-#dashboard-assets-grid .tabulator .tabulator-header{background:#121e28;border-bottom:1px solid #344451;color:#9baab5}
-#dashboard-assets-grid .tabulator .tabulator-header .tabulator-col{background:#121e28;border-right:1px solid #273642}
-#dashboard-assets-grid .tabulator .tabulator-header .tabulator-col .tabulator-col-content{padding:8px 7px}
-#dashboard-assets-grid .tabulator .tabulator-header .tabulator-col-title{font:8px 'Martian Mono',monospace;letter-spacing:.07em}
-#dashboard-assets-grid .tabulator-row{background:#0d1720;border-bottom:1px solid #22313c}
-#dashboard-assets-grid .tabulator-row.tabulator-row-even{background:#101b25}
-#dashboard-assets-grid .tabulator-row:hover{background:#1b2a35}
-#dashboard-assets-grid .tabulator-row .tabulator-cell{border-right:1px solid #1e2b35;padding:7px 8px}
-#dashboard-assets-grid .tabulator .tabulator-footer{background:#101a23;border-top:1px solid #2c3b47;color:#8fa0ad}
-#dashboard-assets-grid .tabulator .tabulator-page{background:#16232d;border:1px solid #354653;color:#cbd6de}
-#dashboard-assets-grid .tabulator .tabulator-page:disabled{opacity:.35}
-#dashboard-assets-grid .tabulator .tabulator-placeholder{background:#0d1720;color:#8797a3}
 #dashboard-assets-grid .ov-table-asset strong{display:block;color:#e1e8ed;font-size:11px;font-weight:500}
 #dashboard-assets-grid .ov-table-asset small{display:block;color:#7f909e;font:9px 'Martian Mono',monospace;margin-top:3px}
 #dashboard-assets-grid .ov-table-band{display:inline-block;padding:2px 5px;border:1px solid #44515b;border-radius:2px;font:8px 'Martian Mono',monospace;color:#bdc7ce}
@@ -219,7 +204,6 @@ select.fi option{background:#04101f}
 @media(max-width:620px){#panel-dashboard .ov-head{align-items:flex-start;flex-direction:column}#panel-dashboard .ov-head-meta{margin-left:0;justify-content:flex-start}#panel-dashboard .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-dashboard .ov-title{font-size:21px}#panel-dashboard .ov-risk-row{grid-template-columns:80px 1fr 24px}}
 
 </style>
-<link rel="stylesheet" href="https://unpkg.com/tabulator-tables@6.6.1/dist/css/tabulator.min.css"/>
 </head>
 <body>
 <div id="shell">
@@ -416,14 +400,13 @@ select.fi option{background:#04101f}
  <p>Mint pins are saved sites. Orange dots indicate satellite thermal detections, which can have several causes.</p>
  <p><kbd>/</kbd> Search &nbsp; <kbd>F</kbd> Focus &nbsp; <kbd>Esc</kbd> Close</p>
 </dialog>
-<script async src="https://unpkg.com/tabulator-tables@6.6.1/dist/js/tabulator.min.js"></script>
 <script src="modules/meteorium/earth.js?v=1"></script>
 <script src="modules/meteorium/mode.js?v=5"></script>
 <script src="modules/meteorium/globe.js?v=5"></script>
 <script src="modules/meteorium/map2d.js?v=3"></script>
 <link rel="stylesheet" href="modules/meteorium/workspace.css?v=9">
-<script defer src="modules/meteorium/controls.js?v=2"></script>
-<script defer src="modules/meteorium/workspace.js?v=7"></script>
+<script defer src="modules/meteorium/controls.js?v=3"></script>
+<script defer src="modules/meteorium/workspace.js?v=8"></script>
 <script defer src="modules/meteorium/telemetry.js?v=6"></script>
 <script>
 'use strict';
@@ -805,7 +788,7 @@ function sendAI(){
         return;
       }
       var text=cfg.parseResponse(d);
-      if(typeof text==='string' && text.trim()) onResult(text,d.model && typeof d.model==='string'?d.model:(AI_MODEL==='openai'?'OpenRouter · model unreported':cfg.label));
+      if(typeof text==='string' && text.trim()) onResult(text,d.model && typeof d.model==='string'?d.model:cfg.label);
       else onFail('No text was returned. Try a different model.');
     }catch(_){onFail('Response unavailable. Try again.');}
   };
@@ -1095,10 +1078,7 @@ function emptyState(msg,cta,ctaFn){
 }
 
 function buildDash(el){
-  if (window._meteoriumDashboardGrid) {
-    try { window._meteoriumDashboardGrid.destroy(); } catch (e) {}
-    window._meteoriumDashboardGrid = null;
-  }
+
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
@@ -1271,64 +1251,40 @@ function buildDash(el){
     if (asset) locateAsset(asset);
   }
 
-  if (typeof window.Tabulator === 'function') {
-    window._meteoriumDashboardGrid = new Tabulator('#dashboard-assets-grid', {
-      data:assetRows,
-      layout:'fitColumns',
-      height:'340px',
-      responsiveLayout:'hide',
-      placeholder:!STATE.assetsLoaded ? 'Asset feed unavailable.' : (ASSETS.length ? 'No assets match the current filters.' : 'No registered assets.'),
-      pagination:'local',
-      paginationSize:8,
-      paginationSizeSelector:[8,16,32],
-      initialSort:[{column:'composite',dir:'desc'}],
-      columns:[
-        {title:'ASSET',field:'name',minWidth:150,widthGrow:2,formatter:function(cell){
-          var d=cell.getRow().getData();
-          return '<div class="ov-table-asset"><strong>'+esc(d.name)+'</strong><small>'+esc(d.id)+'</small></div>';
-        }},
-        {title:'LOCATION',field:'location',minWidth:110,widthGrow:1},
-        {title:'TYPE',field:'type',minWidth:90,widthGrow:1},
-        {title:'VALUE',field:'valueMm',width:88,hozAlign:'right',headerHozAlign:'right',formatter:function(cell){var v=cell.getValue();return v>0?esc(usd(v)):'—';}},
-        {title:'COMPOSITE',field:'composite',width:90,hozAlign:'right',headerHozAlign:'right',sorter:'number',formatter:function(cell){var v=cell.getValue();return v==null?'—':esc(pct(v));}},
-        {title:'PHYSICAL',field:'physical',width:80,hozAlign:'right',headerHozAlign:'right',sorter:'number',formatter:function(cell){var v=cell.getValue();return v==null?'—':esc(pct(v));}},
-        {title:'TRANSITION',field:'transition',width:88,hozAlign:'right',headerHozAlign:'right',sorter:'number',formatter:function(cell){var v=cell.getValue();return v==null?'—':esc(pct(v));}},
-        {title:'BAND',field:'riskBand',width:94,formatter:function(cell){var v=String(cell.getValue()||'UNASSESSED');return '<span class="ov-table-band '+bandClass(v)+'">'+esc(v)+'</span>';}}
-      ],
-      rowClick:function(e,row){ rowClick(row.getData()); }
+  // Keep the account page independent of third-party scripts. Filter and
+  // paginate the local records without shipping any data to a grid service.
+  var grid=el.querySelector('#dashboard-assets-grid'), page=0, rows=[];
+  grid.innerHTML='<div style="overflow-x:auto"><table class="ov-native-table"><thead><tr><th>ASSET / ID</th><th>LOCATION</th><th>TYPE</th><th>VALUE</th><th>COMPOSITE</th><th>PHYSICAL</th><th>TRANSITION</th><th>BAND</th></tr></thead><tbody></tbody></table></div>'+
+    '<div class="ov-pages"><button class="tool" id="prev-page">Previous</button> <span aria-live="polite"></span> <button class="tool" id="next-page">Next</button></div>';
+  var prev=grid.querySelector('#prev-page'), next=grid.querySelector('#next-page');
+  function drawPage(){
+    var offset=page*8, slice=rows.slice(offset,offset+8);
+    var empty=!STATE.assetsLoaded?'Asset feed unavailable.':(ASSETS.length?'No assets match your filters.':'No registered assets.');
+    grid.querySelector('tbody').innerHTML=slice.map(function(d){return '<tr data-asset-id="'+esc(d.id)+'"><td>'+esc(d.name)+'<br><small>'+esc(d.id)+'</small></td><td>'+esc(d.location)+'</td><td>'+esc(d.type)+'</td><td>'+(d.valueMm>0?esc(usd(d.valueMm)):'—')+'</td><td>'+(d.composite==null?'—':esc(pct(d.composite)))+'</td><td>'+(d.physical==null?'—':esc(pct(d.physical)))+'</td><td>'+(d.transition==null?'—':esc(pct(d.transition)))+'</td><td>'+esc(d.riskBand)+'</td></tr>';}).join('') || '<tr><td colspan="8">'+empty+'</td></tr>';
+    grid.querySelectorAll('tbody tr[data-asset-id]').forEach(function(tr,i){
+      tr.tabIndex=0;
+      tr.onclick=function(){rowClick(slice[i]);};
+      tr.onkeydown=function(e){if(e.key==='Enter')tr.click();};
     });
-    function applyFilters() {
-      var query = (el.querySelector('#ov-asset-search').value || '').toLowerCase().trim();
-      var selectedBand = el.querySelector('#ov-risk-filter').value;
-      window._meteoriumDashboardGrid.setFilter(function(data) {
-        return (!query || data.searchable.indexOf(query) !== -1) &&
-          (!selectedBand || data.riskBand === selectedBand);
-      });
-    }
-    el.querySelector('#ov-asset-search').addEventListener('input',applyFilters);
-    el.querySelector('#ov-risk-filter').addEventListener('change',applyFilters);
-  } else {
-    var grid = el.querySelector('#dashboard-assets-grid');
-    grid.innerHTML = '<div style="overflow-x:auto"><table class="ov-native-table"><thead><tr><th>ASSET / ID</th><th>LOCATION</th><th>TYPE</th><th>VALUE</th><th>COMPOSITE</th><th>PHYSICAL</th><th>TRANSITION</th><th>BAND</th></tr></thead><tbody>'+
-      assetRows.map(function(d){return '<tr data-asset-id="'+esc(d.id)+'"><td>'+esc(d.name)+'<br><small>'+esc(d.id)+'</small></td><td>'+esc(d.location)+'</td><td>'+esc(d.type)+'</td><td>'+(d.valueMm>0?esc(usd(d.valueMm)):'—')+'</td><td>'+(d.composite==null?'—':esc(pct(d.composite)))+'</td><td>'+(d.physical==null?'—':esc(pct(d.physical)))+'</td><td>'+(d.transition==null?'—':esc(pct(d.transition)))+'</td><td>'+esc(d.riskBand)+'</td></tr>';}).join('')+
-      '</tbody></table></div>';
-    function filterFallback() {
-      var query=(el.querySelector('#ov-asset-search').value||'').toLowerCase().trim();
-      var selected=el.querySelector('#ov-risk-filter').value;
-      grid.querySelectorAll('tbody tr').forEach(function(row) {
-        var data=assetRows.find(function(d){return d.id===row.getAttribute('data-asset-id');});
-        row.style.display=(!data || ((data.searchable.indexOf(query)!==-1) && (!selected || data.riskBand===selected)))?'':'none';
-      });
-    }
-    el.querySelector('#ov-asset-search').addEventListener('input',filterFallback);
-    el.querySelector('#ov-risk-filter').addEventListener('change',filterFallback);
-    grid.querySelectorAll('tbody tr[data-asset-id]').forEach(function(row) {
-      row.addEventListener('click',function() {
-        var data=assetRows.find(function(d){return d.id===row.getAttribute('data-asset-id');});
-        if(data) rowClick(data);
-      });
-    });
+    grid.querySelector('.ov-pages').hidden=rows.length<=8;
+    grid.querySelector('.ov-pages span').textContent=(offset+1)+'–'+(offset+slice.length)+' of '+rows.length;
+    prev.disabled=page===0;
+    next.disabled=offset+8>=rows.length;
   }
+  function filterRows(){
+    var query=(el.querySelector('#ov-asset-search').value||'').toLowerCase().trim();
+    var selected=el.querySelector('#ov-risk-filter').value;
+    rows=assetRows.filter(function(d){
+      return (!query||d.searchable.includes(query))&&(!selected||d.riskBand===selected);
+    }).sort(function(a,b){return (b.composite??-1)-(a.composite??-1);});
+    page=0;
+    drawPage();
+  }
+  prev.onclick=function(){page--;drawPage();};
+  next.onclick=function(){page++;drawPage();};
+  el.querySelector('#ov-asset-search').addEventListener('input',filterRows);
+  el.querySelector('#ov-risk-filter').addEventListener('change',filterRows);
+  filterRows();
 }
 
 function buildAlerts(el){

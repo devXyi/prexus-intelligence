@@ -269,6 +269,13 @@
   function cesium(){
     if(window.Cesium)return Promise.resolve();
     if(!library)library=new Promise((resolve,reject)=>{
+      if(!document.getElementById('cesium-theme')){
+        const theme=document.createElement('link');
+        theme.id='cesium-theme';
+        theme.rel='stylesheet';
+        theme.href='https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css';
+        document.head.appendChild(theme);
+      }
       const script=document.createElement('script');
       script.src='https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js';
       script.onload=()=>window.Cesium?resolve():reject();
