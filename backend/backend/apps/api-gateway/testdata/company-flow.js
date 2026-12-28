@@ -58,6 +58,24 @@
     await wait('history reload',()=>doc()!==previous&&el('run-list')?.querySelector('.run-item'));
     el('run-list').querySelector('.run-item').click();
     await wait('mobile report',()=>el('receipt')?.textContent.includes('Factory North'));
+    fits();
+    click('restore');await wait('restore',()=>!el('plan').hidden);
+    const site=doc().querySelector('#site-rows select').value;
+    const header='asset_id,replacement,margin_per_day,outage_days,damage_min_pct,damage_mode_pct,damage_max_pct,deductible,property_limit';
+    function csv(row){
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([header+'\n'+site+','+row],'company.csv',{type:'text/csv'}));
+      el('import').files=transfer.files;
+      el('import').dispatchEvent(new Event('change'));
+    }
+    frame.contentWindow.confirm=()=>true;
+    csv('2000,5,2,10,10,10,0,');
+    await wait('missing CSV term',()=>el('import-status').textContent.includes('Property limit'));
+    if(doc().querySelector('[data-term="replacement"]').value!=='1000')throw Error('partial import');
+    csv('2000,5,2,10,10,10,0,0');
+    await wait('CSV loaded',()=>el('import-status').textContent.includes('CSV loaded'));
+    click('run');
+    await wait('CSV receipt',()=>!el('report').hidden&&el('receipt').querySelector('.stat b')?.textContent.includes('210.00'));
     fits();doc().querySelector('a[href="#agent"]').click();
     await wait('agent config',()=>!el('agent').hidden);
     enter('agent-label','My analyst');enter('instructions','Explain loss drivers');click('save-agent');

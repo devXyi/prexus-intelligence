@@ -32,6 +32,9 @@ func TestPG_PersonalAgentBoundary(t *testing.T) {
 		if r.Method == "GET" && r.URL.Path != "/v1/accounts/test/models/sample" {
 			t.Fatal("incorrect verification")
 		}
+		if r.Method == "GET" {
+			return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(`{"name":"accounts/test/models/sample"}`))}, nil
+		}
 		if r.Method == "POST" {
 			posts++
 			body, _ := io.ReadAll(r.Body)
@@ -133,5 +136,17 @@ func TestModelDestinations(t *testing.T) {
 	const model = "ft:gpt-4.1-mini-2025-04-14:org::abc"
 	if metadataURL(agentConfig{Provider: "openai", Model: model}) != "https://api.openai.com/v1/models/"+model {
 		t.Fatal("unsupported fine-tuned model")
+	}
+}
+
+func TestAgentRegistryID(t *testing.T) {
+	a := agentConfig{Provider: "openai", Model: "ft:gpt-4.1-mini-2025-04-14:org::abc"}
+	if !modelMatches(a, strings.NewReader(`{"id":"`+a.Model+`"}`)) {
+		t.Fatal("expected registry identity")
+	}
+	for _, data := range []string{`{"id":"wrong"}`, `{"name":"` + a.Model + `"}`, `{}`, `ok`} {
+		if modelMatches(a, strings.NewReader(data)) {
+			t.Fatal("accepted a different model or invalid response")
+		}
 	}
 }

@@ -82,6 +82,7 @@ func ownedSites(ctx context.Context, tx *sql.Tx, uid string, p exposure.Plan) (m
 func saveCompanyPlan(c *gin.Context) {
 	var in struct {
 		Revision *int64        `json:"revision"`
+		Company  string        `json:"company"`
 		Plan     exposure.Plan `json:"plan"`
 	}
 	if !strictBody(c, &in) {
@@ -111,6 +112,10 @@ func saveCompanyPlan(c *gin.Context) {
 	}
 	if strings.TrimSpace(name) == "" {
 		c.JSON(422, gin.H{"error": "Save your company name in Profile first."})
+		return
+	}
+	if name != in.Company {
+		changed(c)
 		return
 	}
 	var current int64

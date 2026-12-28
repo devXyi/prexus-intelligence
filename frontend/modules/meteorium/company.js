@@ -99,7 +99,7 @@
       gate.append(msg+' ');
       const a=node('a',label);a.href=url;gate.append(a);
     };
-    if(!state)blocked('Portfolio access unavailable.','company.html#plan','Retry');
+    if(!state)gate.textContent='Portfolio access unavailable. Reload the workspace to try again.';
     else if(!user.org_name?.trim())blocked('Save your company name before running a scenario.','#profile','Set up profile →');
     else if(!assets.length)blocked('Start by adding a site on the map.','meteorium.html?demo=0','Go to map →');
     gate.hidden=!gate.childNodes.length;
@@ -222,7 +222,7 @@
       form.inert=true;
       if(dirty || !state.revision || !sameInputs(plan,state.plan)){
         status('plan-status','Saving inputs…');
-        const saved=await api(root,'PUT',{revision:state.revision,plan});
+        const saved=await api(root,'PUT',{revision:state.revision,company:user.org_name,plan});
         if(!Number.isInteger(saved.revision))throw Error('Save not confirmed. Reload the workspace.');
         Object.assign(state,saved,{plan});staged();
       }
@@ -259,6 +259,7 @@
     try{
       if(!currency)throw Error('Select the input currency first.');
       if(file.size>100000)throw Error('Choose a CSV smaller than 100 KB.');
+      const selectedCurrency=currency;
       const lines=(await file.text()).trim().split(/\r?\n/);
       if(lines.shift()!==columns.join(',')||lines.length<1||lines.length>50)throw Error('Use the original CSV columns and 1–50 sites.');
       const ids=new Set();
@@ -275,6 +276,7 @@
         if(site.damage_min_pct>site.damage_mode_pct||site.damage_mode_pct>site.damage_max_pct)throw Error('Check damage bounds on line '+(i+2)+'.');
         return site;
       });
+      if(currency!==selectedCurrency)throw Error('Currency changed. Review the units and import again.');
       if(saving||!confirm('Replace the site rows in this draft with '+data.length+' sites in '+currency+'?'))return;
       rows.replaceChildren();
       for(const item of data){addRow(item);rows.lastChild.open=false;}

@@ -30,11 +30,13 @@ func TestPG_CompanyPlanAndHistory(t *testing.T) {
 		"deductible": 0, "property_limit": 0, "damage_min_pct": 0, "damage_mode_pct": 10, "damage_max_pct": 20}
 	plan := map[string]any{"scenario": "Heat", "basis": "Synthetic", "as_of": "2026-03-31", "seed": 42,
 		"currency": "INR", "draws": 10000, "dependence": "common", "sites": []any{row}}
-	in := map[string]any{"revision": 0, "plan": plan}
+	in := map[string]any{"revision": 0, "plan": plan, "company": "Previous company"}
 	expect(422, owner, "PUT", path, in)
 	for _, h := range []map[string]string{owner, other} {
 		expect(200, h, "PUT", "/me", map[string]string{"full_name": "User", "org_name": "Same company"})
 	}
+	expect(409, owner, "PUT", path, in)
+	in["company"] = "Same company"
 	expect(422, other, "PUT", path, in)
 	expect(200, owner, "PUT", path, in)
 	expect(409, owner, "PUT", path, in)

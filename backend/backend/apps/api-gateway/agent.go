@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -135,6 +136,22 @@ func metadataURL(a agentConfig) string {
 	return ""
 }
 
+// The registry identifies the model object. Inference (especially a specific
+// LoRA deployment) can still be unavailable and is checked on first use.
+func modelMatches(a agentConfig, response io.Reader) bool {
+	body, err := io.ReadAll(io.LimitReader(response, (1<<20)+1))
+	var item struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	if err != nil || len(body) > 1<<20 || json.Unmarshal(body, &item) != nil {
+		return false
+	}
+	model, _, _ := strings.Cut(a.Model, "#")
+	return model != "" && ((a.Provider == "fireworks" && item.Name == model) ||
+		(a.Provider == "openai" && item.ID == model))
+}
+
 func saveAgent(c *gin.Context) {
 	var in struct {
 		agentConfig
@@ -193,8 +210,9 @@ func saveAgent(c *gin.Context) {
 			c.JSON(502, gin.H{"error": "Cannot reach the model registry. No change was made."})
 			return
 		}
+		matched := res.StatusCode == http.StatusOK && modelMatches(a, res.Body)
 		res.Body.Close()
-		if res.StatusCode != 200 {
+		if !matched {
 			c.JSON(422, gin.H{"error": "Could not verify model access. Check the model ID and key permissions."})
 			return
 		}
