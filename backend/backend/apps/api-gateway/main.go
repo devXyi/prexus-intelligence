@@ -232,6 +232,12 @@ func buildRouter() *gin.Engine {
 
 	auth := r.Group("/", AuthMiddleware(), AuditMiddleware())
 	{
+		company := auth.Group("/api/v1/company", RequirePermission("risk:run"))
+		company.GET("", companyState)
+		company.PUT("", saveCompanyPlan)
+		company.POST("/runs", runCompanyPlan)
+		company.GET("/runs/:revision", readCompanyRun)
+
 		auth.GET("/assets", RequirePermission("assets:read"), handleGetAssets)
 		auth.POST("/assets", RequirePermission("assets:create"), handleCreateAsset)
 		auth.PUT("/assets/:id", RequirePermission("assets:update"), handleUpdateAsset)

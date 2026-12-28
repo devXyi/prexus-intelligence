@@ -137,6 +137,33 @@ func migrate() error {
 		claude_key BYTEA
 	);
 	ALTER TABLE prexus_private.account_secrets ENABLE ROW LEVEL SECURITY;
+	CREATE TABLE IF NOT EXISTS prexus_private.company_plans (
+		user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+		revision BIGINT NOT NULL CHECK (revision > 0),
+		plan JSONB NOT NULL,
+		company TEXT NOT NULL,
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+	);
+	CREATE TABLE IF NOT EXISTS prexus_private.company_runs (
+		user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+		revision BIGINT NOT NULL,
+		record JSONB NOT NULL,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+		PRIMARY KEY (user_id, revision)
+	);
+	CREATE TABLE IF NOT EXISTS prexus_private.agents (
+		user_id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+		provider TEXT NOT NULL,
+		model TEXT NOT NULL,
+		label TEXT NOT NULL,
+		instructions TEXT NOT NULL,
+		credential BYTEA,
+		version UUID NOT NULL DEFAULT gen_random_uuid()
+	);
+	ALTER TABLE prexus_private.company_plans ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE prexus_private.company_runs ENABLE ROW LEVEL SECURITY;
+	ALTER TABLE prexus_private.agents ENABLE ROW LEVEL SECURITY;
+	REVOKE ALL ON prexus_private.company_plans, prexus_private.company_runs, prexus_private.agents FROM PUBLIC;
 	REVOKE ALL ON prexus_private.account_secrets FROM PUBLIC;
 	CREATE TABLE IF NOT EXISTS assets (
 		id TEXT PRIMARY KEY,
