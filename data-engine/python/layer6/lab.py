@@ -11,6 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from adapters import discovery
 from adapters import public_series as public
 from predictive.empirical import Scenario, simulate
 
@@ -38,6 +39,26 @@ def bounded(slot, fn, *args):
 @api.get("/sources")
 async def sources():
     return public.catalogue()
+
+
+_search_slots = asyncio.Semaphore(2)
+
+
+@api.post("/discover")
+async def discover(request: Request):
+    if not public.enabled():
+        return failure(403, "Public data access is disabled.")
+    raw = await request.body()
+    if len(raw) > 1024:
+        return failure(413, "Only send a short topic.")
+    try:
+        topic = discovery.Search.model_validate_json(raw)
+    except ValidationError:
+        return failure(422, "Use 2 to 80 characters with letters, spaces and numbers only.")
+    if _search_slots.locked():
+        return failure(429, "Catalogue busy. Please retry.")
+    async with _search_slots:
+        return await discovery.discover(topic)
 
 
 @api.post("/series")

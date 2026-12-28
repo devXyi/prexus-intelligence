@@ -25,7 +25,7 @@ func TestLabProtectedAndScoped(t *testing.T) {
 	f.QueryCols = []string{"session_version"}
 	f.QueryRows = [][]driver.Value{{int64(0)}}
 	r := newTestRouter(t)
-	for _, path := range []string{"sources", "series", "runs"} {
+	for _, path := range []string{"sources", "discover", "series", "runs"} {
 		method := http.MethodPost
 		if path == "sources" {
 			method = http.MethodGet
@@ -49,7 +49,7 @@ func TestLabProtectedAndScoped(t *testing.T) {
 			}
 		}
 	}
-	if hits.Load() != 8 {
+	if hits.Load() != 11 {
 		t.Fatalf("only a repeat by the same account should hit cache, got %d requests", hits.Load())
 	}
 }

@@ -2,6 +2,7 @@
 import asyncio
 from datetime import datetime, timezone
 import json
+import logging
 import re
 import unicodedata
 from urllib.parse import quote
@@ -119,7 +120,10 @@ async def discover(request, transport=None):
         try:
             items = await asyncio.wait_for(_read(client, source, request.query), timeout=9)
             return {"catalogue": source, "status": "available" if items else "empty", "records": items}
-        except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError, asyncio.TimeoutError):
+        except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError, asyncio.TimeoutError) as exc:
+            # Never log the HTTP exception itself. It includes the user's search terms.
+            logging.getLogger(__name__).warning("Catalogue lookup failed for %s (%s, HTTP %s)", source,
+                                               type(exc).__name__, getattr(getattr(exc, 'response', None), 'status_code', 'n/a'))
             return {"catalogue": source, "status": "unavailable", "records": []}
 
     async with httpx.AsyncClient(follow_redirects=False, timeout=7, transport=transport, trust_env=False,
