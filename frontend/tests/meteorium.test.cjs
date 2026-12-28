@@ -250,6 +250,15 @@ test('registration sends only persisted fields and waits for a confirmed ID',asy
     section('function syncAssetPins','function loadAssets')+
     section("qs('modal-submit').addEventListener",'/* ===='),
     c);
+  const connected=c.fetch;
+  c.fetch=async()=>({ok:false,status:403});
+  save.call(button);
+  await settle();
+  assert.equal(c.ASSETS.length,0);
+  assert.equal(get('f-name').value,'Public site');
+  assert.equal(button.disabled,false);
+  assert.match(get('modal-save-status').textContent,/write access/);
+  c.fetch=connected;
   save.call(button);
   await settle();
   assert.deepEqual(body,{name:'Public site',type:'Energy',country:'India',cc:'IND',lat:0,lon:0,value_mm:.25});

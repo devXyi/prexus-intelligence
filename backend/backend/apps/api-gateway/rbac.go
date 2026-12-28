@@ -21,6 +21,11 @@ var rolePermissions = map[string][]string{
 func RequirePermission(permission string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role := c.GetString("role")
+		// Early registrations used ORG_ADMIN. Preserve the original claim for
+		// /me and auditing, and allow only ordinary workspace permissions.
+		if role == "ORG_ADMIN" {
+			role = "user"
+		}
 		perms, ok := rolePermissions[role]
 		if !ok {
 			c.AbortWithStatusJSON(403, gin.H{"error": "Invalid role"})
