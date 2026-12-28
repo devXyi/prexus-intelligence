@@ -255,10 +255,13 @@
       if(f.size>3*1024*1024)throw Error();
       const saved=JSON.parse(await f.text());
       const {manifest,request:q}=saved;
-      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(manifest)));
-      const hex=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+      async function digest(data){
+        const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(data)));
+        return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+      }
+      const hex=await digest(manifest);
       if(q.version!=='joint-empirical-v1'||manifest.schema!=='meteorium-import-v1'||
-        hex!==q.manifest_sha256||!Array.isArray(q.points)||!q.points.length||q.points.length>12000||
+        hex!==q.manifest_sha256||await digest(q.points)!==manifest.population_sha256||!Array.isArray(q.points)||!q.points.length||q.points.length>12000||
         !q.points.every(p=>Array.isArray(p)&&p.length===3&&Number.isFinite(p[0])&&
           (q.secondary?Number.isFinite(p[1]):p[1]===null)&&Number.isSafeInteger(p[2])&&p[2]>0)||
         q.points.reduce((n,p)=>n+p[2],0)!==manifest.stats.accepted||!!manifest.metadata.y!==!!q.secondary)throw Error();
@@ -277,6 +280,7 @@
   $('scenario').onsubmit=async e=>{
     e.preventDefault();
     if(!prepared||!$('consent').checked||simulation)return;
+    if(!val('a-unit').trim()||prepared.manifest.metadata.y&&!val('b-unit').trim())return note('run-note','Enter a unit for each measure.',true);
     const {manifest,manifest_sha256,points}=prepared;
     const q={version:'joint-empirical-v1',manifest_sha256,points,rows:manifest.stats.accepted,
       primary:specification('a'),secondary:manifest.metadata.y?specification('b'):null,

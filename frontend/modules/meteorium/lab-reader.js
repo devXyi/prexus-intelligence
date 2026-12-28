@@ -197,8 +197,9 @@ async function prepare(files,config,progress=()=>{}){
   stats.bytes=meter.bytes;
   check(stats.accepted>=2,'Fewer than two valid rows. Check the mapping, missing codes and UTC dates.');
   const metadata={...config,join:join?.snapshot_sha256??null};
-  const manifest={schema:'meteorium-import-v1',sources,metadata,stats,min,max};
-  return {manifest,manifest_sha256:await fingerprint(manifest),points:Array.from(groups.values())};
+  const points=Array.from(groups.values());
+  const manifest={schema:'meteorium-import-v1',sources,metadata,stats,min,max,population_sha256:await fingerprint(points)};
+  return {manifest,manifest_sha256:await fingerprint(manifest),points};
 }
 if(typeof module!=='undefined')module.exports={prepare,preview,delimited,numeric,identify,records};
 else self.onmessage=async ({data})=>{
