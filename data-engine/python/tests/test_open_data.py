@@ -1,6 +1,5 @@
 """Public IFS data delivery. Only the opt-in smoke test needs external data."""
 import asyncio
-import json
 import os
 import time
 from datetime import datetime, timedelta, timezone
@@ -20,7 +19,7 @@ def enabled(monkeypatch):
     monkeypatch.delenv("OPEN_METEO_API_KEY", raising=False)
 
 
-@pytest.mark.skipif(os.getenv("GITHUB_ACTIONS") != "true" and os.getenv("METEORIUM_TEST_OPEN_DATA") != "1",
+@pytest.mark.skipif(os.getenv("METEORIUM_TEST_OPEN_DATA") != "1",
                     reason="requires public Open-Meteo data access")
 def test_open_data_mumbai(enabled):
     records = om.fetch_point(19.076, 72.878)
@@ -130,3 +129,38 @@ def test_partial_and_expired_evidence(enabled, monkeypatch):
     expired = RUN + timedelta(hours=18)
     block["fetched_at"] = expired.isoformat()
     assert envelope(0, 0, {}, block, {}, expired)["weather"]["status"] == "stale"
+
+
+def test_observations_public_grid_route(enabled, monkeypatch):
+    from fastapi.testclient import TestClient
+    from layer6 import api
+
+    now = datetime.now(timezone.utc)
+    run = now.replace(hour=now.hour // 6 * 6, minute=0, second=0, microsecond=0)
+    def series(client, selected, variable, y, x, deadline):
+        assert (y, x) == (436, 1012) and selected == run
+        skip = int(variable in ("precipitation", "wind_gusts_10m"))
+        axis = [int(run.timestamp()) + i*om.STEP for i in range(skip, 16)]
+        value = dict(zip(om.FIELDS, [27, 2, 3, -4, 8]))[variable]
+        return axis, [value]*len(axis), "fixture"
+
+    for key in ("NASA_FIRMS_KEY", "FIRMS_API_KEY", "CDS_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("ENGINE_SECRET", "s"*40)
+    monkeypatch.setattr(om, "_select_run", lambda *args: (run, om.FIELDS, "https://example.invalid/run"))
+    monkeypatch.setattr(om, "point_series", series)
+    api._live_cache.clear()
+    with TestClient(api.app) as client:
+        body = {"lat": 19.076, "lon": 72.878}
+        route = "/api/v1/observations"
+        assert client.post(route, json=body).status_code == 401
+        data = client.post(route, json=body, headers={"Authorization": "Bearer " + "s"*40}).json()
+        weather = data["weather"]
+        assert data["status"] == "partial" and weather["status"] == "live"
+        assert {r["variable"]: r["value"] for r in weather["readings"]} == {
+            "temperature_2m_sample_peak_24h": 27, "precipitation_sum_24h": 16,
+            "wind_speed_ms": 5, "wind_gust_max_24h": 8}
+        assert weather["channel"] == "open_data" and "ECMWF" in weather["attribution"]
+        assert weather["licence"] == data["evidence"][1]["licence"]
+        assert data["evidence"][1]["dataset_version"] == run.isoformat()
+    api._live_cache.clear()

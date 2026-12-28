@@ -155,8 +155,26 @@
   }
   function weatherText(w) {
     if (w.status !== 'live' && w.status !== 'partial') return esc(w.error);
-    var v = {};
+    var v = Object.create(null);
     (w.readings || []).forEach(function (r) { v[r.variable] = r; });
+    if (w.channel === 'open_data') {
+      function metric(key, name, unit) {
+        var r = v[key], ok = r && Number.isFinite(r.value) && r.unit === unit;
+        return '<div><dt>' + name + '</dt><dd>' +
+          (ok ? esc(Number(r.value.toFixed(2))) + ' ' + (unit === 'degC' ? '°C' : unit)
+              : '<span>Unavailable</span>') + '</dd></div>';
+      }
+      return '<div class="tm-window">24 h · ' + when(w.window_start) + ' to ' + when(w.window_end) + '</div>' +
+        '<dl class="tm-weather">' +
+          metric('temperature_2m_sample_peak_24h','Highest sample · 2 m','degC') +
+          metric('precipitation_sum_24h','Total precipitation','mm') +
+          metric('wind_speed_ms','Mean wind · 10 m','m/s') +
+          metric('wind_gust_max_24h','Peak gust · 10 m','m/s') +
+        '</dl>3-hour intervals · IFS run ' + when(w.model_run) +
+        '<br>Aggregated from <a href="https://registry.opendata.aws/open-meteo/" target="_blank" rel="noopener noreferrer">Open-Meteo / ECMWF</a>' +
+        ' · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>' +
+        (w.attribution ? '<br>' + esc(w.attribution) : '');
+    }
     var out = [];
     if (v.temperature_2m_max) out.push('daily high ' + esc(v.temperature_2m_max.value) + ' °C');
     if (v.precipitation_sum) out.push('7-day precipitation ' + esc(v.precipitation_sum.value) + ' mm');
@@ -196,6 +214,8 @@
           return '<p>' + esc(e.provider) + ' · ' + esc(stale(p) ? 'STALE' : e.data_class) +
             '<br>' + esc(e.dataset) + ' · ' + esc(e.spatial_resolution || 'Resolution unavailable') +
             '<br>Retrieved ' + when(e.retrieved_at) +
+            (e.field === 'weather' && d.weather.grid ? '<br>Nearest grid point ' +
+              esc(d.weather.grid.lat) + '°, ' + esc(d.weather.grid.lon) + '°' : '') +
             (e.observed_at ? '<br>Latest observation ' + when(e.observed_at) : '') +
             (e.valid_from ? '<br>Period ' + esc(e.valid_from) + ' to ' + esc(e.valid_to) : '') +
             (e.normalized_sha256 ? '<br>Fingerprint ' + esc(e.normalized_sha256.slice(0, 16)) : '') + '</p>';

@@ -77,9 +77,13 @@ SOURCES = {
 
 
 def catalog():
-    return [{"id": name, "provider": spec.provider, "dataset": spec.dataset,
-             "connected": spec.connected, "blocked_reason": spec.admission(name),
-             "licence": spec.licence} for name in SOURCES for spec in [source_for(name)]]
+    result = []
+    for name in SOURCES:
+        spec = source_for(name)
+        result.append({"id": name, "provider": spec.provider, "dataset": spec.dataset,
+                       "connected": spec.connected, "blocked_reason": spec.admission(name),
+                       "licence": spec.licence})
+    return result
 
 
 async def ingest(key: str, fetch: Callable[[float, float], Awaitable[dict]],

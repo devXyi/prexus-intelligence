@@ -224,7 +224,11 @@ def weather_block(records):
         **detail, "status": "partial" if missing else "live",
         "period": {"start": detail["window_start"][:10], "end": detail["window_end"][:10]},
         "quality_flags": ["missing_" + key for key in missing],
-        "attribution": "Open-Meteo and ECMWF, CC BY 4.0. Meteorium aggregated 3-hour forecasts at the nearest grid point.",
+        "attribution": ("This output is based on data and products of the European Centre for "
+                        "Medium-Range Weather Forecasts (ECMWF)."),
+        "method": "Meteorium aggregated eight 3-hour intervals from the nearest Open-Meteo IFS grid point.",
+        "distribution": "https://registry.opendata.aws/open-meteo/",
+        "licence": OPEN_DATA.licence,
         "readings": [{"variable": r.variable, "value": r.value, "unit": r.unit, "detail": coverage}
                      for r in records],
     }
