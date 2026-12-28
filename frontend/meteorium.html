@@ -406,7 +406,7 @@ select.fi option{background:#04101f}
 <script src="modules/meteorium/map2d.js?v=3"></script>
 <link rel="stylesheet" href="modules/meteorium/workspace.css?v=9">
 <script defer src="modules/meteorium/controls.js?v=3"></script>
-<script defer src="modules/meteorium/workspace.js?v=8"></script>
+<script defer src="modules/meteorium/workspace.js?v=9"></script>
 <script defer src="modules/meteorium/telemetry.js?v=6"></script>
 <script>
 'use strict';
@@ -689,6 +689,15 @@ var MODEL_CFG = {
   }
 };
 
+MODEL_CFG.free = {
+  name:'OpenRouter Free',label:'OpenRouter Free · model unreported',color:'#10B981',
+  endpoint:'/api/v1/ai/free',
+  buildPayload:function(messages,sys){
+    return {max_tokens:1000,messages:[{role:'system',content:sys}].concat(messages)};
+  },
+  parseResponse:MODEL_CFG.openai.parseResponse
+};
+
 MODEL_CFG.helium = Object.assign({}, MODEL_CFG.gemini, {
   name: 'Gemini Helium', label: 'Helium', badge: 'HELIUM',
   buildPayload: function(messages, sys) {
@@ -699,7 +708,7 @@ MODEL_CFG.helium = Object.assign({}, MODEL_CFG.gemini, {
 });
 
 /* Chat history per model */
-var CHAT = { claude:[], openai:[], gemini:[], helium:[] };
+var CHAT = { claude:[], free:[], openai:[], gemini:[], helium:[] };
 
 function buildCtx(){
   return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
@@ -783,7 +792,7 @@ function sendAI(){
       try{d=JSON.parse(xhr.responseText);}catch(_){}
       if(xhr.status>=400 || d.error) {
         var reason={agent_changed:'Your agent changed. Reload before continuing.',provider_access:'Check provider access or credits.',provider_limit:'Provider limit reached. Try again later.',
-          model_unavailable:'The selected endpoint is unavailable. Try a different model.',timeout:'The request timed out. Try a shorter question.'};
+          model_unavailable:'The selected model is unavailable. Choose another model or update My agent.',timeout:'The request timed out. Try a shorter question.'};
         onFail(reason[d.code] || (xhr.status===429?'Request limit reached. Try again later.':'Choose another model or retry.'));
         return;
       }

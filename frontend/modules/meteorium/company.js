@@ -366,7 +366,8 @@
     }catch(_){status('copy-status','Clipboard access blocked. Use Download JSON for a private copy.',true);}
   };
   const info={
-    router:['GPT-OSS · OpenRouter','Uses the workspace connection. This agent never switches models automatically.'],
+    free:['OpenRouter Free · automatic','OpenRouter selects an available free model for each request. The provider can vary. Use public information only.'],
+    router:['GPT-OSS 120B · pinned','Only this free model can answer. If the endpoint is unavailable, select OpenRouter Free or connect your own model.'],
     local:['Local deployment','Uses the model configured by your operator on the gateway host.'],
     fireworks:['Fireworks · deployed model','Use a deployed chat model ID, including #accounts/…/deployments/… for a LoRA adapter. The key needs model-read and inference access.','accounts/team/models/model#accounts/team/deployments/id'],
     openai:['OpenAI · existing fine-tune','Use a supported existing chat fine-tune and a direct OpenAI key. Access ends when its base model is retired.','ft:base-model:organization:suffix:id']

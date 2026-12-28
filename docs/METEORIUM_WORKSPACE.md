@@ -16,6 +16,6 @@ Use the account menu to open [Profile & settings, Monte Carlo, saved reports and
 
 ## Chat checks
 
-The model menu reflects the authenticated gateway configuration. The visible checkbox permits a second free OpenRouter model on a GPT-OSS 404 or 503. The checkbox starts off. Personal agents never take this second route. There is no automatic switch to Gemini or a user's Claude key. Rate limits, timeouts and rejected credentials warrant separate checks.
+The model menu reflects the authenticated gateway configuration. The visible checkbox permits a second free OpenRouter model on a GPT-OSS 404 or 503. The checkbox starts off. OpenRouter Free is its own selectable route and uses an automatic model per request. Personal agents always stay on the explicitly configured route. There is no automatic switch to Gemini or a user's Claude key. Rate limits, timeouts and rejected credentials warrant separate checks.
 
 `METEORIUM_VERIFY_AI=1` enables provider metadata checks. To test actual free routing at startup, additionally set `METEORIUM_FREE_CHAT_CHECK_UNTIL` to a UTC RFC 3339 deadline within ten minutes. This sends a fixed short prompt with no user data and logs only status and whether text arrived. Each startup within that window can consume a free request. Leave this variable unset for routine deployments. A metadata success alone does not verify inference.

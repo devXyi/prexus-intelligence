@@ -44,6 +44,7 @@ func handleAIProviders(c *gin.Context) {
 		"gemini": !localAI() && os.Getenv("GEMINI_API_KEY") != "",
 		"openai": openAIConfigured(), "openai_label": model,
 		"router": openRouterSelected(), "local_only": localAI(),
+		"free_router": openRouterSelected() && openAIConfigured() && !localAI(),
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), dbTimeout)
 	defer cancel()

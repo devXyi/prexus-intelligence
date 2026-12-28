@@ -273,6 +273,7 @@ func buildRouter() *gin.Engine {
 		auth.POST("/chat", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), quota, proxyToDataEngine("/chat"))
 		auth.POST("/analyze", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), quota, proxyToDataEngine("/analyze"))
 		auth.POST("/claude", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), personalClaude, quota, handleClaude)
+		auth.POST("/api/v1/ai/free", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), quota, handleLegacyAI("free"))
 		auth.POST("/openai", RateLimitMiddleware(), RequirePermission("risk:run"), quota, handleLegacyAI("openai"))
 		auth.POST("/gemini", blockHostedAI, RateLimitMiddleware(), RequirePermission("risk:run"), quota, handleLegacyAI("gemini"))
 
