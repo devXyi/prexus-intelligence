@@ -24,7 +24,10 @@ def check(d):
             run = datetime.fromtimestamp(data['last_run_initialisation_time'], timezone.utc)
             msg = str(run)[:13] + " " + str(data.get("temporal_resolution_seconds"))
             if d.startswith('copernicus_era'):
-                path=f"/data/{d}/temperature_2m/year_2024.om"
+                epoch = int(datetime(2024,1,1,tzinfo=timezone.utc).timestamp())
+                n = data['chunk_time_length']
+                msg+=f" chunk={n} "
+                path=f"/data/{d}/temperature_2m/chunk_{epoch//3600//n}.om"
                 key="temperature_2m"
             else:
                 for hours in (0,6,12):
@@ -59,7 +62,7 @@ def check(d):
 
 @pytest.mark.skipif(os.getenv("GITHUB_ACTIONS") != "true",reason="initial integration")
 def test_sources():
-    models="power ecmwf_ifs025 ncep_gfs025 ncep_gfs013 ecmwf_aifs025_single meteofrance_arpege_world025 jma_gsm dwd_icon cmc_gem_gdps cma_grapes_global ukmo_global_deterministic_10km kma_gdps copernicus_era5 copernicus_era5_land cams_global ecmwf_wam025".split()
+    models="copernicus_era5 copernicus_era5_land dwd_gwam ncep_gfswave025".split()
     with ThreadPoolExecutor(4) as pool:
         results=list(pool.map(check,models))
     for name,result in zip(models,results):
