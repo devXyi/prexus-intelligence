@@ -47,7 +47,16 @@ def using_open_data() -> bool:
 
 
 def source_for(key: str) -> Source:
-    return OPEN_DATA if key == "open_meteo" and using_open_data() else SOURCES[key]
+    if key == "open_meteo" and using_open_data():
+        return OPEN_DATA
+    if key in ("power", "gfs") and os.getenv("METEORIUM_OPEN_DATA") == "1":
+        if key == "power":
+            return Source("NASA POWER", "Daily AG / UTC", "MODELLED", "Native grid",
+                          OPEN_DATA.licence, {"T2M_MAX": "C", "T2M_MIN": "C", "WS10M": "m/s",
+                                              "PRECTOTCORR": "mm/day", "RH2M": "%"}, connected=True)
+        return Source("NOAA via Open-Meteo", "ncep_gfs013", "FORECAST", "0.117 degrees",
+                      OPEN_DATA.licence, {"temperature_2m": "degC", "precipitation": "mm"}, connected=True)
+    return SOURCES[key]
 
 
 SOURCES = {

@@ -161,7 +161,7 @@ func proxyToDataEngine(path string) gin.HandlerFunc {
 		var policy struct {
 			UseCache *bool `json:"use_cache"`
 		}
-		if path == "/risk/asset" && json.Unmarshal(body, &policy) == nil && (policy.UseCache == nil || *policy.UseCache) {
+		if path == "/api/v1/lab/runs" || (path == "/risk/asset" && json.Unmarshal(body, &policy) == nil && (policy.UseCache == nil || *policy.UseCache)) {
 			key = riskCacheKey(c.GetString("user_id"), path, body)
 			if cached, ok := getRiskCache(key); ok {
 				c.Data(http.StatusOK, "application/json", cached)

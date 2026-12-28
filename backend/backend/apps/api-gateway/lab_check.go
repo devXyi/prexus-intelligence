@@ -1,0 +1,72 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+	"time"
+)
+
+// One opt-in release test, no user identity or private records. Use public
+// daily rainfall on a historical Mumbai point. Never send the results to AI.
+func verifyLab(parent context.Context) {
+	ctx, cancel := context.WithTimeout(parent, 3*time.Minute)
+	defer cancel()
+	query := []byte(`{"dataset":"power","lat":19.076,"lon":72.878,"start":"2024-06-01","end":"2024-08-31"}`)
+	for try := 0; try < 3; try++ {
+		if !sleepCtx(ctx, 25*time.Second) {
+			return
+		}
+		code, data, err := callEngine(ctx, engineClientPost, http.MethodPost, "/api/v1/lab/series", query)
+		var series struct {
+			Rows []struct {
+				Rain *float64 `json:"PRECTOTCORR"`
+			} `json:"rows"`
+			Hash string `json:"snapshot_sha256"`
+		}
+		if err != nil || code != 200 || json.Unmarshal(data, &series) != nil || len(series.Rows) != 92 {
+			log.Printf("[lab-check] POWER HTTP %d incomplete", code)
+			continue
+		}
+		var points [][]any
+		idx := make(map[float64]int)
+		for _, row := range series.Rows {
+			if row.Rain == nil {
+				log.Print("[lab-check] incomplete rainfall")
+				return
+			}
+			x := *row.Rain
+			if i, ok := idx[x]; ok {
+				points[i][2] = points[i][2].(int) + 1
+			} else {
+				idx[x] = len(points)
+				points = append(points, []any{x, nil, 1})
+			}
+		}
+		body, err := json.Marshal(map[string]any{
+			"version": "joint-empirical-v1", "points": points, "rows": len(series.Rows),
+			"manifest_sha256": series.Hash, "periods": 3, "budget": 1000000, "seed": 92841,
+			"primary": map[string]any{"unit": "mm", "reducer": "sum", "threshold": 100, "comparison": "gt"},
+			"secondary": nil,
+		})
+		if err != nil {
+			return
+		}
+		code, data, err = callEngine(ctx, engineClientPost, http.MethodPost, "/api/v1/lab/runs", body)
+		var run struct {
+			Status   string
+			Sampling struct {
+				Draws int
+				Hits  int        `json:"event_count"`
+				CI    [2]float64 `json:"mc_ci_95"`
+			}
+		}
+		if err != nil || code != 200 || json.Unmarshal(data, &run) != nil || run.Sampling.Draws < 10000 {
+			log.Printf("[lab-check] simulation HTTP %d incomplete", code)
+			continue
+		}
+		log.Printf("[lab-check] POWER rows=%d status=%s draws=%d hits=%d interval=%v", len(series.Rows), run.Status, run.Sampling.Draws, run.Sampling.Hits, run.Sampling.CI)
+		return
+	}
+}
