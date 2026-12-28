@@ -309,9 +309,15 @@ async def _weather_block(lat: float, lon: float) -> dict:
         return {"status": "error", "error": "Open-Meteo did not answer in time"}
     if not records:
         reason = "Open-Meteo returned no usable forecast"
-        if hasattr(worker, "health") and worker.health().get("last_err") == "Forecast HTTP 429":
+        error = worker.health().get("last_err") if hasattr(worker, "health") else None
+        if error == "Forecast run expired":
+            return {"status": "stale", "error": "No recent Open-Meteo forecast run"}
+        if error == "Forecast HTTP 429":
             reason = "Open-Meteo quota reached. Try again later."
         return {"status": "error", "error": reason}
+    if records[0].metadata.get("channel") == "open_data":
+        from adapters.open_meteo_data import weather_block
+        return weather_block(records)
     period = records[0].metadata.get("period", {})
     try:
         start = datetime.fromisoformat(period["start"]).date()
