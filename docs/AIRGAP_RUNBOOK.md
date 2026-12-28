@@ -30,8 +30,7 @@ offline bundle key (`python -m raksha.builder … --key bundle.key.pem` or `prex
 (control plane) or `POST /v1/ingest/bundle` (Raksha, admin). Refusals are audited.
 **4. Daily**: `GET /health` (`air_gapped_verified` must be true) and export `anchors/head.json` to media.
 **5. Audit**: on a separate machine run `verify-ledger.mjs` with the exported head and public key.
-**6. Local LLM**: serve an open-weight model behind an OpenAI-compatible endpoint (vLLM/Ollama/NIM), set
-`OPENAI_BASE_URL` on the gateway. Pick weights by licence and provenance (some buyers will exclude certain origins).
+**6. Local LLM** · Serve approved weights on a loopback OpenAI-compatible endpoint. Configure `METEORIUM_AI_MODE=local`, `OPENAI_BASE_URL` and `OPENAI_MODEL` together on the gateway. Enforce network restrictions on every component. See the [Meteorium deployment boundaries](METEORIUM_COMPANY.md#how-hosted-ai-and-disconnected-installations-coexist).
 
 ## Residual risks
 The ingress proxy is the only container on a non-internal network: if compromised it could attempt egress —

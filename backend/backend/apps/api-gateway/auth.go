@@ -180,6 +180,12 @@ func handleUpdateMe(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	req.FullName = strings.TrimSpace(req.FullName)
+	req.OrgName = strings.TrimSpace(req.OrgName)
+	if len([]rune(req.FullName)) > 120 || len([]rune(req.OrgName)) > 160 {
+		c.JSON(400, gin.H{"error": "Shorten the name or company."})
+		return
+	}
 	if req.FullName == "" && req.OrgName == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "no fields to update"})
 		return
@@ -250,7 +256,7 @@ func AuthMiddleware() gin.HandlerFunc {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), authTimeout)
 		defer cancel()
 		var current int64
-		err = DB.QueryRowContext(ctx, "SELECT session_version FROM users WHERE id=$1", claims.UserID).Scan(&current)
+		err = DB.QueryRowContext(ctx, "SELECT session_version FROM users WHERE id=$1 AND role=$2", claims.UserID, claims.Role).Scan(&current)
 		if err == sql.ErrNoRows || (err == nil && current != claims.Generation) {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Sign in again"})
 			return
@@ -259,6 +265,7 @@ func AuthMiddleware() gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "Session check unavailable"})
 			return
 		}
+		c.Header("Cache-Control", "private, no-store")
 		c.Set("user_id", claims.UserID)
 		c.Set("email", claims.Email)
 		c.Set("role", claims.Role)
