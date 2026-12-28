@@ -14,3 +14,6 @@ scipy>=1.11,<2
 h3>=4,<5
 # `meteorium_engine` (Rust Monte Carlo core) is built from ../rust with maturin — see ../Dockerfile.
 # Optional: blpapi (Bloomberg terminal licence required) is NOT installed by default.
+
+# Point reads from the public Open-Meteo archive.
+omfiles==1.2.0
