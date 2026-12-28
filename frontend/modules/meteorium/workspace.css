@@ -108,6 +108,12 @@ body.focus-map #selection{bottom:26px}
 .tm-row .tag{align-self:start;justify-self:start;padding:4px 6px;font:600 10px/1.3 system-ui,sans-serif;letter-spacing:.06em}
 .tm-row b{color:#e1f0ff}
 .tm-row a{color:#92daff;text-underline-offset:3px}
+.tm-window{margin-top:3px;font-variant-numeric:tabular-nums}
+.tm-weather{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px;margin:10px 0}
+.tm-weather>div{background:#091824;border:1px solid #1b3448;border-radius:6px;padding:9px 11px}
+.tm-weather dt{font-size:12px}
+.tm-weather dd{margin:3px 0 0;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;color:#e5f4ff}
+.tm-weather dd span{font-size:13px;font-weight:500;color:#ebbf77}
 .tm-actions{display:flex;gap:8px}
 #tm-msg{color:#ffce84;font-size:12px}
 #tm-msg:empty{display:none}

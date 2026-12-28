@@ -12,6 +12,7 @@ from typing import Optional
 import aiohttp
 
 from adapters.base import BaseAdapter, TelemetryRecord
+from core.observations import SOURCES, using_open_data
 
 logger = logging.getLogger("meteorium.adapter.open_meteo")
 
@@ -51,24 +52,32 @@ class OpenMeteoAdapter(BaseAdapter):
     ) -> list[TelemetryRecord]:
         t0 = time.monotonic()
         try:
-            raw     = await self._fetch_raw(lat, lon)
-            records = self._parse(lat, lon, raw)
+            if using_open_data():
+                from adapters.open_meteo_data import fetch_point, StaleRun
+                try:
+                    records = await asyncio.to_thread(fetch_point, lat, lon)
+                except StaleRun as exc:
+                    raise ForecastFailure("Forecast run expired") from exc
+            else:
+                raw = await self._fetch_raw(lat, lon)
+                records = self._parse(lat, lon, raw)
             if not records:
                 raise ValueError("No usable forecast values")
             self._mark_success((time.monotonic() - t0) * 1000)
-            logger.info("[OpenMeteo] %d records", len(records))
+            logger.info("[weather] Open-Meteo %s, %d summaries in %.2fs",
+                        records[0].metadata.get("channel", "hosted"), len(records), time.monotonic() - t0)
             return records
         except ForecastFailure as e:
             self._mark_failure(str(e))
             return []
         except Exception as e:
+            logger.warning("[weather] Forecast unavailable (%s)", type(e).__name__)
             self._mark_failure("Forecast unavailable (" + type(e).__name__ + ")")
             return []
 
     async def _fetch_raw(self, lat: float, lon: float, **kwargs) -> dict:
         if time.monotonic() < self._retry_at:
             raise ForecastFailure("Forecast HTTP 429")
-        from core.observations import SOURCES
         if SOURCES["open_meteo"].admission("open_meteo"):
             raise ForecastFailure("Forecast licence not configured")
         key = os.getenv("OPEN_METEO_API_KEY", "").strip()

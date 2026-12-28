@@ -72,6 +72,24 @@ components:
               frp: {type: number, minimum: 0}
               lat: {type: number}
               lon: {type: number}
+        channel: {enum: [open_data, hosted]}
+        model: {type: string}
+        model_run: {type: string, format: date-time}
+        window_start: {type: string, format: date-time, description: Exclusive start for forecast samples}
+        window_end: {type: string, format: date-time, description: Inclusive end for forecast samples}
+        interval_hours: {type: integer, minimum: 1}
+        grid:
+          type: object
+          required: [lat, lon]
+          properties:
+            lat: {type: number, minimum: -90, maximum: 90}
+            lon: {type: number, minimum: -180, maximum: 180}
+        etags: {type: object, additionalProperties: {type: string}}
+        source_url: {type: string, format: uri}
+        distribution: {type: string, format: uri}
+        licence: {type: string, format: uri}
+        attribution: {type: string}
+        method: {type: string}
         readings:
           type: array
           items:

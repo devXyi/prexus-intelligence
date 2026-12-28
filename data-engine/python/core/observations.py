@@ -25,12 +25,29 @@ class Source:
             return "connector_not_implemented"
         if self.credential and not any(os.getenv(k, "").strip() for k in self.credential.split("|")):
             return "missing_credential"
-        if key == "open_meteo" and not os.getenv("OPEN_METEO_API_KEY", "").strip():
+        if key == "open_meteo" and self is not OPEN_DATA and not os.getenv("OPEN_METEO_API_KEY", "").strip():
             if os.getenv("METEORIUM_USAGE") != "noncommercial" or os.getenv("RENDER") or os.getenv("ENV") == "production":
                 return "commercial_key_required"
         if key == "era5" and os.getenv("CDS_LICENCE_ACCEPTED") != "1":
             return "licence_not_confirmed"
         return None
+
+
+OPEN_DATA = Source(
+    "Open-Meteo / ECMWF", "ecmwf_ifs025", "FORECAST", "0.25 degrees",
+    "https://creativecommons.org/licenses/by/4.0/",
+    {"temperature_2m_sample_peak_24h": "degC", "precipitation_sum_24h": "mm",
+     "wind_speed_ms": "m/s", "wind_gust_max_24h": "m/s"}, connected=True,
+)
+
+
+def using_open_data() -> bool:
+    """A configured customer subscription always takes precedence."""
+    return os.getenv("METEORIUM_OPEN_DATA") == "1" and not os.getenv("OPEN_METEO_API_KEY", "").strip()
+
+
+def source_for(key: str) -> Source:
+    return OPEN_DATA if key == "open_meteo" and using_open_data() else SOURCES[key]
 
 
 SOURCES = {
@@ -60,15 +77,19 @@ SOURCES = {
 
 
 def catalog():
-    return [{"id": name, "provider": spec.provider, "dataset": spec.dataset,
-             "connected": spec.connected, "blocked_reason": spec.admission(name),
-             "licence": spec.licence} for name, spec in SOURCES.items()]
+    result = []
+    for name in SOURCES:
+        spec = source_for(name)
+        result.append({"id": name, "provider": spec.provider, "dataset": spec.dataset,
+                       "connected": spec.connected, "blocked_reason": spec.admission(name),
+                       "licence": spec.licence})
+    return result
 
 
 async def ingest(key: str, fetch: Callable[[float, float], Awaitable[dict]],
                  lat: float, lon: float) -> dict:
     """Authenticate separately. No provider calls or cached answers when admission fails."""
-    reason = SOURCES[key].admission(key)
+    reason = source_for(key).admission(key)
     if reason:
         return {"status": "not_configured", "reason": reason, "error": {
             "missing_credential": "Provider credential missing.",
@@ -97,11 +118,17 @@ def envelope(lat: float, lon: float, fires: dict, weather: dict, era5: dict, now
     warnings = []
     for name, key, raw in (("firms", "firms", fires), ("weather", "open_meteo", weather),
                            ("era5", "era5", era5)):
-        spec = SOURCES[key]
+        spec = source_for(key)
         block = dict(raw)
         retrieval = block.get("retrieved_at") or block.get("fetched_at")
         timestamp = _parse(retrieval)
         expires = timestamp + timedelta(seconds=43200 if name == "era5" else 600) if timestamp else None
+        if name == "weather" and block.get("channel") == "open_data":
+            run = _parse(block.get("model_run"))
+            if not run or run > now or not expires:
+                block = {"status": "error", "error": "Unverified forecast run."}
+            else:
+                expires = min(expires, run + timedelta(hours=18))
         if block.get("status") in ("live", "partial"):
             if not timestamp or timestamp > now + timedelta(minutes=1):
                 block = {"status": "error", "error": "Unverified retrieval time."}
@@ -136,7 +163,7 @@ def envelope(lat: float, lon: float, fires: dict, weather: dict, era5: dict, now
         if not usable:
             meta["data_class"] = "STALE" if status == "stale" else "UNAVAILABLE"
         evidence.append({
-            **meta, "source_id": key, "field": name, "dataset_version": None,
+            **meta, "source_id": key, "field": name, "dataset_version": block.get("model_run"),
             "observed_at": block.get("latest_acquired"), "valid_from": period.get("start"),
             "valid_to": period.get("end"), "retrieved_at": retrieval,
             "expires_at": expires.isoformat() if expires else None,

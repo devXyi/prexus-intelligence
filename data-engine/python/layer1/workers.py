@@ -6,7 +6,7 @@ Owns all adapter instances and orchestrates parallel fetch across sources.
 This is the single entrypoint for raw telemetry ingestion.
 
 Sources wired up:
-  - Open-Meteo      (customer key on hosted deployments)
+  - Open-Meteo      (licensed public files or hosted forecast API)
   - NASA FIRMS      (active fire / thermal anomaly — free)
   - Carbon Monitor  (blocked pending licence review)
 
@@ -19,7 +19,7 @@ import time
 from typing import Optional
 
 from adapters.base import TelemetryRecord
-from core.observations import SOURCES
+from core.observations import SOURCES, source_for
 from layer2.lake import DataLake
 
 logger = logging.getLogger("meteorium.layer1")
@@ -53,7 +53,7 @@ class OpenMeteoWorker:
         lon: float,
         country_code: str = "IND",
     ) -> list[TelemetryRecord]:
-        self._last_err = SOURCES[self.SOURCE_ID].admission(self.SOURCE_ID)
+        self._last_err = source_for(self.SOURCE_ID).admission(self.SOURCE_ID)
         if self._last_err or self._adapter is None:
             return []
         try:
@@ -71,7 +71,7 @@ class OpenMeteoWorker:
     def health(self) -> dict:
         return {
             "source":    self.SOURCE_ID,
-            "configured": self._adapter is not None and not SOURCES[self.SOURCE_ID].admission(self.SOURCE_ID),
+            "configured": self._adapter is not None and not source_for(self.SOURCE_ID).admission(self.SOURCE_ID),
             "available": self._last_ok is not None and self._last_err is None,
             "last_ok":   self._last_ok,
             "last_err":  self._last_err,

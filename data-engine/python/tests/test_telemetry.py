@@ -283,3 +283,30 @@ def test_weather_safe_errors_and_retry_budget(monkeypatch, caplog, status):
         assert asyncio.run(adapter.fetch(20, 72)) == []
     assert calls == ["https://customer-api.open-meteo.com/v1/forecast"]
     assert "private details" not in caplog.text and "private-details" not in caplog.text
+
+
+@pytest.mark.parametrize("body,result", [
+    ('{"transaction_limit":5000,"current_transactions":0}', "quota available"),
+    ('{"transaction_limit":5000,"current_transactions":5000}', "quota exhausted"),
+    ("Invalid MAP_KEY.", "rejected"),
+    ("private response", "unconfirmed"),
+])
+def test_status_diagnostic_once_per_worker(monkeypatch, caplog, body, result):
+    checks = []
+    key = "x" * 32
+    def get(self, url, **kwargs):
+        if "mapkey_status" in url:
+            checks.append(url)
+            assert kwargs["params"] == {"MAP_KEY": key}
+            assert kwargs["allow_redirects"] is False
+            return FakeResp(200, body)
+        return FakeResp(200, "Invalid MAP_KEY.")
+    monkeypatch.setenv("NASA_FIRMS_KEY", key)
+    monkeypatch.delenv("FIRMS_API_KEY", raising=False)
+    monkeypatch.setattr(aiohttp.ClientSession, "get", get)
+    adapter = FIRMSAdapter()
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="Invalid MAP_KEY"):
+            asyncio.run(adapter.detections(19, 73))
+    assert len(checks) == 1 and result in caplog.text
+    assert key not in caplog.text and "private response" not in caplog.text

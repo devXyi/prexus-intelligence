@@ -88,6 +88,37 @@ test('consent, equator, partial coverage, failed refresh and removal',async () =
   assert.equal(requests,2);
 });
 
+test('Signals shows a keyless forecast with real zero, missing intervals, attribution and run', async () => {
+  const {context:c,get} = harness();
+  c.fetch = async () => ({ok:true, json:async()=>({
+    schema_version:'1.0', lat:0, lon:0, status:'partial',
+    evidence:[{field:'firms',quality:'error'},{field:'era5',quality:'error'},
+      {field:'weather',quality:'partial',data_class:'FORECAST',provider:'Open-Meteo / ECMWF',
+       expires_at:new Date(Date.now()+60000).toISOString(),normalized_sha256:'a'.repeat(64)}],
+    firms:{status:'error'},era5:{status:'error'},
+    weather:{status:'partial',channel:'open_data',model_run:'2026-12-28T06:00:00Z',
+      window_start:'2026-12-28T12:00:00Z',window_end:'2026-12-29T12:00:00Z',
+      grid:{lat:0,lon:0},readings:[
+        {variable:'precipitation_sum_24h',value:0,unit:'mm'},
+        {variable:'temperature_2m_sample_peak_24h',value:23.5,unit:'degC'}]}
+  })});
+  vm.runInContext(telemetry,c);
+  c.buildSignals(get('panel-signals'));
+  get('tm-lat').valueAsNumber=0;
+  get('tm-lon').valueAsNumber=0;
+  get('tm-form').onsubmit({preventDefault(){}});
+  await settle();
+  const card = get('tm-cards').innerHTML;
+  assert.match(card,/IFS run 2026-12-28 06:00 UTC/);
+  assert.match(card,/2026-12-29 12:00 UTC/);
+  assert.match(card,/Highest sample.*23.5 °C/);
+  assert.match(card,/Total precipitation.*>0 mm/);
+  assert.match(card,/Mean wind.*Unavailable/);
+  assert.match(card,/Nearest grid point 0°, 0°/);
+  assert.match(card,/CC BY 4.0/);
+  assert.doesNotMatch(card,/daily high|7-day|>0 m\/s/);
+});
+
 test('chat sends the newest question without the local welcome or portfolio',()=>{
   const {context:c,get}=harness();
   let body;

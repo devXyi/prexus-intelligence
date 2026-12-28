@@ -38,6 +38,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import json
 import logging
 import math
 import os
@@ -97,6 +98,7 @@ class FIRMSAdapter(BaseAdapter):
         super().__init__()
         primary = os.getenv("NASA_FIRMS_KEY", "").strip()
         legacy = os.getenv("FIRMS_API_KEY", "").strip()
+        self._diagnosed_rejection = False
         self._api_key = primary or legacy
         self._legacy_key = legacy if primary and legacy != primary else ""
         self.radius_km = float(radius_km)   # fails loudly if anything but a number is passed
@@ -140,6 +142,30 @@ class FIRMSAdapter(BaseAdapter):
         return (f"{max(-180.0, lon - dlon):.4f},{max(-90.0, lat - dlat):.4f},"
                 f"{min(180.0, lon + dlon):.4f},{min(90.0, lat + dlat):.4f}")
 
+    async def _diagnose_rejection(self, key: str):
+        """Cross-check one explicit area rejection per worker. Never log a URL or body."""
+        if self._diagnosed_rejection:
+            return
+        self._diagnosed_rejection = True
+        outcome = "unconfirmed"
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3)) as session:
+                async with session.get("https://firms.modaps.eosdis.nasa.gov/mapserver/mapkey_status/",
+                                       params={"MAP_KEY": key}, allow_redirects=False) as resp:
+                    body = await resp.text()
+                    if "invalid map_key" in body.lower():
+                        outcome = "rejected"
+                    elif resp.status == 200:
+                        payload = json.loads(body)
+                        limit = int(payload["transaction_limit"])
+                        used = int(payload["current_transactions"])
+                        if limit > 0 and used >= 0:
+                            outcome = "quota exhausted" if used >= limit else "quota available"
+        except (aiohttp.ClientError, asyncio.TimeoutError, KeyError, ValueError, TypeError, OverflowError):
+            pass
+        logger.warning("[FIRMS] MAP status %s, %s", outcome,
+                       "standard length" if len(key) == 32 else "check length")
+
     async def detections(self, lat: float, lon: float) -> tuple[list[dict], dict[str, str]]:
         """
         Detections within radius_km, plus a per-instrument status.
@@ -164,9 +190,13 @@ class FIRMSAdapter(BaseAdapter):
             isinstance(r, FIRMSRejected) and str(r) == "Invalid MAP_KEY" for r in results
         ):
             logger.warning("[FIRMS] primary MAP_KEY rejected, checking legacy configuration")
-            results = await scan(self._legacy_key)
+            active = self._legacy_key
+            results = await scan(active)
             if any(isinstance(r, list) for r in results):
                 self._api_key = self._legacy_key
+
+        if all(isinstance(r, FIRMSRejected) and str(r) == "Invalid MAP_KEY" for r in results):
+            await self._diagnose_rejection(active)
 
         found: list[dict] = []
         status: dict[str, str] = {}
