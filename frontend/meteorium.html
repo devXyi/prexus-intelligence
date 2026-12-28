@@ -1011,7 +1011,10 @@ qs('modal-submit').addEventListener('click',function(e){
   fetch(API_BASE+'/assets',{method:'POST',headers:authH(),body:JSON.stringify(newAsset)})
     .then(function(r){
       if(r.status===401){ handleExpired(); return; }
-      if(!r.ok) return r.json().then(function(e){ throw new Error(e.message||e.error||'HTTP '+r.status); }).catch(function(){ throw new Error('HTTP '+r.status); });
+      if(r.status===403) throw new Error('Your account cannot add assets. Ask your administrator for write access.');
+      if(r.status===400) throw new Error('Check the asset details and coordinates.');
+      if(r.status===429) throw new Error('Too many requests. Try again in a minute.');
+      if(!r.ok) throw new Error('The gateway could not save this asset (HTTP '+r.status+').');
       return r.json();
     })
     .then(function(saved){
