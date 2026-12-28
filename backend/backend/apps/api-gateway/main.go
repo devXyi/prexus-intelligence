@@ -351,7 +351,7 @@ func main() {
 	if !localAI() && os.Getenv("METEORIUM_VERIFY_AI") == "1" {
 		go verifyModelAccess(ctx, sharedAIClient)
 	}
-	if os.Getenv("METEORIUM_VERIFY_FEEDS") == "1" {
+	if !localAI() && (os.Getenv("METEORIUM_VERIFY_FEEDS") == "1" || checkWindow("METEORIUM_FEED_CHECK_UNTIL")) {
 		go verifyFeeds(ctx)
 	}
 

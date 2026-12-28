@@ -62,7 +62,7 @@ func verifyFeeds(parent context.Context) {
 		if !sleepCtx(ctx, 25*time.Second) {
 			return
 		}
-		status, body, err := callEngine(ctx, engineClientPost, http.MethodPost, "/telemetry",
+		status, body, err := callEngine(ctx, engineClientPost, http.MethodPost, "/api/v1/observations",
 			[]byte(`{"lat":19.076,"lon":72.878}`))
 		if err != nil || status != http.StatusOK {
 			log.Printf("[feed-check] engine HTTP %d", status)
@@ -73,18 +73,22 @@ func verifyFeeds(parent context.Context) {
 			log.Print("[feed-check] invalid engine response")
 			continue
 		}
+		pending := false
 		for _, name := range []string{"firms", "weather", "era5"} {
 			var block struct {
 				Status string `json:"status"`
 			}
 			_ = json.Unmarshal(result[name], &block)
 			switch block.Status {
-			case "live", "pending", "error", "not_configured", "partial":
+			case "live", "pending", "error", "not_configured", "partial", "stale":
+				pending = pending || block.Status == "pending"
 				log.Printf("[feed-check] %s=%s", name, block.Status)
 			default:
 				log.Printf("[feed-check] %s=unknown", name)
 			}
 		}
-		return
+		if !pending {
+			return
+		}
 	}
 }

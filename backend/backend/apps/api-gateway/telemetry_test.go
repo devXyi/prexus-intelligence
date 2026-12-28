@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestTelemetryEndToEnd(t *testing.T) {
@@ -87,5 +88,24 @@ func TestReferenceMailAndPersistence(t *testing.T) {
 	DB = nil
 	if w := doJSON(newTestRouter(t), "POST", "/apply", validApply(), nil); w.Code != 503 {
 		t.Fatal("an email reference cannot replace a saved application")
+	}
+}
+
+func TestReleaseCheckWindow(t *testing.T) {
+	t.Setenv("METEORIUM_AI_MODE", "hosted")
+	const key = "METEORIUM_FEED_CHECK_UNTIL"
+	for _, deadline := range []string{"", "invalid", time.Now().Add(-time.Minute).Format(time.RFC3339), time.Now().Add(time.Hour).Format(time.RFC3339)} {
+		t.Setenv(key, deadline)
+		if checkWindow(key) {
+			t.Fatal("accepted invalid release check window")
+		}
+	}
+	t.Setenv(key, time.Now().Add(time.Minute).Format(time.RFC3339))
+	if !checkWindow(key) {
+		t.Fatal("missing release window")
+	}
+	t.Setenv("METEORIUM_AI_MODE", "local")
+	if checkWindow(key) {
+		t.Fatal("unexpected local deployment check")
 	}
 }

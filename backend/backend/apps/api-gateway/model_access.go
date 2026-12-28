@@ -41,11 +41,18 @@ func verifyModelAccess(parent context.Context, client *http.Client) {
 	}
 }
 
+// Time-limited release checks remain disabled when a window expires, a
+// deadline is malformed, or the installation uses loopback-only inference.
+func checkWindow(key string) bool {
+	until, err := time.Parse(time.RFC3339, os.Getenv(key))
+	remaining := time.Until(until)
+	return !localAI() && err == nil && remaining > 0 && remaining <= 10*time.Minute
+}
+
 // Optional, time-boxed deployment check. Only exercise zero-price routing.
 // Expires automatically, logs no response text and cannot use personal keys.
 func checkFreeChat(parent context.Context) {
-	until, err := time.Parse(time.RFC3339, os.Getenv("METEORIUM_FREE_CHAT_CHECK_UNTIL"))
-	if err != nil || time.Until(until) <= 0 || time.Until(until) > 10*time.Minute || !openRouterSelected() || !openAIConfigured() {
+	if !checkWindow("METEORIUM_FREE_CHAT_CHECK_UNTIL") || !openRouterSelected() || !openAIConfigured() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(parent, chatTimeout)
