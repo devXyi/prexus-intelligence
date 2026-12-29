@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Meteorium — Climate Risk Intelligence</title>
-<link rel="stylesheet" href="modules/meteorium/workspace.css?v=12">
+<link rel="stylesheet" href="modules/meteorium/workspace.css?v=13">
 <link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
 <script src="modules/meteorium/appearance.js?v=1"></script>
 </head>
@@ -126,9 +126,9 @@
         </div>
         <label id="fallback-opt" hidden><input id="fallback-toggle" type="checkbox"> Use another free OpenRouter model if GPT-OSS is unavailable</label>
         <div id="ai-chat" role="log" aria-live="polite"></div>
-        <div class="suggestions"><button>How do I read fire detections?</button><button>Explain heat stress</button></div>
+        <div class="suggestions"><button id="mc-open" hidden>Run Monte Carlo</button><button>Explain heat stress</button><button>How do I read fire detections?</button></div>
         <div class="ai-row">
-          <input class="ai-in" id="ai-input" aria-label="Message Meto AI" placeholder="Ask about climate risk…" disabled>
+          <input class="ai-in" id="ai-input" aria-label="Message Meto AI" placeholder="Ask a question or run 1m draws" disabled>
           <button class="ai-go" id="ai-send" aria-label="Send message" disabled>↑</button>
         </div>
         <p class="model-notice" id="chat-disclosure"></p>
@@ -190,12 +190,72 @@
   </form>
 </div>
 
+<dialog id="mc-dialog" aria-labelledby="mc-heading">
+  <div class="guide-bar"><h2 id="mc-heading">Monte Carlo</h2><button type="button" class="close" id="mc-close" aria-label="Close simulation">×</button></div>
+  <form id="mc-setup">
+    <fieldset id="mc-fields">
+      <p class="mc-note" id="mc-intro"></p>
+      <div class="mc-grid">
+        <label>Input data<select id="mc-source">
+          <option value="power">NASA POWER history</option>
+          <option value="own">Paste numbers</option>
+        </select></label>
+        <label>Exact draws<select id="mc-budget" required>
+          <option value="">Choose a count</option><option value="10000">10,000</option>
+          <option value="100000">100,000</option><option value="1000000">1,000,000</option>
+        </select></label>
+      </div>
+      <fieldset id="mc-public">
+        <div class="mc-shortcuts"><button type="button" class="inline-help" id="mc-example">Use Mumbai rainfall example</button>
+          <button type="button" class="inline-help" id="mc-signals" hidden>Use Signals coordinates</button></div>
+        <div class="mc-grid">
+          <label>Latitude<input id="mc-lat" type="number" step="any" min="-90" max="90" required></label>
+          <label>Longitude<input id="mc-lon" type="number" step="any" min="-180" max="180" required></label>
+          <label>First UTC day<input id="mc-from" type="date" min="1981-01-01" required></label>
+          <label>Last UTC day<input id="mc-to" type="date" min="1981-01-01" required></label>
+        </div>
+        <p class="mc-note">Use a public point and 2–366 complete days. Preview sends coordinates and dates to Meteorium and NASA POWER.</p>
+      </fieldset>
+      <fieldset id="mc-own" hidden disabled>
+        <label>Values in the same unit<textarea id="mc-numbers" rows="4" maxlength="48000" required placeholder="One number per line"></textarea></label>
+        <label>Unit<input type="text" id="mc-unit" maxlength="32" required></label>
+        <p class="mc-note">Paste 2–2,000 numeric records. Preview runs locally. Keep personal and confidential data out.</p>
+      </fieldset>
+      <div class="mc-grid">
+        <label id="mc-variable">Measure<select id="mc-metric">
+          <option value="PRECTOTCORR">Daily rainfall · mm</option>
+          <option value="T2M_MAX">Daily high · °C</option>
+          <option value="T2M_MIN">Daily low · °C</option>
+          <option value="WS10M">Wind at 10 m · m/s</option>
+        </select></label>
+        <label>Records per trial<input id="mc-periods" type="number" min="1" max="31" required value="1"></label>
+        <label>Across records<select id="mc-reducer"><option value="sum">Sum</option><option value="mean">Mean</option><option value="max">Maximum</option><option value="min">Minimum</option></select></label>
+        <label>Event condition<select id="mc-comparison"><option value="gt">Greater than</option><option value="lt">Less than</option></select></label>
+        <label><span id="mc-limit-label">Threshold</span><input id="mc-limit" type="number" min="-1000000000000000" max="1000000000000000" step="any" required></label>
+      </div>
+      <p class="mc-note">Each trial samples records independently with replacement. Multi-day trials can break real weather sequences.</p>
+      <div class="mc-links"><a id="mc-lab" href="lab.html">Use CSV or paired data ↗</a><button type="submit" class="tool primary" id="mc-preview">Preview inputs</button></div>
+    </fieldset>
+  </form>
+  <form id="mc-review" hidden>
+    <h3 id="mc-rule"></h3>
+    <p id="mc-origin"></p><p id="mc-stats"></p><p id="mc-caution" class="mc-note"></p>
+    <p class="mc-note">Sampling describes the chosen records. It cannot establish forecast skill or real-world odds. Inputs and results stay out of model chat.</p>
+    <label class="mc-approval"><input type="checkbox" id="mc-consent" required>
+      <span>I approve sending these numeric values, counts, units, settings and input fingerprint to Meteorium’s cloud engine outside India.</span></label>
+    <div class="mc-links"><button type="button" id="mc-edit" class="tool">Edit inputs</button>
+      <button type="submit" id="mc-run" class="tool primary">Run</button></div>
+  </form>
+  <div id="mc-foot"><p id="mc-status" role="status"></p><button type="button" id="mc-cancel" class="inline-help" hidden>Cancel</button></div>
+</dialog>
 <script src="modules/meteorium/earth.js?v=2"></script>
 <script src="modules/meteorium/mode.js?v=7"></script>
 <script src="modules/meteorium/globe.js?v=6"></script>
 <script src="modules/meteorium/map2d.js?v=4"></script>
-<script defer src="modules/meteorium/guide.js?v=2"></script>
-<script defer src="modules/meteorium/controls.js?v=4"></script>
+<script src="modules/meteorium/meto-tools.js?v=1"></script>
+<script defer src="modules/meteorium/meto-run.js?v=1"></script>
+<script defer src="modules/meteorium/guide.js?v=3"></script>
+<script defer src="modules/meteorium/controls.js?v=5"></script>
 <script defer src="modules/meteorium/workspace.js?v=10"></script>
 <script defer src="modules/meteorium/telemetry.js?v=8"></script>
 <script>
@@ -503,13 +563,13 @@ MODEL_CFG.helium = Object.assign({}, MODEL_CFG.gemini, {
 var CHAT = { claude:[], free:[], openai:[], gemini:[], helium:[] };
 
 function buildCtx(){
-  return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
+  return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. The Run Monte Carlo button opens a separate engine for historical weather or numeric records. Only the engine can issue a simulation receipt. Never claim a run was performed by you. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
 }
 
 function getWelcome(model){
   if(window.METEORIUM_DEMO) return 'AI chat is off in the sample workspace.';
   if(model==='agent')return 'Your saved instructions apply to this conversation. Company data stays in the workspace unless you share it.';
-  return 'Ask about a climate signal or compare two scenarios. Only your chat messages are shared.';
+  return 'Ask about a climate signal or type “Run 1m draws” to set up a Monte Carlo simulation. You review inputs before the engine runs.';
 }
 
 /* Initialize welcome messages */
@@ -525,11 +585,14 @@ function renderChat(){
   var cfg=MODEL_CFG[AI_MODEL];
   var c=qs('ai-chat');
   if(!c) return;
-  c.innerHTML=msgs.map(function(m){
+  c.innerHTML=msgs.map(function(m,i){
+    if(m.receipt)return window.MetoRun.summary(m.receipt,i);
     var lbl=m.r==='u'?'YOU':'METO AI';
     var cls=m.r==='u'?'u':'b';
+    var reply=m.r==='b' && m.model && window.MetoTools;
     return '<div class="ai-bub '+cls+'"><div class="ai-lbl" style="color:'+(m.r==='u'?'var(--accent)':cfg.color)+'">'+lbl+'</div>'+
-      '<div style="white-space:pre-wrap">'+textHTML(m.t)+'</div>'+(m.model?'<small class="reply-model">'+textHTML(m.model)+'</small>':'')+'</div>';
+      (reply?'<div class="ai-reply">'+window.MetoTools.format(m.t)+'</div>':'<div style="white-space:pre-wrap">'+textHTML(m.t)+'</div>')+
+      (m.model?'<small class="reply-model">'+textHTML(m.model)+'</small>':'')+'</div>';
   }).join('');
   c.scrollTop=c.scrollHeight;
 }
@@ -539,8 +602,19 @@ function sendAI(){
   var btn=qs('ai-send');
   var msg=(inp.value||'').trim();
   if(!msg || btn.disabled || window.METEORIUM_DEMO) return;
+  if(!window.MetoTools){
+    qs('chat-disclosure').textContent='Message controls unavailable. Reload to retry. No message sent.';
+    return;
+  }
+  var task=window.MetoTools.intent(msg);
+  if(task){
+    if(window.MetoRun)window.MetoRun.open(task.draws,msg);
+    else qs('chat-disclosure').textContent='Simulation controls unavailable. Reload to retry. No message sent.';
+    return;
+  }
   inp.value='';
   btn.disabled=true;
+  qs('mc-open').disabled=true;
 
   var picker=qs('model-picker');
   picker.disabled=true;
@@ -552,7 +626,7 @@ function sendAI(){
 
   /* Build conversation history — last 10 real messages, skip the placeholder */
   // Exclude the local welcome and loading row. Keep the newly typed message.
-  var clean=msgs.slice(1,-1).filter(function(m,i){return !m.failed && !msgs[i+2]?.failed;}).slice(-9);
+  var clean=msgs.slice(1,-1).filter(function(m,i){return !m.local && !m.failed && !msgs[i+2]?.failed;}).slice(-9);
   while(clean.length && clean[0].r!=='u') clean.shift();
   var history=clean.map(function(m){
     return {role:m.r==='u'?'user':'assistant', content:m.t};
@@ -564,13 +638,13 @@ function sendAI(){
 
   function onResult(text,model){
     msgs[msgs.length-1]={r:'b',t:text,model:model};
-    renderChat(); picker.disabled=btn.disabled=false;
+    renderChat(); qs('mc-open').disabled=picker.disabled=btn.disabled=false;
   }
   function onFail(detail){
     if(!inp.value && cfg===MODEL_CFG[AI_MODEL]) inp.value=msg;
     var fallback=cfg.name+' could not respond. '+(detail||'Please retry.');
     msgs[msgs.length-1]={r:'b',t:fallback,failed:true};
-    renderChat(); picker.disabled=btn.disabled=false;
+    renderChat(); qs('mc-open').disabled=picker.disabled=btn.disabled=false;
   }
 
   var xhr=new XMLHttpRequest();

@@ -42,7 +42,7 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
     .join('\n').replace('<body>','<body><script src="verify.js"></script>');
   files.set('/meteorium.html',['text/html',html]);
   files.set('/verify.js',['text/javascript','('+verify.toString()+')()']);
-  for(const name of ['appearance.js','appearance.css','guide.js','earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','etopo1.jpg','workspace.css']){
+  for(const name of ['appearance.js','appearance.css','guide.js','meto-tools.js','meto-run.js','earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','etopo1.jpg','workspace.css']){
     const type={'js':'text/javascript','css':'text/css','json':'application/json','jpg':'image/jpeg'}[name.split('.').at(-1)];
     files.set('/modules/meteorium/'+name,[type,fs.readFileSync(path.join(__dirname,'../modules/meteorium',name))]);
   }
@@ -119,7 +119,7 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
       document.querySelector('[data-map="flat"]').click();
       if(STATE.globe.round)return;
       click('open-chat');
-      if($('rpanel').hidden || !$('ai-send').disabled)return;
+      if($('rpanel').hidden || !$('ai-send').disabled || !$('mc-open').hidden || window.MetoRun)return;
       click('sim-tab');
       if($('simulator').hidden)return;
       click('close-tools');

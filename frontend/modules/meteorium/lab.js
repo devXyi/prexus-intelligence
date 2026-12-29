@@ -4,6 +4,8 @@
   const api='https://prexus-intelligence.onrender.com',base='/api/v1/lab';
   const $=id=>document.getElementById(id), val=id=>$(id).value;
   const token=localStorage.getItem('prx_token');
+  const desired=Number(new URLSearchParams(location.search).get('draws'));
+  const exact=window.MetoTools.budgets.includes(desired);
   const leave=()=>location.replace('landing.html');
   if(!token)return leave();
   addEventListener('storage',()=>{if(localStorage.getItem('prx_token')!==token)location.reload();});
@@ -243,7 +245,8 @@
     $('controls').replaceChildren();field('a',m.x.key,unit1,settings?.primary);
     if(m.y)field('b','AND · '+m.y.key,unit2,settings?.secondary);
     $('seed').value=settings?.seed??crypto.getRandomValues(new Uint32Array(1))[0];
-    $('budget').value=settings?.budget??100000;$('periods').value=settings?.periods??1;
+    $('budget').value=settings?.budget??(exact?desired:100000);$('periods').value=settings?.periods??1;
+    $('stopping').value=settings?(settings.stopping||'adaptive'):(exact?'fixed':'adaptive');
     $('consent').checked=false;
     show('empty',false);show('review',true);show('scenario',true);
     $('review').scrollIntoView({block:'nearest'});
@@ -261,6 +264,7 @@
       }
       const hex=await digest(manifest);
       if(q.version!=='joint-empirical-v1'||manifest.schema!=='meteorium-import-v1'||
+        !window.MetoTools.budgets.includes(q.budget)||!['fixed','adaptive',undefined].includes(q.stopping)||
         hex!==q.manifest_sha256||await digest(q.points)!==manifest.population_sha256||!Array.isArray(q.points)||!q.points.length||q.points.length>12000||
         !q.points.every(p=>Array.isArray(p)&&p.length===3&&Number.isFinite(p[0])&&
           (q.secondary?Number.isFinite(p[1]):p[1]===null)&&Number.isSafeInteger(p[2])&&p[2]>0)||
@@ -285,13 +289,15 @@
     const q={version:'joint-empirical-v1',manifest_sha256,points,rows:manifest.stats.accepted,
       primary:specification('a'),secondary:manifest.metadata.y?specification('b'):null,
       periods:$('periods').valueAsNumber,seed:$('seed').valueAsNumber,budget:Number(val('budget'))};
+    if(val('stopping')==='fixed')q.stopping='fixed';
     if(new TextEncoder().encode(JSON.stringify(q)).length>1048576)return note('run-note','Population too large. Split or round explicitly.',true);
     clearResult();
     const job=simulation=new AbortController();
-    note('run-note','Running up to '+fmt(q.budget)+' draws…');$('run').disabled=true;show('cancel',true);
+    note('run-note',(q.stopping?'Running exactly ':'Running up to ')+fmt(q.budget)+' draws…');$('run').disabled=true;show('cancel',true);
     try{
       const r=await request(base+'/runs',q,job.signal);
       if(job!==simulation)return;
+      if(q.stopping==='fixed')window.MetoTools.checkFixed(q,r);
       if(!r.simulation_id||r.provenance?.client_manifest_sha256!==manifest_sha256||
          r.provenance.rows!==q.rows||r.provenance.random_seed!==q.seed||r.calibrated!==false||
          !Number.isFinite(r.probability)||r.sampling.event_count/r.sampling.draws!==r.probability)throw Error('Simulation receipt could not be verified.');
@@ -314,7 +320,7 @@
     note('caution','Primary trial quantiles in '+q.primary.unit+'. '+r.limitation+
       (r.warnings.includes('one_sided_sample')?' Seeing only one outcome does not establish certainty.':''));
     table('trace',['Draws','Events','Estimate','95% bounds'],s.trace.map(t=>[fmt(t.draws),fmt(t.hits),pct(t.probability),t.bounds.map(pct).join(' – ')]));
-    note('proof','Seed '+q.seed+' · '+r.provenance.model+' · '+r.provenance.rng+' · NumPy '+r.provenance.numpy+
+    note('proof',(q.stopping?'Fixed count':'Adaptive')+' · Seed '+q.seed+' · '+r.provenance.model+' · '+r.provenance.rng+' · NumPy '+r.provenance.numpy+
       '. Exact binomial intervals with Bonferroni adjustment across planned checks. Quantile rank error bound '+pct(qt.rank_error_95)+
       '. No historical forecast skill established. Snapshot '+r.provenance.input_snapshot_id);
     note('prompt','Explain this uncalibrated empirical resampling exercise in four sentences. Each trial independently samples '+q.periods+

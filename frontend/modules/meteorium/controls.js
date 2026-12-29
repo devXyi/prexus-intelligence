@@ -52,7 +52,7 @@
   $('personal-menu').hidden=window.METEORIUM_DEMO;
   $('logout').hidden=window.METEORIUM_DEMO;
   $('logout').onclick=()=>{localStorage.removeItem('prx_demo');handleExpired();};
-  document.querySelectorAll('.suggestions button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.suggestions button:not(#mc-open)').forEach(b=>b.onclick=()=>{
     if($('ai-input').disabled)return;
     $('ai-input').value=b.textContent;$('ai-input').focus();
   });

@@ -10,8 +10,9 @@
 <link rel="stylesheet" href="modules/meteorium/lab.css?v=2">
 <link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
 <script src="modules/meteorium/appearance.js?v=1"></script>
-<script defer src="modules/meteorium/guide.js?v=2"></script>
-<script defer src="modules/meteorium/lab.js?v=1"></script>
+<script defer src="modules/meteorium/guide.js?v=3"></script>
+<script defer src="modules/meteorium/meto-tools.js?v=1"></script>
+<script defer src="modules/meteorium/lab.js?v=2"></script>
 </head>
 <body>
 <header><a class="brand" href="meteorium.html?demo=0">Meteorium</a>
@@ -101,7 +102,8 @@
   <div class="grid">
    <label>Records per trial<input id="periods" type="number" min="1" max="31" required value="1"></label>
    <label>Seed<input id="seed" type="number" min="0" max="4294967295" required></label>
-   <label class="wide">Draw budget<select id="budget"><option value="10000">10,000 · Preliminary</option><option value="100000" selected>100,000 · Standard</option><option value="1000000">1,000,000 · High precision</option></select></label>
+   <label>Draw count<select id="budget"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select></label>
+   <label>Stopping rule<select id="stopping"><option value="adaptive">Adaptive · Stop at target or limit</option><option value="fixed">Fixed · Use every draw</option></select></label>
   </div>
   <p>Each trial samples whole rows with replacement. Paired values stay together. Successive records are independent, so this does not model persistent weather or unseen extremes.</p>
   <label class="consent"><input type="checkbox" id="consent" required><span>I approve sending the selected numeric values, counts, units, fingerprint and settings to the cloud engine outside India. Use non-sensitive data only.</span></label>

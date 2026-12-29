@@ -26,6 +26,19 @@ Use the account menu to open [Profile & settings, Monte Carlo, saved reports and
 
 ## Chat checks
 
+### Run Monte Carlo from Meto AI
+
+In a signed-in workspace, choose **Run Monte Carlo** or type “Run the simulation of 1m draws”. The local command opens a form. It can recognize 10,000, 100,000 and 1,000,000 draws. Ambiguous or unsupported counts require a selection. Only the draw count is extracted. Check every other assumption in the form. Ordinary questions still go to the chosen chat provider. Keep sensitive data out of the message box.
+
+1. Choose NASA POWER daily history or paste a single numeric column. **Use Signals coordinates** copies values you entered. **Use Mumbai rainfall example** fills the city centre, June through August 2024, three records per trial and a rainfall sum greater than 100 mm. The example is a historical exercise. No event threshold is assumed when you open the tool.
+2. Preview inputs. The public data option sends the coordinates and date range to the gateway and NASA. Check the count of excluded days and the retained range. A missing value is never a dry day. A pasted column is checked locally. Use Data lab for files or paired observations.
+3. Approve the numeric submission and run. The engine samples whole records independently with replacement. For the example, each trial sums three independently sampled daily amounts. This cannot represent wet spells, predict flooding or establish future probabilities.
+4. Inspect the returned draw count, events, sampling interval and quantiles in chat. The local command and the engine response are excluded from future model messages. Save the replay before leaving the page. It contains the numeric population and settings, plus location and history when a public source was used. Keep the file private and reopen it in Data lab.
+
+The authenticated `/api/v1/lab/runs` endpoint accepts `stopping` set to `fixed` or `adaptive`. The default is adaptive, including for older replays. Fixed mode checks progress at the same checkpoints and completes the specified count unless interrupted. The sampling target can still be missed. The interface rejects a mismatched fixed-count receipt. The optional time-limited `METEORIUM_LAB_CHECK_UNTIL` startup check uses the public Mumbai exercise with seed 92841 and requires exactly 1,000,000 draws.
+
+### Provider configuration
+
 The model menu reflects the authenticated gateway configuration. The visible checkbox permits a second free OpenRouter model on a GPT-OSS 404 or 503. The checkbox starts off. OpenRouter Free is its own selectable route and uses an automatic model per request. Personal agents always stay on the explicitly configured route. There is no automatic switch to Gemini or a user's Claude key. Rate limits, timeouts and rejected credentials warrant separate checks.
 
 `METEORIUM_VERIFY_AI=1` enables provider metadata checks. To test actual free routing at startup, additionally set `METEORIUM_FREE_CHAT_CHECK_UNTIL` to a UTC RFC 3339 deadline within ten minutes. This sends a fixed short prompt with no user data and logs only status and whether text arrived. Each startup within that window can consume a free request. Leave this variable unset for routine deployments. A metadata success alone does not verify inference.
