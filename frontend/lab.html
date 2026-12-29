@@ -6,13 +6,19 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src https://prexus-intelligence.onrender.com; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Data lab · Meteorium</title>
-<link rel="stylesheet" href="modules/meteorium/company.css?v=1">
-<link rel="stylesheet" href="modules/meteorium/lab.css?v=1">
+<link rel="stylesheet" href="modules/meteorium/company.css?v=2">
+<link rel="stylesheet" href="modules/meteorium/lab.css?v=2">
+<link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
+<script src="modules/meteorium/appearance.js?v=1"></script>
+<script defer src="modules/meteorium/guide.js?v=1"></script>
 <script defer src="modules/meteorium/lab.js?v=1"></script>
 </head>
 <body>
-<header><a class="brand" href="meteorium.html?demo=0"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><ellipse cx="18" cy="18" rx="7" ry="14" transform="rotate(34 18 18)"/><path d="M5 13C9 24 26 29 31 22M7 9C14 9 27 16 29 26"/></svg>Meteorium</a>
-<a class="back" href="meteorium.html?demo=0">Map</a><a href="company.html#plan">Company</a></header>
+<header><a class="brand" href="meteorium.html?demo=0">Meteorium</a>
+<a class="back" href="meteorium.html?demo=0">Map</a><a href="company.html#plan">Company</a>
+<button type="button" class="header-action" data-guide aria-label="Beginner guide" title="Beginner guide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg></button>
+<button type="button" class="header-action" data-appearance aria-label="Appearance settings" title="Appearance settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M13 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></svg></button>
+</header>
 <main>
 <div class="line"><div><div class="eyebrow">Prexus Predictive Engine</div><h1>Data lab</h1></div>
 <div class="tools"><a href="#directory">Sources</a><button id="clear">New analysis</button></div></div>
@@ -50,7 +56,8 @@
  <input id="files" type="file" multiple accept=".csv,.tsv,.jsonl,.ndjson,.gz" hidden><input id="folder" type="file" multiple webkitdirectory hidden>
  </div>
  <details><summary>Paste or enter data</summary>
- <label>Include column names<textarea id="manual" rows="6" spellcheck="false" autocomplete="off" placeholder="date,rain_mm,loss_inr"></textarea></label>
+ <p>Put the field names on the first line, followed by one record per line. Keep dates in YYYY-MM-DD format for date matching.</p>
+ <label>Include column names<textarea id="manual" rows="6" spellcheck="false" autocomplete="off" placeholder="date,rain_mm,loss_inr&#10;2025-07-01,12,0"></textarea></label>
  <div class="actions"><button id="paste">Read table</button><button id="template">Blank CSV template</button></div></details>
  <p>Up to 2,000 files, 2 GiB expanded and 20 million rows per batch. Use UTF-8 and matching column names. Files stay on this device.</p>
  <p id="file-info" role="status"></p><div class="scroll" id="preview"></div>

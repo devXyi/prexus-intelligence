@@ -33,7 +33,8 @@ function harness(demo = false) {
 
 test('all inline and workspace scripts parse', () => {
   assert.ok(app);
-  for (const code of [app, telemetry,read('modules/meteorium/globe.js'),read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
+  for (const code of [app, telemetry,read('modules/meteorium/controls.js'),read('modules/meteorium/guide.js'),
+    read('modules/meteorium/appearance.js'),read('modules/meteorium/globe.js'),read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
     new vm.Script(code);
   }
 });
@@ -255,7 +256,7 @@ test('only an explicit demo URL loads fixtures and the live entry excludes legac
     vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location:{search},URLSearchParams,
       localStorage:{getItem:()=>'1'},document:{createElement:()=>({}),head:{appendChild:x=>scripts.push(x.src)}}});
     assert.equal(window.METEORIUM_DEMO,search==='?demo=1');
-    assert.deepEqual(scripts,search==='?demo=1'?['modules/meteorium/demo-mode.js?v=5']:[]);
+    assert.deepEqual(scripts,search==='?demo=1'?['modules/meteorium/demo-mode.js?v=6']:[]);
   }
   assert.doesNotMatch(html,/<script[^>]+(?:demo-mode|dashboard|signals|analysis|ai|predict)\.js/);
   assert.doesNotMatch(read('modules/meteorium/globe.js'),/RISK_ZONES|HEATWAVE_SOURCES|Math\.random/);

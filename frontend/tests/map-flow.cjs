@@ -42,9 +42,9 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
     .join('\n').replace('<body>','<body><script src="verify.js"></script>');
   files.set('/meteorium.html',['text/html',html]);
   files.set('/verify.js',['text/javascript','('+verify.toString()+')()']);
-  for(const name of ['earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','workspace.css']){
-    const type={'js':'text/javascript','css':'text/css','json':'application/json'}[name.split('.').at(-1)];
-    files.set('/modules/meteorium/'+name,[type,read('modules/meteorium/'+name)]);
+  for(const name of ['appearance.js','appearance.css','guide.js','earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','etopo1.jpg','workspace.css']){
+    const type={'js':'text/javascript','css':'text/css','json':'application/json','jpg':'image/jpeg'}[name.split('.').at(-1)];
+    files.set('/modules/meteorium/'+name,[type,fs.readFileSync(path.join(__dirname,'../modules/meteorium',name))]);
   }
   const server=require('node:http').createServer((req,res)=>{
     const entry=files.get(req.url.split('?')[0]);
@@ -68,6 +68,31 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
       // Synthetic events have no captured OS pointer.
       canvas.setPointerCapture=()=>{};
       const fire=(type,px)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:px,clientY:y}));
+      mark('onboarding');
+      document.querySelector('[data-guide]').click();
+      if(!$('handbook').open || !$('guide-page').textContent.includes('Mumbai'))return;
+      click('guide-next');
+      if(!$('guide-page').textContent.includes('Find a location'))return;
+      click('guide-prev');
+      $('guide-page').querySelector('button').click();
+      if($('handbook').open || $('selection-title').textContent!=='Mumbai' || ASSETS.length!==3)return;
+      click('globe-reset');
+      mark('preferences');
+      document.querySelector('[data-appearance]').click();
+      const root=document.documentElement;
+      $('appearance').querySelector('[data-accent="sage"]').click();
+      if(root.dataset.accent!=='sage')return;
+      click('appearance-save');
+      if(JSON.parse(localStorage.getItem('meteorium.appearance.v1')).accent!=='sage')return;
+      document.querySelector('[data-appearance]').click();
+      click('appearance-reset');click('appearance-save');
+      if(root.dataset.theme!=='black'||root.dataset.accent!=='gold')return;
+      mark('coordinate search');
+      $('find-site').value='-12.25, 0';
+      $('find-site').dispatchEvent(new Event('input'));
+      $('search-results').querySelector('button').click();
+      if(!$('copy-point').textContent.includes('-12.25, 0')||ASSETS.length!==3)return;
+      click('globe-reset');
       mark('drag');
       fire('pointerdown',x);fire('pointermove',x+37);fire('pointerup',x+37);
       if(!$('selection').hidden)return;
@@ -116,8 +141,62 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   for(const width of [390,1440]){
     const {stdout}=await exec(chrome,['--headless','--no-first-run','--disable-background-networking','--user-data-dir='+dir+'/'+width,
-      '--window-size='+width+',854','--virtual-time-budget=1700','--dump-dom','http://127.0.0.1:'+server.address().port+'/meteorium.html?demo=1'],
+      '--window-size='+width+',854','--virtual-time-budget=3600','--dump-dom','http://127.0.0.1:'+server.address().port+'/meteorium.html?demo=1'],
       {timeout:32000,maxBuffer:4*1024*1024});
     assert.ok(stdout.includes('data-stage="passed"'),width+' '+stdout.match(/<body[^>]*>/)?.[0]);
   }
+});
+
+test('local flights wrap across the date line, settle exactly, and respect reduced motion',()=>{
+  let callback,motion=true;
+  const scope={window:{matchMedia:()=>({matches:!motion})},performance:{now:()=>0},
+    requestAnimationFrame:fn=>{callback=fn;return 1;},cancelAnimationFrame:()=>{callback=null;},
+    clearTimeout(){},setTimeout(){},document:{}};
+  vm.runInNewContext(read('modules/meteorium/map2d.js'),scope);
+  const m=new scope.window.MeteoriumSiteMap({});
+  const frames=[];
+  Object.assign(m,{canvas:{},lon:179,lat:0,round:true,draw:()=>frames.push([m.lon,m.lat,m.zoomLevel])});
+  m.flyToAsset({lon:-179,lat:20});
+  assert.equal(m.lon,179);
+  callback(400);
+  assert.ok(Math.abs(m.lon)>179.9 && m.lat===10 && m.zoomLevel>1);
+  callback(800);
+  assert.deepEqual(frames.at(-1),[-179,20,4]);
+  m.zoom(1/1.5);m.zoom(1/1.5);
+  callback(260);
+  assert.equal(m.zoomLevel,9);
+  motion=false;
+  m.flyToGlobal();
+  assert.deepEqual(frames.at(-1),[79,22,1]);
+  m.setMode(false);
+  m.flyToAsset({lon:0,lat:0});
+  assert.deepEqual([m.lon,m.lat,m.span],[0,0,6]);
+  m.flyToAsset({lon:0,lat:91});
+  assert.equal(m.lat,0);
+});
+
+test('asset labels are clickable but never override a nearer pin',()=>{
+  const m=new window.MeteoriumSiteMap({});
+  const hit={asset:{id:'a'}};
+  m.labels=[{left:2,right:122,top:1,bottom:24,hit}];
+  assert.equal(m.nearest(12,14),hit);
+  m.hits=[{x:14,y:9,asset:{id:'b'}}];
+  assert.equal(m.nearest(12,14).asset.id,'b');
+  assert.equal(m.nearest(190,14),undefined);
+});
+
+test('relief remains cached on overlay changes and refreshes with the camera or texture',()=>{
+  let paints=0;
+  const layer={createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h)}),putImageData(){paints++;}};
+  const ctx={earthBuffer:{getContext:()=>layer},save(){},restore(){},beginPath(){},arc(){},clip(){},drawImage(){},stroke(){}};
+  const draw=(lon,texture,fast=false)=>new window.MeteoriumEarth(40,32,0,lon).paint(ctx,null,fast,texture);
+  draw(0);draw(0);
+  assert.equal(paints,1);
+  draw(5);draw(5);
+  assert.equal(paints,2);
+  const texture=new Uint8Array(4096*2048);
+  draw(5,texture);draw(5,texture);
+  assert.equal(paints,3);
+  draw(5,texture,true);draw(5,texture);
+  assert.equal(paints,5);
 });
