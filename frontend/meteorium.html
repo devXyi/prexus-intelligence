@@ -602,7 +602,11 @@ function sendAI(){
   var btn=qs('ai-send');
   var msg=(inp.value||'').trim();
   if(!msg || btn.disabled || window.METEORIUM_DEMO) return;
-  var task=window.MetoTools?.intent(msg);
+  if(!window.MetoTools){
+    qs('chat-disclosure').textContent='Message controls unavailable. Reload to retry. No message sent.';
+    return;
+  }
+  var task=window.MetoTools.intent(msg);
   if(task){
     if(window.MetoRun)window.MetoRun.open(task.draws,msg);
     else qs('chat-disclosure').textContent='Simulation controls unavailable. Reload to retry. No message sent.';

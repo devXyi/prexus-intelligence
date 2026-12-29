@@ -9,6 +9,8 @@
   const fmt=n=>n.toLocaleString('en-US',{maximumSignificantDigits:7});
   const pct=x=>(100*x).toFixed(4)+'%';
   const dialog=$('dialog'),log=qs('ai-chat');
+  const labLinks=new Map(core.budgets.map(n=>[String(n),'lab.html?draws='+n]));
+  const endpoints={series:API_BASE+'/api/v1/lab/series',runs:API_BASE+'/api/v1/lab/runs'};
   const fields={PRECTOTCORR:['Daily rainfall','mm'],T2M_MAX:['Daily high','°C'],T2M_MIN:['Daily low','°C'],WS10M:['Wind at 10 m','m/s']};
   const date=days=>new Date(Date.now()-days*86400000).toISOString().slice(0,10);
   let job=null,draft=null,command='';
@@ -49,7 +51,7 @@
     if(!own&&metric!=='PRECTOTCORR'&&val('reducer')==='sum')$('reducer').value='max';
     const unit=own?val('unit').trim():fields[metric][1];
     note('limit-label','Threshold'+(unit?' ('+unit+')':''));
-    $('lab').href='lab.html'+(val('budget')?'?draws='+val('budget'):'');
+    $('lab').href=labLinks.get(val('budget'))||'lab.html';
   }
   function open(draws,msg=''){
     if(!current()||dialog.open)return;
@@ -86,7 +88,7 @@
   addEventListener('pagehide',close);
   async function request(path,body,signal){
     if(!current())throw Error('Session changed. Sign in again.');
-    const res=await fetch(API_BASE+'/api/v1/lab/'+path,{
+    const res=await fetch(endpoints[path],{
       method:'POST',body:JSON.stringify(body),headers:authH(),credentials:'omit',redirect:'error',cache:'no-store',
       signal:AbortSignal.any([signal,AbortSignal.timeout(85000)])});
     if(res.status===401&&current()){handleExpired();throw Error('Sign in again.');}

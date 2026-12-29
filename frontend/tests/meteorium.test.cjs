@@ -21,7 +21,7 @@ function harness(demo = false) {
   const get = id => elements[id] ||= {id, style:{},dataset:{},appendChild(){},add(){},value:'',innerHTML:''};
   const context = {
     console, AbortSignal, Date, API_BASE:'https://gateway.invalid',
-    METEORIUM_DEMO:demo, localStorage:{getItem:()=>null},
+    METEORIUM_DEMO:demo, MetoTools:tools, localStorage:{getItem:()=>null},
     ASSETS:[], STATE:{assetsLoaded:true}, authH:()=>({}), qs:get,
     document:{readyState:'interactive',getElementById:get,createElement:get,addEventListener(){}},
     setInterval(){}, setTimeout(){}, clearTimeout(){}, Option:class {},
@@ -461,6 +461,9 @@ test('chat command stays local and the next model call excludes all tool data',(
   vm.runInContext(section('function textHTML','function pct')+section('function buildCtx','function getWelcome')+
     section('function renderChat',"qs('ai-send').addEventListener"),c);
   const cmd='Run the simulation of 1m draws';
+  c.MetoTools=null;get('ai-input').value=cmd;c.sendAI();
+  assert.equal(opened.length,0);assert.equal(sent.length,0);
+  c.MetoTools=tools;
   get('ai-input').value=cmd;c.sendAI();
   assert.deepEqual(opened,[[1000000,cmd]]);assert.equal(sent.length,0);
   c.CHAT.helium.push({r:'u',t:cmd,local:true},{r:'b',t:'private',local:true,receipt:{private:'internal'}});
