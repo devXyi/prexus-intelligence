@@ -436,3 +436,64 @@ test('small model picker defaults to OpenRouter, hides shared Claude and require
   }
 });
 require('./map-flow.cjs');
+
+const tools=require('../modules/meteorium/meto-tools.js').MetoTools;
+test('Monte Carlo commands retain explicit supported counts and leave uncertain choices open',()=>{
+  for(const query of ['Run the simulation of 1m draws','run 1M draws','Please run a 1,000,000-draw simulation',
+    'simulate 10 lakh draws','Can you run one million trials?', '/simulate 1000000','Run 10,00,000 simulations']){
+    assert.equal(tools.intent(query)?.draws,1000000,query);
+  }
+  assert.equal(tools.intent('simulate 100k draws').draws,100000);
+  assert.equal(tools.intent('run 10,000 trials').draws,10000);
+  for(const text of ['Run a simulation','run Monte Carlo with 1.2m draws','run 50000 trials','run 1m draws or 100k draws'])
+    assert.equal(tools.intent(text).draws,null,text);
+  for(const text of ['What is 1m draws?','How do I run a simulation?','Do not run 1m draws','Explain Monte Carlo','run a report'])
+    assert.equal(tools.intent(text),null,text);
+});
+test('chat command stays local and the next model call excludes all tool data',()=>{
+  const {context:c,get}=harness();
+  const sent=[],opened=[];
+  c.MetoTools=tools;c.MetoRun={open:(n,t)=>opened.push([n,t]),summary:()=>''};
+  c.AI_MODEL='helium';
+  c.CHAT={helium:[{r:'b',t:'Welcome'}]};
+  c.MODEL_CFG={helium:{endpoint:'/gemini',label:'Helium',buildPayload:messages=>messages}};
+  c.XMLHttpRequest=class {open(){} setRequestHeader(){} send(raw){sent.push(JSON.parse(raw));}};
+  vm.runInContext(section('function textHTML','function pct')+section('function buildCtx','function getWelcome')+
+    section('function renderChat',"qs('ai-send').addEventListener"),c);
+  const cmd='Run the simulation of 1m draws';
+  get('ai-input').value=cmd;c.sendAI();
+  assert.deepEqual(opened,[[1000000,cmd]]);assert.equal(sent.length,0);
+  c.CHAT.helium.push({r:'u',t:cmd,local:true},{r:'b',t:'private',local:true,receipt:{private:'internal'}});
+  get('ai-input').value='Explain sampling';c.sendAI();
+  assert.deepEqual(sent,[[{role:'user',content:'Explain sampling'}]]);
+  c.METEORIUM_DEMO=true;get('ai-send').disabled=false;get('ai-input').value=cmd;c.sendAI();
+  assert.equal(opened.length,1);assert.equal(sent.length,1);
+});
+test('chat formatting only emits safe local text markup',()=>{
+  const reply=tools.format('### Core fields\n**Time**\n1. Zero\n2. Next\n- *note*\n\n<img src=x onerror=alert(1)>\n[bad](javascript:alert(1))');
+  assert.match(reply,/<h4>Core fields<\/h4>/);assert.match(reply,/<strong>Time<\/strong>/);
+  assert.match(reply,/<ol start="1"><li>Zero<\/li><li>Next<\/li><\/ol>/);
+  assert.match(reply,/<li><em>note<\/em><\/li>/);
+  assert.doesNotMatch(reply,/<img|<a |<script|<button|<iframe|###|\*\*/);
+});
+test('only matching daily UTC series can supply POWER records, zero is preserved',()=>{
+  const q={dataset:'power',lat:0,lon:0,start:'2024-02-28',end:'2024-03-01'};
+  const d={dataset:'power',requested:q,schema_version:'1.0',data_class:'REANALYSIS',snapshot_sha256:'a'.repeat(64),
+    units:{PRECTOTCORR:'mm/day'},cadence_hours:24,rows:[{date:q.start,PRECTOTCORR:0},{date:'2024-02-29',PRECTOTCORR:null},{date:q.end,PRECTOTCORR:30}]};
+  assert.deepEqual(tools.series(d,q,'PRECTOTCORR').map(r=>r.PRECTOTCORR),[0,null,30]);
+  for(const changes of [{rows:d.rows.slice(1)},{units:{PRECTOTCORR:'mm'}},{data_class:'FORECAST'},
+    {requested:{...q,lat:1}},{rows:[d.rows[0],d.rows[0],d.rows[2]]},{rows:[d.rows[0],d.rows[1],{date:q.end,PRECTOTCORR:-999}]}])
+    assert.throws(()=>tools.series({...d,...changes},q,'PRECTOTCORR'));
+});
+test('fixed runs reject a truncated run, mismatched data or inconsistent count',()=>{
+  const hash='a'.repeat(64),q={version:'joint-empirical-v1',manifest_sha256:hash,seed:82,stopping:'fixed',budget:1000000,rows:100};
+  const r={data_class:'MODELLED',schema_version:'1.0',simulation_id:hash,status:'CONVERGED',calibrated:false,probability:.5,
+    sampling:{draws:1e6,budget:1e6,event_count:500000,stopping:'fixed',mc_ci_95:[.49,.51],trace:[{draws:1e6,hits:500000,probability:.5}]},
+    provenance:{rows:100,model:q.version,input_snapshot_id:hash,client_manifest_sha256:hash,random_seed:82},
+    primary_quantiles:{p05:1,p50:2,p95:3}};
+  assert.equal(tools.checkFixed(q,r),r);
+  for(const changes of [{draws:5e5},{stopping:'adaptive'},{event_count:501000},{trace:[]},{mc_ci_95:[.61,.7]}])
+    assert.throws(()=>tools.checkFixed(q,{...r,sampling:{...r.sampling,...changes}}));
+  for(const changes of [{seed:42},{rows:5},{manifest_sha256:'b'.repeat(64)}])
+    assert.throws(()=>tools.checkFixed({...q,...changes},r));
+});

@@ -46,7 +46,7 @@ func verifyLab(parent context.Context) {
 		}
 		body, err := json.Marshal(map[string]any{
 			"version": "joint-empirical-v1", "points": points, "rows": len(series.Rows),
-			"manifest_sha256": series.Hash, "periods": 3, "budget": 1000000, "seed": 92841,
+			"manifest_sha256": series.Hash, "periods": 3, "budget": 1000000, "seed": 92841, "stopping": "fixed",
 			"primary": map[string]any{"unit": "mm", "reducer": "sum", "threshold": 100, "comparison": "gt"},
 			"secondary": nil,
 		})
@@ -57,12 +57,14 @@ func verifyLab(parent context.Context) {
 		var run struct {
 			Status   string
 			Sampling struct {
-				Draws int
-				Hits  int        `json:"event_count"`
-				CI    [2]float64 `json:"mc_ci_95"`
+				Stopping string
+				Draws    int
+				Hits     int        `json:"event_count"`
+				CI       [2]float64 `json:"mc_ci_95"`
 			}
 		}
-		if err != nil || code != 200 || json.Unmarshal(data, &run) != nil || run.Sampling.Draws < 10000 {
+		if err != nil || code != 200 || json.Unmarshal(data, &run) != nil ||
+			run.Sampling.Stopping != "fixed" || run.Sampling.Draws != 1000000 {
 			log.Printf("[lab-check] simulation HTTP %d incomplete", code)
 			continue
 		}

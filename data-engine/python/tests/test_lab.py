@@ -43,6 +43,28 @@ def test_adaptive_precision_seed_and_multiplicity():
         simulate(model(d), lambda: True)
 
 
+def test_exact_million_keeps_going_after_precision_target():
+    d = dict(example(), budget=1_000_000)
+    adaptive = simulate(model(d))
+    assert adaptive["sampling"]["draws"] < d["budget"]
+    assert simulate(model(dict(d, stopping="adaptive"))) == adaptive
+    fixed = simulate(model(dict(d, stopping="fixed")))
+    s = fixed["sampling"]
+    assert s["stopping"] == "fixed"
+    assert s["draws"] == s["budget"] == s["trace"][-1]["draws"] == 1_000_000
+    assert s["trace"][:len(adaptive["sampling"]["trace"])] == adaptive["sampling"]["trace"]
+    assert s["event_count"] == s["trace"][-1]["hits"]
+    assert fixed["probability"] == s["event_count"] / 1_000_000
+    assert fixed["simulation_id"] != adaptive["simulation_id"]
+    assert fixed == simulate(model(dict(d, stopping="fixed")))
+    assert fixed["provenance"]["input_snapshot_id"] == adaptive["provenance"]["input_snapshot_id"]
+    calls = iter(range(1, 101))
+    with pytest.raises(InterruptedError):
+        simulate(model(dict(d, stopping="fixed")), lambda: next(calls) == 95)
+    with pytest.raises(ValueError):
+        model(dict(d, stopping="auto"))
+
+
 def test_dependence_and_tail():
     d = example()
     d.update(secondary=d["primary"], points=[[0,1,50],[1,0,50]],budget=10000)
