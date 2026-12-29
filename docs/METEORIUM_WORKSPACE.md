@@ -1,8 +1,18 @@
 # Meteorium map workspace
 
-Start with Map. Drag to rotate, pinch or scroll to zoom and click a point. The plus marker and Add asset open the same form. Coordinates are editable. Add a site label manually or request an approximate nearby address. Use Signals to check the location before saving. The demo at `frontend/meteorium.html?demo=1` only retains changes in memory and disables chat. Use `?demo=0` for authenticated access.
+Start with Map. Drag to rotate, pinch or scroll to zoom and click a point. The plus marker and Add asset open the same form. Coordinates are editable. Add a site label manually or request an approximate nearby address. Use Signals to check the location before saving. The test environment is for signed-out visitors only. Signing in switches open test tabs to production. The demo at `frontend/meteorium.html?demo=1` only retains changes in memory and disables chat. Use `?demo=0` for authenticated access.
 
-The default 3D and 2D maps use the bundled Natural Earth coastline. Shading is decorative. The coastline is generalized and cannot establish a property's boundary. Selecting Satellite loads Cesium and external imagery and can disclose the viewing area. Choosing address lookup sends coordinates to OpenStreetMap Nominatim. Avoid these actions for private sites. Keep the attribution, observe the [usage policy](https://operations.osmfoundation.org/policies/nominatim/) and switch to a dedicated service before scaling. Session caching and per-browser throttling do not cap aggregate requests across users.
+The local 3D globe uses NOAA ETOPO1 relief. Natural Earth supplies the 2D coastline and fallback. Shading is decorative. The coastline is generalized and cannot establish a property's boundary. Selecting Satellite loads Cesium and external imagery and can disclose the viewing area. Choosing address lookup sends coordinates to OpenStreetMap Nominatim. Avoid these actions for private sites. Keep the attribution, observe the [usage policy](https://operations.osmfoundation.org/policies/nominatim/) and switch to a dedicated service before scaling. Session caching and per-browser throttling do not cap aggregate requests across users.
+
+## Forecast review
+
+Open **Forecast review** on the map or in the menu. Select one to five public points. Check their coordinates and set an explicit threshold before consenting. The authenticated gateway accepts one site at a time through `POST /api/v1/lab/review` with the same permission and admission limits as Data lab. The engine requires `METEORIUM_OPEN_DATA=1`.
+
+Use a six-hour rain limit in millimetres or a two-metre air temperature in °C. Rain intervals already under way are excluded. Temperature is sampled at the listed endpoints only. Equality counts as a crossing. A crossing in one period cannot erase a gap elsewhere. Results expire after at most ten minutes, at the next six-hour boundary or earlier if an input expires.
+
+Save evidence before expiry. The local JSON file contains site names, coordinates, the rule, units, source metadata, values, timestamps and coverage gaps. Protect that file. Its checksum detects accidental edits but does not prove authorship. Reopen it after the interval and supply matching station measurements to export a separate outcome comparison. No background monitoring is implied. Demo reports stay separate from production.
+
+See the [research and validation plan](METEORIUM_FIELD_RESEARCH.md). An optional startup probe uses the gateway's ten-minute RFC 3339 window with `METEORIUM_REVIEW_CHECK_UNTIL`. It uses public Mumbai coordinates and logs only coverage.
 
 ## Company workspace
 

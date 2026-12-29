@@ -33,7 +33,8 @@ function harness(demo = false) {
 
 test('all inline and workspace scripts parse', () => {
   assert.ok(app);
-  for (const code of [app, telemetry,read('modules/meteorium/globe.js'),read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
+  for (const code of [app, telemetry,read('modules/meteorium/controls.js'),read('modules/meteorium/guide.js'),
+    read('modules/meteorium/appearance.js'),read('modules/meteorium/globe.js'),read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
     new vm.Script(code);
   }
 });
@@ -249,14 +250,28 @@ test('a freshly received response cannot renew expired evidence or enable its ex
   assert.doesNotMatch(get('tm-cards').innerHTML,/Save JSON|>AVAILABLE</);
 });
 
-test('only an explicit demo URL loads fixtures and the live entry excludes legacy scripts',()=>{
-  for (const search of ['','?demo=0','?demo=true','?demo=1']) {
-    const scripts=[],window={};
-    vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location:{search},URLSearchParams,
-      localStorage:{getItem:()=>'1'},document:{createElement:()=>({}),head:{appendChild:x=>scripts.push(x.src)}}});
-    assert.equal(window.METEORIUM_DEMO,search==='?demo=1');
-    assert.deepEqual(scripts,search==='?demo=1'?['modules/meteorium/demo-mode.js?v=5']:[]);
+test('signed-in loads and cross-tab logins always exclude demo mode',()=>{
+  for(const review of [true,false])for(const login of [false,true])for(const search of ['','?demo=0','?demo=1','?demo=true']){
+    const scripts=[],events={},redirects=[],documentElement={};
+    let token=login?'session':null;
+    const window={addEventListener:(k,f)=>events[k]=f};
+    const location={search,replace:p=>redirects.push(p)};
+    vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location,URLSearchParams,
+      history:{replaceState:(a,b,p)=>redirects.push(p)},localStorage:{getItem:k=>k==='prx_token'?token:'1'},
+      document:{documentElement,addEventListener:(k,f)=>events[k]=f,getElementById:id=>id==='review'&&review,
+        createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}}});
+    const demo=search==='?demo=1'&&!login;
+    const prod=review?'review.html?demo=0':'meteorium.html?demo=0';
+    assert.equal(window.METEORIUM_DEMO,demo);
+    assert.deepEqual(scripts,demo?[review?'modules/meteorium/review-sample.js?v=1':'modules/meteorium/demo-mode.js?v=7']:[]);
+    assert.deepEqual(redirects,login && search==='?demo=1'?[prod]:[]);
+    if(demo){
+      events.storage();assert.equal(redirects.length,0);
+      token='signed-in';events.storage();events.pageshow();events.focus();events.visibilitychange();
+      assert.equal(documentElement.hidden,true);assert.deepEqual(redirects,[prod]);
+    }
   }
+  assert.doesNotMatch(read('landing.html'),/meteorium[.]html[?]demo=1/);
   assert.doesNotMatch(html,/<script[^>]+(?:demo-mode|dashboard|signals|analysis|ai|predict)\.js/);
   assert.doesNotMatch(read('modules/meteorium/globe.js'),/RISK_ZONES|HEATWAVE_SOURCES|Math\.random/);
 });

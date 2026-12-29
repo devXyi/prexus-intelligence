@@ -264,6 +264,7 @@ func buildRouter() *gin.Engine {
 		lab := auth.Group("/api/v1/lab", RequirePermission("risk:run"), telemetryLimit())
 		lab.GET("/sources", proxyToDataEngineGET("/api/v1/lab/sources"))
 		lab.POST("/series", proxyToDataEngine("/api/v1/lab/series"))
+		lab.POST("/review", proxyToDataEngine("/api/v1/lab/review"))
 		lab.POST("/runs", companyRunLimit(), proxyToDataEngine("/api/v1/lab/runs"))
 		sourceLimit := telemetryLimit()
 		auth.POST("/telemetry", RequirePermission("risk:run"), sourceLimit, proxyToDataEngine("/telemetry"))
@@ -357,6 +358,9 @@ func main() {
 		go verifyModelAccess(ctx, sharedAIClient)
 	} else if checkWindow("METEORIUM_FREE_CHAT_CHECK_UNTIL") {
 		go checkFreeChat(ctx)
+	}
+	if checkWindow("METEORIUM_REVIEW_CHECK_UNTIL") {
+		go verifySiteReview(ctx)
 	}
 	if checkWindow("METEORIUM_LAB_CHECK_UNTIL") {
 		go verifyLab(ctx)

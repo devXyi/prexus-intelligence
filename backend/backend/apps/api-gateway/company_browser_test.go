@@ -48,6 +48,17 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 			return
 		}
 		raw, _ := io.ReadAll(r.Body)
+		if r.URL.Path == "/api/v1/lab/review" {
+			var params map[string]any
+			if json.Unmarshal(raw, &params) != nil || len(params) != 4 ||
+				params["lat"] != 19.076 || params["lon"] != 72.878 ||
+				params["metric"] != "precipitation" || params["threshold"] != float64(10) {
+				t.Error("unexpected site review request")
+			}
+			w.WriteHeader(http.StatusFailedDependency)
+			io.WriteString(w, `{"detail":"no verified forecasts"}`)
+			return
+		}
 		var q struct {
 			Rows     int
 			Seed     int64
@@ -96,8 +107,8 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 		http.ServeFile(w, req, "testdata/company-flow.js")
 	})
 	root := repoRoot(t)
-	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html lab.html")
-	for _, name := range strings.Fields("controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
+	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html lab.html review.html")
+	for _, name := range strings.Fields("appearance.css appearance.js guide.js review.css review.js review-core.js review-sample.js controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
 		files = append(files, "modules/meteorium/"+name)
 	}
 	for _, file := range files {

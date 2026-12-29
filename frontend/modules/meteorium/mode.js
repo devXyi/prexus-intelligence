@@ -1,12 +1,34 @@
-/* Demo is an explicit, document-local choice. A stored flag cannot enable it. */
-(function () {
+/* A stored flag never enables a test session. The gateway independently
+   authenticates all production requests. */
+(function(){
   'use strict';
-  const enabled = new URLSearchParams(location.search).get('demo') === '1';
-  Object.defineProperty(window, 'METEORIUM_DEMO', {value: enabled});
-  if (!enabled) return;
-  // The page load event waits for this script. Never fall through to live calls.
-  const fixtures = document.createElement('script');
-  fixtures.src = 'modules/meteorium/demo-mode.js?v=5';
-  fixtures.async = false;
-  document.head.appendChild(fixtures);
+  const review=!!document.getElementById('review');
+  const prod=(review?'review':'meteorium')+'.html?demo=0';
+  const requested=new URLSearchParams(location.search).get('demo')==='1';
+  function signedIn(){
+    try{return !!localStorage.getItem('prx_token');}
+    catch(_){return true;} // Unknown session state must not enable fixtures.
+  }
+  const test=requested&&!signedIn();
+  Object.defineProperty(window,'METEORIUM_DEMO',{value:test});
+  if(!test){
+    if(requested)history.replaceState(null,'',prod);
+    return;
+  }
+  let leaving=false;
+  function check(){
+    if(!leaving && signedIn()){
+      leaving=true;
+      document.documentElement.hidden=true;
+      location.replace(prod);
+    }
+  }
+  for(const event of ['storage','pageshow','focus'])window.addEventListener(event,check);
+  document.addEventListener('visibilitychange',check);
+  check();
+  if(leaving)return;
+  const script=document.createElement('script');
+  script.src='modules/meteorium/'+(review?'review-sample.js?v=1':'demo-mode.js?v=7');
+  script.async=false;
+  document.head.appendChild(script);
 })();

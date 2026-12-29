@@ -5,7 +5,7 @@
    Existing globe / dashboard code is untouched. To remove: delete this file and its one <script> tag. */
 (function () {
   'use strict';
-  if (window.METEORIUM_DEMO !== true) return;
+  if (window.METEORIUM_DEMO !== true || localStorage.getItem('prx_token')) return;
 
   var now = new Date().toISOString();
   var DB = [
@@ -27,7 +27,7 @@
   function rng(s) { return function () { s |= 0; s = s + 1831565813 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function nz(r) { return Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.2832 * r()); }
   function W(a) { if (WT[a.id]) return WT[a.id]; var r = rng(hash(a.id || a.name)); return [0, 0, 0, 0].map(function () { return .1 + r() * .7; }); }
-  function val(a) { return +(a.val != null ? a.val : a.value_mm) || 100; }
+  function val(a) { return +(a.val != null ? a.val : a.value_mm) || 0; }
   function pr(w, h, y) { return Math.min(.6, B[h] * w[h] * (1 + GR[h] * 1.15 * (y - 2023) / 27)); }
   function ev1(v, w, h, r) { return v * D[h] * (.5 + w[h]) * Math.exp(.8 * nz(r) - .32); }
   function mc(a, Y) {
@@ -81,18 +81,18 @@
   };
 
   /* ── Risk Horizon panel ── */
-  var css = '#mxd{position:fixed;right:12px;bottom:12px;width:332px;max-height:80vh;overflow:auto;z-index:60;background:rgba(2,9,18,.95);border:1px solid rgba(14,165,233,.28);border-radius:6px;font-size:10px;line-height:1.6;color:#7BA4C0;box-shadow:0 0 30px rgba(14,165,233,.14)}' +
+  var css = '#mxd{position:fixed;right:12px;bottom:12px;width:332px;max-height:80vh;overflow:auto;z-index:60;background:var(--panel);border:1px solid rgba(160,160,160,.28);border-radius:6px;font-size:10px;line-height:1.6;color:#7BA4C0;box-shadow:0 0 30px rgba(160,160,160,.14)}' +
     '@media(max-width:700px){#mxd{left:8px;right:8px;width:auto;bottom:8px;max-height:62vh}}' +
-    '#mxd .h{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid rgba(14,165,233,.12);cursor:pointer;letter-spacing:.16em;color:#0EA5E9}' +
+    '#mxd .h{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid rgba(160,160,160,.12);cursor:pointer;letter-spacing:.16em;color:var(--accent)}' +
     '#mxd .bd{padding:10px}#mxd.c .bd{display:none}#mxd.c .h{border-bottom:0}' +
-    '.mxc{display:inline-block;padding:4px 7px;margin:0 4px 4px 0;border:1px solid rgba(14,165,233,.18);border-radius:3px;cursor:pointer}.mxc.on{border-color:#0EA5E9;color:#E0F0FF;background:rgba(14,165,233,.12)}' +
-    '.mxb{height:4px;background:#122035;margin:2px 0 8px}.mxb i{display:block;height:100%}' +
-    '.mxr{display:flex;justify-content:space-between;color:#E0F0FF}' +
-    '#mxn{width:100%;margin-top:8px;padding:7px;background:rgba(14,165,233,.1);border:1px solid #0EA5E9;color:#E0F0FF;border-radius:3px;font:inherit;letter-spacing:.12em;cursor:pointer}';
+    '.mxc{display:inline-block;padding:4px 7px;margin:0 4px 4px 0;border:1px solid rgba(160,160,160,.18);border-radius:3px;cursor:pointer}.mxc.on{border-color:var(--accent);color:var(--ink);background:rgba(160,160,160,.12)}' +
+    '.mxb{height:4px;background:var(--control);margin:2px 0 8px}.mxb i{display:block;height:100%}' +
+    '.mxr{display:flex;justify-content:space-between;color:var(--ink)}' +
+    '#mxn{width:100%;margin-top:8px;padding:7px;background:rgba(160,160,160,.1);border:1px solid var(--accent);color:var(--ink);border-radius:3px;font:inherit;letter-spacing:.12em;cursor:pointer}';
   var root, cur = null, Y = 2025, seed = 1, cnt = -1;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function $m(v) { return v >= 1000 ? '$' + (v / 1000).toFixed(1) + 'B' : '$' + v.toFixed(v < 10 ? 1 : 0) + 'M'; }
-  function col(p) { return p >= .7 ? '#EF4444' : p >= .45 ? '#F97316' : p >= .25 ? '#0EA5E9' : '#10B981'; }
+  function col(p) { return p >= .7 ? '#EF4444' : p >= .45 ? '#F97316' : p >= .25 ? 'var(--accent)' : '#10B981'; }
   function $(id) { return document.getElementById(id); }
   function chips() {
     var as = window.ASSETS || [];
@@ -101,16 +101,22 @@
   function upd() {
     chips();
     if (!cur) { $('mxr').innerHTML = '<div>Select an asset (here or on the globe) to model its climate risk.</div>'; return; }
+    if(!(val(cur)>0)){
+      $('mxr').textContent='Select a valued asset to see the illustrative horizon.';
+      $('mxf').textContent='';
+      $('mxs').getContext('2d').clearRect(0,0,600,96);
+      return;
+    }
     var R = mc(cur, Y), F2 = future(cur, Y, seed), v = val(cur);
     $('mxl').textContent = Y;
-    $('mxr').innerHTML = '<div style="color:#E0F0FF">' + esc(cur.name) + ' · ' + $m(v) + ' exposed</div>' +
+    $('mxr').innerHTML = '<div style="color:var(--ink)">' + esc(cur.name) + ' · ' + $m(v) + ' exposed</div>' +
       '<div style="margin:6px 0 2px;letter-spacing:.1em">P(≥1 DAMAGING EVENT BY ' + Y + ')</div><div style="font:34px \'Bebas Neue\',sans-serif;color:' + col(R.any) + '">' + Math.round(R.any * 100) + '%</div>' +
       R.hz.map(function (p, i) { return '<div class="mxr"><span>' + HZ[i] + '</span><span style="color:' + col(p) + '">' + Math.round(p * 100) + '%</span></div><div class="mxb"><i style="width:' + Math.round(p * 100) + '%;background:' + col(p) + '"></i></div>'; }).join('') +
       '<div class="mxr"><span>Expected loss to ' + Y + '</span><span>' + $m(R.mean) + '</span></div><div class="mxr"><span>Severe case (P90)</span><span style="color:#F59E0B">' + $m(R.p90) + '</span></div>';
     var c = $('mxs'), x = c.getContext('2d'), n = R.cum.length;
-    x.clearRect(0, 0, 600, 96); x.strokeStyle = '#0EA5E9'; x.lineWidth = 3; x.beginPath();
+    x.clearRect(0, 0, 600, 96); x.strokeStyle = getComputedStyle(root).getPropertyValue('--accent'); x.lineWidth = 3; x.beginPath();
     R.cum.forEach(function (p, i) { var px = i / Math.max(1, n - 1) * 592 + 4, py = 92 - p * 84; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
-    $('mxf').innerHTML = '<div style="margin:8px 0 2px;letter-spacing:.1em;color:#0EA5E9">ONE PLAUSIBLE FUTURE · ' + Y + ' (SEED ' + seed + ')</div>' +
+    $('mxf').innerHTML = '<div style="margin:8px 0 2px;letter-spacing:.1em;color:var(--accent)">ONE PLAUSIBLE FUTURE · ' + Y + ' (SEED ' + seed + ')</div>' +
       (F2.ev.length ? F2.ev.slice(0, 6).map(function (e) { return '<div class="mxr"><span>' + e[0] + ' · ' + HZ[e[1]] + '</span><span style="color:#EF4444">' + $m(e[2]) + '</span></div>'; }).join('') + (F2.ev.length > 6 ? '<div>+' + (F2.ev.length - 6) + ' more events</div>' : '') + '<div class="mxr" style="margin-top:3px"><span>Cumulative loss</span><span>' + $m(F2.tot) + '</span></div>' : '<div>No damaging events materialise in this draw.</div>');
   }
   function setYear(y, push) {
@@ -123,9 +129,9 @@
     root = document.createElement('div'); root.id = 'mxd';
     if (matchMedia('(max-width:1060px)').matches) root.classList.add('c');
     root.innerHTML = '<div class="h" id="mxh"><span>◢ RISK HORIZON</span><span><span style="color:#F59E0B">ILLUSTRATIVE</span> ▾</span></div><div class="bd"><div id="mxc"></div>' +
-      '<div style="margin:6px 0;display:flex;gap:8px;align-items:center"><span>HORIZON</span><input id="mxy" type="range" min="2025" max="2050" value="2025" style="flex:1;accent-color:#0EA5E9"><b id="mxl" style="color:#E0F0FF">2025</b></div>' +
+      '<div style="margin:6px 0;display:flex;gap:8px;align-items:center"><span>HORIZON</span><input id="mxy" type="range" min="2025" max="2050" value="2025" style="flex:1;accent-color:var(--accent)"><b id="mxl" style="color:var(--ink)">2025</b></div>' +
       '<div id="mxr"></div><canvas id="mxs" width="600" height="96" style="width:100%;height:48px;margin-top:6px"></canvas><div id="mxf"></div>' +
-      '<button id="mxn">ROLL ANOTHER FUTURE</button><div style="margin-top:6px;color:#2A4A65">Illustrative scenario · <a href="?demo=0" style="color:#0EA5E9">exit</a></div></div>';
+      '<button id="mxn">ROLL ANOTHER FUTURE</button><div style="margin-top:6px;color:var(--faint)">Illustrative scenario · <a href="?demo=0" style="color:var(--accent)">exit</a></div></div>';
     document.body.appendChild(root);
     if (innerWidth < 700) root.classList.add('c');
     var toggle = $('mxh');
@@ -152,6 +158,7 @@
       if (t && (!cur || t.id !== cur.id)) { cur = t; upd(); }
       else if (as.length !== cnt) { cnt = as.length; if (!cur && as[0]) cur = as[0]; upd(); }
     }, 500);
+    document.addEventListener('meteorium-appearance',upd);
     upd();
   }
   if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);

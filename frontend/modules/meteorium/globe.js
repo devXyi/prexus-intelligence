@@ -135,7 +135,7 @@ MeteoGlobe.prototype._initCesium = function() {
   cameraController.maximumZoomDistance = 35000000;
 
   // Dark space background
-  scene.backgroundColor = new Cesium.Color(0.008, 0.035, 0.071, 1.0);
+  scene.backgroundColor = Cesium.Color.BLACK;
   scene.globe.baseColor = new Cesium.Color(0.02, 0.06, 0.12, 1.0);
   scene.globe.enableLighting = false;
   scene.globe.showGroundAtmosphere = true;
@@ -174,10 +174,17 @@ MeteoGlobe.prototype._initCesium = function() {
   );
 };
 
+function motionDuration(seconds) {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : seconds;
+}
 MeteoGlobe.prototype.zoom = function(factor) {
-  var camera = this.viewer.camera;
-  var amount = camera.positionCartographic.height * Math.abs(1-factor);
-  if(factor<1) camera.zoomIn(amount); else camera.zoomOut(amount);
+  var camera=this.viewer.camera, current=camera.positionCartographic;
+  camera.flyTo({
+    destination: Cesium.Cartesian3.fromRadians(current.longitude,current.latitude,
+      Math.min(35000000,Math.max(120,current.height*factor))),
+    orientation:{heading:camera.heading,pitch:camera.pitch,roll:camera.roll},
+    duration:motionDuration(.32)
+  });
 };
 
 MeteoGlobe.prototype.point = function(p) {
@@ -339,8 +346,8 @@ MeteoGlobe.prototype._bindEvents = function() {
         if (asset) {
           self.viewer.camera.flyTo({
             destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, self.mapType === 'satellite' ? 350000 : 1800000),
-            duration: 3.8,
-            orientation: { heading:0, pitch: -Math.PI/4, roll:0 }
+            duration: motionDuration(1.2),
+            orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
           });
         }
       }
@@ -356,15 +363,15 @@ MeteoGlobe.prototype.flyToAsset = function(asset, alt) {
   alt = alt || (this.mapType === 'satellite' ? 850000 : 3000000);
   this.viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(asset.lon, asset.lat, alt),
-    duration: 4.0,
-    orientation: { heading:0, pitch: -Math.PI/3.5, roll:0 }
+    duration: motionDuration(1.1),
+    orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
   });
 };
 
 MeteoGlobe.prototype.flyToGlobal = function() {
   this.viewer.camera.flyTo({
     destination: Cesium.Cartesian3.fromDegrees(79, 22, 13500000),
-    duration: 4.5,
+    duration: motionDuration(1.3),
     orientation: { heading:0, pitch: -Math.PI/2, roll:0 }
   });
 };

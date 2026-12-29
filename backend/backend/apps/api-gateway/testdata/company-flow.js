@@ -25,10 +25,29 @@
   }
   try {
     await wait('portal',()=>el('auth-btn')&&doc().readyState==='complete');
+    frame.src='/frontend/review.html?demo=1';
+    frame.width='390';
+    await wait('sample review',()=>el('sites')?.children.length===3&&doc().documentElement.clientWidth<=390);
+    fits();
+    el('sites').querySelector('input').click();
+    enter('threshold','10');click('consent');click('run');
+    await wait('sample disagreement',()=>el('queue')?.querySelector('.result .flag')?.textContent==='Models disagree');
+    fits();
+    frame.width='1250';
+    frame.src='/frontend/landing.html';
+    await wait('portal after demo',()=>el('auth-btn')&&doc().readyState==='complete');
     enter('inp-email','browser@example.test');enter('inp-pw','initial-long-password');click('auth-btn');
     await wait('login',()=>el('page-modules')?.classList.contains('active'));
-    doc().querySelector('a[href="meteorium.html?demo=0"]').click();
+    if(!doc().querySelector('a[href="meteorium.html?demo=0"]')||doc().querySelector('a[href*="demo=1"]'))throw Error('wrong session links');
+    frame.src='/frontend/review.html?demo=1';
+    await wait('signed-in review',()=>el('count')?.textContent.includes('No saved sites'));
+    if(doc().location.search!=='?demo=0'||!el('sample').hidden||el('sites').children.length||frame.contentWindow.sampleReview)throw Error('sample leaked');
+    click('mumbai');enter('threshold','10');click('consent');click('run');
+    await wait('unavailable forecasts',()=>el('queue')?.textContent.includes('No verified forecast'));
+    if(el('queue').querySelector('.flag')||!el('download').hidden)throw Error('unexpected fallback');
+    frame.src='/frontend/meteorium.html?demo=1';
     await wait('empty register',()=>el('tb-assets')?.textContent==='0 assets');
+    if(doc().location.search!=='?demo=0'||!el('demo-flag').hidden||frame.contentWindow.METEORIUM_DEMO!==false)throw Error('demo enabled after login');
     const canvas=doc().querySelector('#globe-container canvas'), rect=canvas.getBoundingClientRect();
     canvas.setPointerCapture=()=>{};
     for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));

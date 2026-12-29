@@ -70,3 +70,35 @@ func verifyLab(parent context.Context) {
 		return
 	}
 }
+
+// Window-limited deployment check. No account, portfolio or persistent writes.
+// The threshold exercises the endpoint and has no operational significance.
+func verifySiteReview(parent context.Context) {
+	ctx, cancel := context.WithTimeout(parent, 3*time.Minute)
+	defer cancel()
+	query := []byte(`{"lat":19.076,"lon":72.878,"metric":"precipitation","threshold":1}`)
+	for try := 0; try < 3; try++ {
+		if !sleepCtx(ctx, 25*time.Second) {
+			return
+		}
+		status, body, err := callEngine(ctx, engineClientPost, http.MethodPost, "/api/v1/lab/review", query)
+		var report struct {
+			Version string            `json:"version"`
+			Paired  int               `json:"paired"`
+			Windows []json.RawMessage `json:"windows"`
+			Sources []struct {
+				Status string `json:"status"`
+			} `json:"sources"`
+		}
+		if err != nil || status != 200 || json.Unmarshal(body, &report) != nil ||
+			report.Version != "site-review-v1" || len(report.Sources) != 2 || len(report.Windows) < 3 {
+			log.Printf("[site-review-check] engine HTTP %d incomplete", status)
+			continue
+		}
+		log.Printf("[site-review-check] Mumbai IFS=%s GFS=%s paired=%d windows=%d",
+			report.Sources[0].Status, report.Sources[1].Status, report.Paired, len(report.Windows))
+		if report.Paired == len(report.Windows) {
+			return
+		}
+	}
+}

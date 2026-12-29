@@ -28,3 +28,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Meteorium physical basemap
+
+The local globe uses NOAA ETOPO1 shaded relief from
+[Basemap v1.4.1](https://github.com/matplotlib/basemap/blob/v1.4.1/packages/basemap_data/src/mpl_toolkits/basemap_data/etopo1.jpg).
+The original JPEG is stored locally. The renderer applies neutral tones and decorative lighting.
+See Amante and Eakins (2009), [ETOPO1 Global Relief Model](https://doi.org/10.7289/V5C8276M).
+The 2D and fallback coastlines use [Natural Earth](https://www.naturalearthdata.com/) at 1:110 million.
+These layers provide geographic context only. Use verified coordinates for individual sites.

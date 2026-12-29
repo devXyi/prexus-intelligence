@@ -3,7 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   // A demo, an unverified gateway and an unconfigured provider never issue prompts.
-  const demo = window.METEORIUM_DEMO || new URLSearchParams(location.search).get('demo') === '1';
+  const demo = window.METEORIUM_DEMO === true;
   const picker = $('model-picker'), manage = $('manage-key');
   const send = $('ai-send'), input = $('ai-input'), status = $('model-status-text');
   const warning = $('chat-disclosure');

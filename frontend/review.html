@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://prexus-intelligence.onrender.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Forecast review · Meteorium</title>
+<link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
+<link rel="stylesheet" href="modules/meteorium/review.css?v=1">
+<script src="modules/meteorium/appearance.js?v=1"></script>
+</head>
+<body id="review">
+<header><nav aria-label="Workspace"><a class="brand" id="home" href="meteorium.html?demo=0">Meteorium</a>
+<a id="back" href="meteorium.html?demo=0">← Map</a><a id="lab-link" href="lab.html">Data lab</a>
+<button type="button" class="header-action" data-guide aria-label="Beginner guide" title="Beginner guide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg></button>
+<button type="button" class="header-action" data-appearance aria-label="Appearance settings" title="Appearance settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M13 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></svg></button>
+</nav></header>
+<main hidden id="content">
+  <div class="lead"><div><span class="eyebrow" id="context">Public sites</span><h1>Forecast review</h1>
+  <p>Compare ECMWF IFS and NOAA GFS against your threshold. All times are UTC.</p></div>
+  <button data-guide="review">How to read results</button></div>
+  <p id="sample" hidden>Testing environment · Synthetic weather and example sites. No live forecasts are requested.</p>
+  <div class="split">
+    <form id="request">
+      <fieldset id="fields">
+        <legend>1 &nbsp; Choose sites</legend>
+        <p id="count" aria-live="polite">Loading your sites…</p>
+        <input type="search" aria-label="Filter sites" id="search" placeholder="Filter by site name" hidden>
+        <div id="sites"></div>
+        <label class="check"><input id="extra" type="checkbox"> Use a public point</label>
+        <section id="point" hidden>
+          <div class="pair">
+            <label>Latitude<input type="number" id="lat" required step="any" min="-90" max="90" disabled></label>
+            <label>Longitude<input type="number" id="lon" required step="any" min="-180" max="180" disabled></label>
+          </div>
+          <button type="button" id="mumbai" class="text">Use Mumbai city centre</button>
+        </section>
+        <p id="picked"></p>
+        <h2>2 &nbsp; Set a review rule</h2>
+        <label>Measure<select id="metric">
+          <option value="precipitation">6-hour rainfall · mm</option>
+          <option value="temperature_2m">2 m air temperature · °C</option>
+        </select></label>
+        <label><span id="limit-label">Review at or above (mm)</span>
+          <input type="number" required id="threshold" step="any" aria-describedby="rule-note"></label>
+        <p id="rule-note"></p>
+        <label class="check"><input type="checkbox" id="consent" required><span id="consent-text">I verified these public points. Send coordinates and the rule to Meteorium. Grid queries reveal the approximate area to the data host.</span></label>
+        <button class="primary" id="run" type="submit">Compare forecasts</button>
+      </fieldset>
+      <button type="button" id="cancel" hidden>Stop review</button>
+      <p id="problem" role="alert"></p>
+    </form>
+    <section id="results">
+      <div class="bar"><h2>Review queue</h2><button type="button" id="download" hidden>Save evidence</button></div>
+      <p id="progress" role="status">Choose up to five sites and enter your threshold.</p>
+      <div id="summary" hidden></div>
+      <div id="queue">
+        <div class="instructions">
+          <h3>What to look for</h3>
+          <dl><dt>Both cross</dt><dd>Both models reach your threshold in the same time window.</dd>
+          <dt>Models disagree</dt><dd>Only one of two readings crosses. Check the run times and grid distances.</dd>
+          <dt>Coverage gap</dt><dd>One or more readings are missing. The missing values are unknown.</dd></dl>
+        </div>
+      </div>
+      <p class="notice">These are gridded estimates. Agreement does not establish a probability of damage. Use official warnings for safety decisions.</p>
+      <section class="archive">
+        <h2>Check a past review</h2>
+        <p>Open a saved evidence file after the forecast period. Enter matching measurements to see each model’s errors. Files and observations stay on this device.</p>
+        <label>Evidence file · JSON<input type="file" id="file" accept=".json,application/json"></label>
+        <p role="alert" id="file-note"></p>
+        <div id="outcomes"></div>
+      </section>
+    </section>
+  </div>
+  <footer>Model files via <a href="https://registry.opendata.aws/open-meteo/" rel="noopener noreferrer" target="_blank">Open-Meteo open data</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>. Meteorium compares nearest grid points and groups rainfall into six-hour intervals.</footer>
+</main>
+<noscript>Enable JavaScript to review forecasts.</noscript>
+<script src="modules/meteorium/mode.js?v=7"></script>
+<script src="modules/meteorium/guide.js?v=2"></script>
+<script src="modules/meteorium/review-core.js?v=1"></script>
+<script src="modules/meteorium/review.js?v=1"></script>
+</body>
+</html>
