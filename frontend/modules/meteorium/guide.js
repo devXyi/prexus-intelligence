@@ -22,6 +22,12 @@
        'Address, type, country and valuation are optional. IND is the three-letter code for India. Enter 0.5 for a site worth 500,000 US dollars.',
        'Confirm the location and save. Use View on map to find it again. A positive valuation is required for the site simulator.'],
       'Saving a location does not calculate a score. A dash means a value was not supplied or cannot be verified.'],
+    ['review','Forecast review','Compare two forecast models',
+      'A crossing means a model reached your threshold. It is a reason to look at the site. It does not measure damage or event probability.',
+      ['Choose up to five public sites or enter a point. Verify coordinates. Your rule applies to every site selected.',
+       'Rain covers complete six-hour periods. Temperature is sampled at the times shown. Check UTC times, coverage and each grid distance.',
+       'Save evidence before expiry. After the forecast period ends, enter matching observations locally to see errors, hits, misses and false alarms.'],
+      'Two models can share errors. Missing evidence cannot establish that a site is clear. Use official warnings and local checks for decisions.'],
     ['signals','Signals','Check weather and fire detections',
       'Signals checks a public location for satellite detections, weather forecasts and historical conditions.',
       ['Select a site or use the coordinates from the map. Review them before choosing Check location.',
@@ -129,7 +135,7 @@
     chat:['Open Meto AI',()=>$('chat-tab').click()],
     profile:['Open appearance',()=>document.querySelector('[data-appearance]').click()]
   };
-  const links={plan:'company.html#plan',lab:'lab.html',history:'company.html#history'};
+  const links={review:'review.html?demo='+(demo?'1':'0'),plan:'company.html#plan',lab:'lab.html',history:'company.html#history'};
   function display(i){
     index=i;
     const [key,title,heading,lead,items,note]=pages[i];
@@ -141,7 +147,7 @@
     page.replaceChildren(node('h3',heading),node('p',lead),steps,node('p',note,'guide-note'));
     if(mapPage && key!=='keys'){
       if(links[key]){
-        if(!demo){
+        if(!demo || key==='review'){
           const a=node('a','Open '+title+' ↗','guide-go');a.href=links[key];page.append(a);
         }else page.append(node('small','Available after sign-in with the appropriate access.'));
       }else{
@@ -164,7 +170,7 @@
       if(mapPage){
         topic=!$('rpanel').hidden?($('assistant').hidden?'sim':'chat'):
           STATE.view==='globe'?'start':STATE.view;
-      }else topic=$('lab')?'lab':location.hash.slice(1).split('/')[0]||'plan';
+      }else topic=$('review')?'review':$('lab')?'lab':location.hash.slice(1).split('/')[0]||'plan';
     }
     if(topic==='agent')topic='profile';
     if(topic==='run')topic='history';
