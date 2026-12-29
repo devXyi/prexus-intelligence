@@ -5,7 +5,7 @@
    Existing globe / dashboard code is untouched. To remove: delete this file and its one <script> tag. */
 (function () {
   'use strict';
-  if (window.METEORIUM_DEMO !== true) return;
+  if (window.METEORIUM_DEMO !== true || localStorage.getItem('prx_token')) return;
 
   var now = new Date().toISOString();
   var DB = [

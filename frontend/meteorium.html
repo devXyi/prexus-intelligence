@@ -189,12 +189,12 @@
 </div>
 
 <script src="modules/meteorium/earth.js?v=2"></script>
-<script src="modules/meteorium/mode.js?v=6"></script>
+<script src="modules/meteorium/mode.js?v=7"></script>
 <script src="modules/meteorium/globe.js?v=6"></script>
 <script src="modules/meteorium/map2d.js?v=4"></script>
 <script defer src="modules/meteorium/guide.js?v=1"></script>
 <script defer src="modules/meteorium/controls.js?v=4"></script>
-<script defer src="modules/meteorium/workspace.js?v=9"></script>
+<script defer src="modules/meteorium/workspace.js?v=10"></script>
 <script defer src="modules/meteorium/telemetry.js?v=8"></script>
 <script>
 'use strict';
@@ -1159,7 +1159,7 @@ function buildSources(el){ buildSignals(el); }
 window.addEventListener('load', function(){
 
   /* Auth guard — must have token from login, else back to landing */
-  if (new URLSearchParams(location.search).get('demo')==='1' && !window.METEORIUM_FIXTURES_READY) {
+  if (window.METEORIUM_DEMO && !window.METEORIUM_FIXTURES_READY) {
     document.body.textContent = 'Illustrative demo unavailable. Reload to try again.';
     return;
   }
