@@ -14,7 +14,65 @@
       const factor=!unit?1:unit.startsWith('m')?1e6:unit.startsWith('l')?1e5:1e3;
       return Number(digits.replaceAll(',',''))*factor;
     });
-    return {draws:values.length===1&&budgets.includes(values[0])?values[0]:null};
+    return {draws:values.length&&values.every(v=>v===values[0])&&budgets.includes(values[0])?values[0]:null};
+  }
+  // Parse only the native public-history action. Unknown clauses never authorize execution.
+  function parameters(message, today=new Date().toISOString().slice(0,10)){
+    const task=intent(message);
+    if(!task)return null;
+    const input=message.toLowerCase().trim();
+    let rest=input;
+    const values={},conflicts=new Set();
+    const put=(key,value)=>{
+      if(conflicts.has(key))return;
+      if(Object.hasOwn(values,key)&&values[key]!==value){delete values[key];conflicts.add(key);}
+      else values[key]=value;
+    };
+    const take=(pattern,fn)=>{rest=rest.replace(pattern,(...args)=>{fn(...args);return ' ';});};
+    const number='([-+]?(?:\\d+(?:\\.\\d+)?|\\.\\d+))';
+    take(new RegExp('\\b(?:latitude|lat)\\s*[:=]?\\s*'+number+'(?![\\d.])','g'),(_,v)=>put('lat',Number(v)));
+    take(new RegExp('\\b(?:longitude|lon|lng)\\s*[:=]?\\s*'+number+'(?![\\d.])','g'),(_,v)=>put('lon',Number(v)));
+    take(/\b(?:from|between|start(?: date)?)\s*[:=]?\s*(\d{4}-\d{2}-\d{2})\s*(?:to|and|through|until|end(?: date)?\s*[:=]?)\s*(\d{4}-\d{2}-\d{2})\b/g,(_,a,b)=>{put('from',a);put('to',b);});
+    take(/\b(?:start(?: date)?|from)\s*[:=]?\s*(\d{4}-\d{2}-\d{2})\b/g,(_,a)=>put('from',a));
+    take(/\b(?:end(?: date)?|to|through|until)\s*[:=]?\s*(\d{4}-\d{2}-\d{2})\b/g,(_,a)=>put('to',a));
+    take(/\bnasa\s+power\b/g,()=>put('source','power'));
+    take(/\b(?:daily\s+)?(?:rainfall|precipitation|prectotcorr)\b/g,()=>put('metric','PRECTOTCORR'));
+    take(/\b(?:daily\s+)?(?:maximum temperature|high temperature|daily high|t2m_max)\b/g,()=>put('metric','T2M_MAX'));
+    take(/\b(?:daily\s+)?(?:minimum temperature|low temperature|daily low|t2m_min)\b/g,()=>put('metric','T2M_MIN'));
+    take(/\b(?:daily\s+)?(?:wind speed(?: at 10\s*m)?|ws10m)\b/g,()=>put('metric','WS10M'));
+    // Consume comparison and its unit together; inclusive operators are not supported.
+    take(new RegExp('\\b(?:greater than|above|exceeds?|over|less than|below|under)\\s*'+number+'\\s*(mm(?:/day)?|°c|deg(?:rees)?\\s*c|celsius|m/s)?(?![\\d.])|([<>])(?![=])\\s*'+number+'\\s*(mm(?:/day)?|°c|deg(?:rees)?\\s*c|celsius|m/s)?(?![\\d.])','g'),
+      (whole,a,u,op,b,w)=>{put('comparison',op?(op==='>'?'gt':'lt'):/^(?:less|below|under)/.test(whole)?'lt':'gt');put('limit',Number(a??b));if(u||w)put('unit',(u||w).startsWith('mm')?'mm':(u||w)==='m/s'?'m/s':'C');});
+    take(/\b(one|\d+)\s*(?:daily\s+)?(?:records?|days?)\s*(?:per|\/)\s*(?:trial|draw|simulation)\b/g,(_,v)=>put('periods',v==='one'?1:Number(v)));
+    take(/\b(?:records? per trial|periods)\s*[:=]\s*(\d+)\b/g,(_,v)=>put('periods',Number(v)));
+    take(/\b(?:aggregate|aggregation|reducer)\s*[:=]?\s*(sum|mean|average|max(?:imum)?|min(?:imum)?)\b/g,(_,v)=>put('reducer',v==='average'?'mean':v==='maximum'?'max':v==='minimum'?'min':v));
+    take(/\b(sum|mean|average|maximum|minimum)\s+of\s+(?:the\s+)?(?:records|days)\b/g,(_,v)=>put('reducer',v==='average'?'mean':v==='maximum'?'max':v==='minimum'?'min':v));
+    // Repeated identical counts are fine; intent() rejects competing counts.
+    take(/\b(?:one|ten|\d[\d,.]*)\s*(?:thousand|millions?|lakhs?|k|m)?\s*-?\s*(?=(?:monte[ -]?carlo\s+)?(?:draws?|trials?|iterations?|simulations?|mc)\b)/g,()=>{});
+    if(task.draws)values.budget=task.draws;
+    if(values.periods===1&&!values.reducer&&!conflicts.has('reducer'))values.reducer='mean'; // identity for a single scalar
+    const actualDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v&&v>='1981-01-01'&&v<today;
+    const validField={
+      source:v=>v==='power',budget:v=>budgets.includes(v),lat:v=>Number.isFinite(v)&&Math.abs(v)<=90,
+      lon:v=>Number.isFinite(v)&&Math.abs(v)<=180,from:actualDate,to:actualDate,
+      metric:v=>['PRECTOTCORR','T2M_MAX','T2M_MIN','WS10M'].includes(v),
+      periods:v=>Number.isInteger(v)&&v>=1&&v<=31,reducer:v=>['sum','mean','max','min'].includes(v),
+      comparison:v=>['gt','lt'].includes(v),limit:v=>Number.isFinite(v)&&Math.abs(v)<=1e15
+    };
+    for(const [key,check] of Object.entries(validField))if(!check(values[key]))delete values[key];
+    const missing=Object.keys(validField).filter(key=>!Object.hasOwn(values,key));
+    const issues=[];
+    if(conflicts.size)issues.push('Conflicting '+[...conflicts].join(', '));
+    if(values.from&&values.to){const span=(Date.parse(values.to)-Date.parse(values.from))/86400000;if(span<1||span>365)issues.push('Choose 2–366 complete UTC days');}
+    const unit={PRECTOTCORR:'mm',T2M_MAX:'C',T2M_MIN:'C',WS10M:'m/s'}[values.metric];
+    if(values.unit&&unit&&values.unit!==unit){issues.push('Threshold unit does not match measure');delete values.limit;if(!missing.includes('limit'))missing.push('limit');}
+    if(!values.unit&&!missing.includes('limit'))issues.push('Confirm threshold unit');
+    if(values.reducer==='sum'&&values.metric&&values.metric!=='PRECTOTCORR'){issues.push('Sum is not supported for this public measure');delete values.reducer;if(!missing.includes('reducer'))missing.push('reducer');}
+    // Restrict automatic execution to understood clauses; e.g. flood, thunder,
+    // forecasting, alternative events, negation or extra units require review.
+    rest=rest.replace(/\bexclude all subsequent data\b/g,' ').replace(/\b(?:exactly|run|simulate|simulation|simulations|monte[ -]?carlo|draws?|trials?|iterations?|mc|historical|history|data|using|use|with|at|and|on|for|of|the|a|an|please|pls|kindly|meto|ai|hey|could|would|can|will|you|start|do|perform|execute|launch|calculate|generate|carry out)\b/g,' ').replace(/[\s,;.!?]+/g,'');
+    if(rest)issues.push('Review unsupported or ambiguous instructions');
+    return {values,missing,issues,complete:missing.length===0&&issues.length===0};
   }
   const escape=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   // Never execute HTML, remote images, Markdown links or instructions from a reply.
@@ -86,5 +144,5 @@
       [qt?.p05,qt?.p50,qt?.p95].every(Number.isFinite) && qt.p05<=qt.p50 && qt.p50<=qt.p95,error);
     return r;
   }
-  root.MetoTools={budgets,intent,format,series,checkFixed};
+  root.MetoTools={budgets,intent,parameters,format,series,checkFixed};
 })(typeof window==='undefined'?module.exports:window);

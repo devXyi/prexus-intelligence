@@ -60,7 +60,7 @@
     $('own').hidden=$('own').disabled=!own;
     $('reducer').querySelector('option[value="sum"]').disabled=!own&&metric!=='PRECTOTCORR';
     if(!own&&metric!=='PRECTOTCORR'&&val('reducer')==='sum')$('reducer').value='max';
-    const unit=own?val('unit').trim():fields[metric][1];
+    const unit=own?val('unit').trim():fields[metric]?.[1]||'';
     note('limit-label','Threshold'+(unit?' ('+unit+')':''));
     $('lab').href=labLinks.get(val('budget'))||'lab.html';
   }
@@ -70,16 +70,26 @@
     if(msg)qs('ai-input').value='';
     $('budget').value=draws||'';
     $('from').max=$('to').max=date(1);
-    $('from').value=date(103);$('to').value=date(14);
     $('signals').hidden=!signalPoint();
-    note('intro',draws?'You requested exactly '+fmt(draws)+' draws. Choose the data and define the event.':
-      'Choose a supported draw count, data and event. The engine runs only after your approval.');
+    const parsed=msg?core.parameters(msg,date(0)):null;
+    if(parsed){
+      const {values,missing,issues}=parsed;
+      for(const key of ['source','budget','lat','lon','from','to','metric','periods','reducer','comparison','limit'])
+        $(key).value=values[key]??'';
+      note('intro',parsed.complete?'Complete public-history command. Fetching and running the specified event; cancel at any time.':
+        'Recognized inputs are filled. '+[missing.length?'Complete: '+missing.join(', ')+'.':'',...issues].filter(Boolean).join(' '));
+    }else{
+      $('source').value='power';$('metric').value='PRECTOTCORR';$('reducer').value='sum';$('comparison').value='gt';
+      $('from').value=date(103);$('to').value=date(14);
+      note('intro','Choose a supported draw count, data and event. The engine runs only after your approval.');
+    }
     labels();dialog.showModal();
+    if(parsed?.complete&&$('setup').reportValidity())void prepareRun(true);
   }
   $('example').onclick=()=>{$('asset').value='';
     $('lat').value='19.076';$('lon').value='72.878';
     $('from').value='2024-06-01';$('to').value='2024-08-31';
-    $('metric').value='PRECTOTCORR';$('periods').value=3;$('reducer').value='sum';
+    $('source').value='power';$('metric').value='PRECTOTCORR';$('periods').value=3;$('reducer').value='sum';
     $('comparison').value='gt';$('limit').value=100;labels();
   };
   $('signals').onclick=()=>{
@@ -145,15 +155,19 @@
     const q=data.requested;
     return 'NASA POWER · '+q.lat+'°, '+q.lon+'° · '+q.start+' to '+q.end+' UTC';
   }
-  $('setup').onsubmit=async e=>{
-    e.preventDefault();if(job||!current())return;
+  $('setup').onsubmit=e=>{e.preventDefault();void prepareRun(false);};
+  async function prepareRun(automatic){
+    if(job||!current()||!$('setup').reportValidity())return;
     const own=val('source')==='own',key=own?'value':val('metric');
-    const primary={unit:own?val('unit').trim():fields[key][1],reducer:val('reducer'),
+    const primary={unit:own?val('unit').trim():fields[key]?.[1]||'',reducer:val('reducer'),
       comparison:val('comparison'),threshold:num('limit')};
     const periods=num('periods'),budget=Number(val('budget'));
     const task=busy(own?'Checking records locally…':'Checking NASA POWER history…');
     try{
-      if(!core.budgets.includes(budget)||!primary.unit||/[<>\x00-\x1f]/.test(primary.unit))throw Error('Check the draw count and units.');
+      if(!core.budgets.includes(budget)||!primary.unit||/[<>\x00-\x1f]/.test(primary.unit)||
+        !['sum','mean','max','min'].includes(primary.reducer)||!['gt','lt'].includes(primary.comparison)||
+        !Number.isFinite(primary.threshold)||!Number.isInteger(periods)||periods<1||periods>31)
+        throw Error('Check the draw count, event, periods and units.');
       let reference=null,rows;
       if(own){
         const lines=val('numbers').trim().split(/\r?\n/);
@@ -181,12 +195,17 @@
         'Each trial samples '+periods+' independent record'+(periods===1?'':'s')+' with replacement.'].filter(Boolean).join(' '));
       note('run','Run '+fmt(budget)+' draws');note('status','');
       $('setup').hidden=true;$('review').hidden=false;$('consent').checked=false;
-      dialog.scrollTop=0;$('consent').focus();
-    }catch(error){if(task===job)failure(error);}
+      dialog.scrollTop=0;if(!automatic)$('consent').focus();
+    }catch(error){if(task===job){draft=null;failure(error);}}
     finally{if(task===job)abort();}
-  };
-  $('review').onsubmit=async e=>{
-    e.preventDefault();if(job||!draft||!$('consent').checked||!current())return;
+    // A complete, explicit public-data command is authorization for this one run.
+    // Never auto-submit pasted/private data or a manually edited/partial command.
+    if(automatic&&draft&&dialog.open&&current())await executeRun(true);
+  }
+  $('review').onsubmit=e=>{e.preventDefault();void executeRun(false);};
+  async function executeRun(automatic){
+    if(job||!draft||!current()||(!automatic&&!$('consent').checked))return;
+    if(automatic&&(!draft.reference||val('source')!=='power'))return;
     const q=draft.request,task=busy('Running exactly '+fmt(q.budget)+' draws…');
     try{
       const result=await request('runs',q,task.signal);
@@ -200,7 +219,7 @@
     }catch(error){
       if(task===job){$('consent').checked=false;failure(error);}
     }finally{if(task===job)abort();}
-  };
+  }
   function summary(receipt,i){
     const {request:q,result:r,manifest,reference}=receipt,s=r.sampling,qt=r.primary_quantiles;
     const line=t=>'<p>'+textHTML(t)+'</p>';

@@ -500,3 +500,27 @@ test('fixed runs reject a truncated run, mismatched data or inconsistent count',
   for(const changes of [{seed:42},{rows:5},{manifest_sha256:'b'.repeat(64)}])
     assert.throws(()=>tools.checkFixed({...q,...changes},r));
 });
+
+
+test('complete public history command reuses every Tokyo input, including duplicate count',()=>{
+  const text='Run 1 million Monte Carlo draws using NASA POWER historical precipitation at latitude 35.6762 and longitude 139.6503, from 2023-12-20 to 2024-12-19. Use one daily record per trial, rainfall greater than 50 mm, and exactly 1,000,000 draws. Exclude all subsequent data.';
+  const p=tools.parameters(text,'2026-12-31');
+  assert.equal(p.complete,true,JSON.stringify(p));
+  assert.deepEqual(p.values,{lat:35.6762,lon:139.6503,from:'2023-12-20',to:'2024-12-19',source:'power',metric:'PRECTOTCORR',comparison:'gt',limit:50,unit:'mm',periods:1,budget:1000000,reducer:'mean'});
+});
+test('partial command retains supplied fields, including zero coordinates and threshold',()=>{
+  const p=tools.parameters('Run 100k draws using NASA POWER rainfall lat 0 lon -120.5 below 0 mm','2026-12-31');
+  assert.equal(p.complete,false);assert.equal(p.values.lat,0);assert.equal(p.values.lon,-120.5);
+  assert.equal(p.values.limit,0);assert.equal(p.values.comparison,'lt');assert.ok(p.missing.includes('from'));
+});
+test('automatic commands fail closed on conflicting counts, coordinates, unsupported events and units',()=>{
+  const base='Run 1m draws using NASA POWER rainfall lat 35.6762 lon 139.6503 from 2023-12-20 to 2024-12-19 one daily record per trial above 50 mm';
+  assert.equal(tools.parameters(base,'2026-12-31').complete,true);
+  for(const suffix of [' or 100k draws',' lat 0',' or below 2 mm',' and predict thunderstorms',' and forecast flooding',' but do not run',' except weekends',' threshold 30 mm',' in inches',' with private data']){
+    assert.equal(tools.parameters(base+suffix,'2026-12-31').complete,false,suffix);
+  }
+  for(const text of [base.replace('50 mm','50 m/s'),base.replace('35.6762','91'),base.replace('2024-12-19','2024-02-30'),base.replace('2023-12-20','2022-12-20'),base.replace('above','at least'),base.replace('NASA POWER','ERA5'),base.replace('one daily record','three daily records')]){
+    assert.equal(tools.parameters(text,'2026-12-31').complete,false,text);
+  }
+  assert.equal(tools.parameters('Do not run 1m draws'),null);
+});
