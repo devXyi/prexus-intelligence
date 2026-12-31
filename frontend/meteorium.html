@@ -208,13 +208,15 @@
       <fieldset id="mc-public">
         <div class="mc-shortcuts"><button type="button" class="inline-help" id="mc-example">Use Mumbai rainfall example</button>
           <button type="button" class="inline-help" id="mc-signals" hidden>Use Signals coordinates</button></div>
+      <div class="mc-grid"><label>Saved asset<select id="mc-asset"><option value="">Choose a saved asset (optional)</option></select></label></div>
+      <p class="mc-note" id="mc-asset-status" aria-live="polite"></p>
         <div class="mc-grid">
           <label>Latitude<input id="mc-lat" type="number" step="any" min="-90" max="90" required></label>
           <label>Longitude<input id="mc-lon" type="number" step="any" min="-180" max="180" required></label>
           <label>First UTC day<input id="mc-from" type="date" min="1981-01-01" required></label>
           <label>Last UTC day<input id="mc-to" type="date" min="1981-01-01" required></label>
         </div>
-        <p class="mc-note">Use a public point and 2–366 complete days. Preview sends coordinates and dates to Meteorium and NASA POWER.</p>
+        <p class="mc-note">Use a point or saved asset and 2–366 complete days. Preview sends coordinates and dates to Meteorium and NASA POWER.</p>
       </fieldset>
       <fieldset id="mc-own" hidden disabled>
         <label>Values in the same unit<textarea id="mc-numbers" rows="4" maxlength="48000" required placeholder="One number per line"></textarea></label>

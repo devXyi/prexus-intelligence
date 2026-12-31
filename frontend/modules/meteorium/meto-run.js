@@ -43,6 +43,17 @@
     const lat=qs('tm-lat')?.valueAsNumber,lon=qs('tm-lon')?.valueAsNumber;
     return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?{lat,lon}:null;
   }
+  let selectableAssets=[];
+  function assetOptions(){
+    const select=$('asset');
+    select.replaceChildren(new Option('Choose a saved asset (optional)',''));
+    selectableAssets=STATE.assetsLoaded?ASSETS.filter(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&Math.abs(a.lat)<=90&&Math.abs(a.lon)<=180):[];
+    selectableAssets.forEach((a,i)=>select.add(new Option(a.name+' ('+a.lat+', '+a.lon+')',String(i))));
+    select.disabled=!selectableAssets.length;
+    note('asset-status',STATE.assetsLoaded?(selectableAssets.length?'Select an asset to fill coordinates locally.':'No saved assets with valid coordinates.'):'Saved assets unavailable or still loading.');
+  }
+  $('asset').onchange=()=>{const value=val('asset');if(value==='')return;const a=selectableAssets[Number(value)];if(!a)return;$('lat').value=a.lat;$('lon').value=a.lon;};
+  document.addEventListener('meteorium-assets',()=>{if(dialog.open&&!job&&!val('asset')&&!$('setup').hidden)assetOptions();});
   function labels(){
     const own=val('source')==='own',metric=val('metric');
     $('public').hidden=$('public').disabled=$('variable').hidden=own;
@@ -55,7 +66,7 @@
   }
   function open(draws,msg=''){
     if(!current()||dialog.open)return;
-    edit();$('setup').reset();command=msg;
+    edit();$('setup').reset();command=msg;assetOptions();
     if(msg)qs('ai-input').value='';
     $('budget').value=draws||'';
     $('from').max=$('to').max=date(1);
@@ -65,17 +76,17 @@
       'Choose a supported draw count, data and event. The engine runs only after your approval.');
     labels();dialog.showModal();
   }
-  $('example').onclick=()=>{
+  $('example').onclick=()=>{$('asset').value='';
     $('lat').value='19.076';$('lon').value='72.878';
     $('from').value='2024-06-01';$('to').value='2024-08-31';
     $('metric').value='PRECTOTCORR';$('periods').value=3;$('reducer').value='sum';
     $('comparison').value='gt';$('limit').value=100;labels();
   };
   $('signals').onclick=()=>{
-    const p=signalPoint();if(!p)return;
+    const p=signalPoint();if(!p)return;$('asset').value='';
     $('lat').value=p.lat;$('lon').value=p.lon;
   };
-  $('setup').oninput=e=>{
+  $('setup').oninput=e=>{if(e.target===$('lat')||e.target===$('lon'))$('asset').value='';
     if(e.target===$('metric')||e.target===$('source'))$('limit').value='';
     note('status','');labels();
   };
