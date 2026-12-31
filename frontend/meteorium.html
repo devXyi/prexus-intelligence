@@ -196,8 +196,8 @@
     <fieldset id="mc-fields">
       <p class="mc-note" id="mc-intro"></p>
       <div class="mc-grid">
-        <label>Input data<select id="mc-source">
-          <option value="power">NASA POWER history</option>
+        <label>Input data<select id="mc-source" required>
+          <option value="">Choose input data</option><option value="power">NASA POWER history</option>
           <option value="own">Paste numbers</option>
         </select></label>
         <label>Exact draws<select id="mc-budget" required>
@@ -216,7 +216,7 @@
           <label>First UTC day<input id="mc-from" type="date" min="1981-01-01" required></label>
           <label>Last UTC day<input id="mc-to" type="date" min="1981-01-01" required></label>
         </div>
-        <p class="mc-note">Use a point or saved asset and 2–366 complete days. Preview sends coordinates and dates to Meteorium and NASA POWER.</p>
+        <p class="mc-note">Use a point or saved asset and 2–366 complete days. Preview sends coordinates and dates to Meteorium and NASA POWER. A complete explicit public-data chat command sends the selected numeric values and settings to Meteorium's cloud engine outside India and runs directly; other commands require review.</p>
       </fieldset>
       <fieldset id="mc-own" hidden disabled>
         <label>Values in the same unit<textarea id="mc-numbers" rows="4" maxlength="48000" required placeholder="One number per line"></textarea></label>
@@ -225,14 +225,14 @@
       </fieldset>
       <div class="mc-grid">
         <label id="mc-variable">Measure<select id="mc-metric">
-          <option value="PRECTOTCORR">Daily rainfall · mm</option>
+          <option value="">Choose a measure</option><option value="PRECTOTCORR">Daily rainfall · mm</option>
           <option value="T2M_MAX">Daily high · °C</option>
           <option value="T2M_MIN">Daily low · °C</option>
           <option value="WS10M">Wind at 10 m · m/s</option>
         </select></label>
         <label>Records per trial<input id="mc-periods" type="number" min="1" max="31" required value="1"></label>
-        <label>Across records<select id="mc-reducer"><option value="sum">Sum</option><option value="mean">Mean</option><option value="max">Maximum</option><option value="min">Minimum</option></select></label>
-        <label>Event condition<select id="mc-comparison"><option value="gt">Greater than</option><option value="lt">Less than</option></select></label>
+        <label>Across records<select id="mc-reducer" required><option value="">Choose aggregation</option><option value="sum">Sum</option><option value="mean">Mean</option><option value="max">Maximum</option><option value="min">Minimum</option></select></label>
+        <label>Event condition<select id="mc-comparison" required><option value="">Choose comparison</option><option value="gt">Greater than</option><option value="lt">Less than</option></select></label>
         <label><span id="mc-limit-label">Threshold</span><input id="mc-limit" type="number" min="-1000000000000000" max="1000000000000000" step="any" required></label>
       </div>
       <p class="mc-note">Each trial samples records independently with replacement. Multi-day trials can break real weather sequences.</p>
@@ -254,8 +254,8 @@
 <script src="modules/meteorium/mode.js?v=7"></script>
 <script src="modules/meteorium/globe.js?v=6"></script>
 <script src="modules/meteorium/map2d.js?v=4"></script>
-<script src="modules/meteorium/meto-tools.js?v=1"></script>
-<script defer src="modules/meteorium/meto-run.js?v=1"></script>
+<script src="modules/meteorium/meto-tools.js?v=2"></script>
+<script defer src="modules/meteorium/meto-run.js?v=2"></script>
 <script defer src="modules/meteorium/guide.js?v=3"></script>
 <script defer src="modules/meteorium/controls.js?v=5"></script>
 <script defer src="modules/meteorium/workspace.js?v=10"></script>
@@ -571,7 +571,7 @@ function buildCtx(){
 function getWelcome(model){
   if(window.METEORIUM_DEMO) return 'AI chat is off in the sample workspace.';
   if(model==='agent')return 'Your saved instructions apply to this conversation. Company data stays in the workspace unless you share it.';
-  return 'Ask about a climate signal or type “Run 1m draws” to set up a Monte Carlo simulation. You review inputs before the engine runs.';
+  return 'Ask about a climate signal or type “Run 1m draws” to set up a Monte Carlo simulation. Complete public-history commands run directly; incomplete commands open setup for review.';
 }
 
 /* Initialize welcome messages */
