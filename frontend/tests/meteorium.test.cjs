@@ -524,3 +524,70 @@ test('automatic commands fail closed on conflicting counts, coordinates, unsuppo
   }
   assert.equal(tools.parameters('Do not run 1m draws'),null);
 });
+
+
+function metoActionHarness({failSeries=false}={}){
+  const elements={},calls=[],accepted=[];
+  const get=id=>elements[id]??=( {
+    value:'',hidden:false,disabled:false,checked:false,open:false,
+    get valueAsNumber(){return this.value===''?NaN:Number(this.value);},
+    replaceChildren(){},add(){},addEventListener(){},querySelector(){return {disabled:false};},
+    scrollIntoView(){},focus(){},reset(){},reportValidity(){return true;},
+    showModal(){this.open=true;},close(){this.open=false;}
+  });
+  let session='test-session';
+  const controller=class{
+    constructor(){this.signal={aborted:false,addEventListener(){},removeEventListener(){}};}
+    abort(){this.signal.aborted=true;}
+  };
+  const ctx={
+    tok:()=>session,qs:get,API_BASE:'https://gateway.invalid',authH:()=>({}),
+    METEORIUM_DEMO:false,STATE:{assetsLoaded:true},ASSETS:[],
+    document:{getElementById:get,addEventListener(){}},addEventListener(){},Option:class {},
+    Date,AbortController:controller,AbortSignal:{any(){},timeout(){}},
+    File:class {},Worker:class{
+      terminate(){}
+      postMessage(){Promise.resolve().then(()=>this.onmessage({data:{result:{
+        points:[[1,null,1],[2,null,1]],manifest_sha256:'a'.repeat(64),
+        manifest:{stats:{accepted:2,read:2},min:1,max:2,metadata:{x:{key:'PRECTOTCORR'}}}
+      }}}));}
+    },
+    crypto:{getRandomValues:a=>{a[0]=123;return a;}},
+    CHAT:{test:[]},AI_MODEL:'test',getWelcome:()=> 'welcome',renderChat(){},handleExpired(){},
+    MetoTools:{...tools,checkFixed(q,result){accepted.push([q,result]);}},
+    fetch:async(url,options)=>{
+      const q=JSON.parse(options.body);calls.push([url.split('/').at(-1),q]);
+      if(url.endsWith('/series')){
+        if(failSeries)return {ok:false,status:424};
+        return {ok:true,json:async()=>({
+          dataset:'power',schema_version:'1.0',data_class:'REANALYSIS',snapshot_sha256:'b'.repeat(64),
+          cadence_hours:24,requested:q,units:{PRECTOTCORR:'mm/day'},
+          rows:[{date:q.start,PRECTOTCORR:1},{date:q.end,PRECTOTCORR:2}]
+        })};
+      }
+      return {ok:true,json:async()=>({simulation_id:'test'})};
+    }
+  };
+  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('modules/meteorium/meto-run.js'),ctx);
+  return {ctx,calls,accepted,get,changeSession:()=>{session='new-session';}};
+}
+const directCommand='Run 1m draws using NASA POWER daily rainfall lat 0 lon -120 from 2024-12-18 to 2024-12-19 one daily record per trial above 50 mm';
+test('complete chat command fetches history then runs once without a preview click',async()=>{
+  const h=metoActionHarness();
+  h.ctx.MetoRun.open(1000000,directCommand);await settle();
+  assert.deepEqual(h.calls.map(([name])=>name),['series','runs']);
+  assert.deepEqual(h.calls[0][1],{dataset:'power',lat:0,lon:-120,start:'2024-12-18',end:'2024-12-19'});
+  assert.equal(h.calls[1][1].budget,1000000);assert.equal(h.calls[1][1].stopping,'fixed');
+  assert.equal(h.calls[1][1].primary.threshold,50);assert.equal(h.accepted.length,1);
+  assert.equal(h.get('mc-dialog').open,false);assert.equal(h.ctx.CHAT.test.at(-1).receipt.result.simulation_id,'test');
+});
+test('partial prompt preserves fields without network calls; provider errors do not run simulations',async()=>{
+  const h=metoActionHarness();
+  h.ctx.MetoRun.open(1000000,'Run 1m draws using NASA POWER rainfall latitude 0 longitude -120');await settle();
+  assert.equal(h.get('mc-lat').value,0);assert.equal(h.get('mc-lon').value,-120);
+  assert.equal(h.get('mc-from').value,'');assert.equal(h.calls.length,0);assert.equal(h.get('mc-dialog').open,true);
+  const failed=metoActionHarness({failSeries:true});
+  failed.ctx.MetoRun.open(1000000,directCommand);await settle();
+  assert.deepEqual(failed.calls.map(([name])=>name),['series']);assert.equal(failed.accepted.length,0);
+  assert.match(failed.get('mc-status').textContent,/No verified history/);
+});
