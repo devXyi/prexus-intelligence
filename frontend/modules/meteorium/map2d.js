@@ -206,6 +206,34 @@
       clearTimeout(this.idle);
       cancelAnimationFrame(this.pending);
     }
+    setSurface(layer){
+      this.surface=layer;
+      this.draw();
+    }
+    paintFlat(ctx,w,h,fast,layer){
+      const scale=Math.min(1,(fast?430:1550)/Math.max(w,h));
+      const buffer=this.fieldBuffer ||= document.createElement('canvas');
+      const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+      const key=[width,height,w,h,this.lat,this.lon,this.scale].join('/');
+      if(buffer.layer!==layer||buffer.key!==key){
+        buffer.width=width;buffer.height=height;
+        const context=buffer.getContext('2d'),frame=context.createImageData(width,height);
+        const color=window.MeteoriumLayers.colors(layer);
+        for(let y=0;y<height;y++){
+          const lat=this.lat+(height/2-y-.5)*h/(height*this.scale);
+          if(Math.abs(lat)>90)continue;
+          for(let x=0;x<width;x++){
+            const ink=color(lat,wrap(this.lon+(x+.5-width/2)*w/(width*this.scale)));
+            if(!ink)continue;
+            const i=(y*width+x)*4;
+            frame.data[i]=ink[0];frame.data[i+1]=ink[1];frame.data[i+2]=ink[2];frame.data[i+3]=176;
+          }
+        }
+        context.putImageData(frame,0,0);buffer.key=key;buffer.layer=layer;
+      }
+      ctx.save();ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(buffer,0,0,w,h);ctx.restore();
+    }
     replaceAssets(list) { this.assets=list.filter(valid); this.draw(); }
     replaceDetections(list) { this.detections=list.filter(valid); this.draw(); }
     point(site) {
@@ -225,6 +253,7 @@
       const scale=this.scale=Math.max(w/360,Math.min(w,h*1.35)/this.span);
       this.info.hidden=true;
       this.hits=[];
+      const layer=this.surface && !(this.surface.expires<=Date.now())?this.surface:null;
       if(this.round) {
         // Leave room for floating controls on short tablet and phone views.
         const compact=w<=820 && !document.body.classList.contains('focus-map');
@@ -232,7 +261,7 @@
         const fit=compact?Math.min(1,Math.max(1,h-pad)/(.862*h)):1;
         this.camera=new window.MeteoriumEarth(w,h,this.lat,this.lon,this.zoomLevel*fit);
         this.scale=this.camera.radius*Math.PI/180;
-        this.camera.paint(ctx,this.mask,fast || (!this.mask && !this.relief),this.relief);
+        this.camera.paint(ctx,this.mask,fast || (!this.mask && !this.relief),this.relief,layer);
       } else {
       ctx.fillStyle='#101112'; ctx.fillRect(0,0,w,h);
       if (this.land) {
@@ -254,6 +283,7 @@
         }
         ctx.restore();
       }
+      if(layer)this.paintFlat(ctx,w,h,fast,layer);
       const step=[.1,.25,.5,1,2,5,10,15,30,60,90].find(n=>n*scale>=72) || 90;
       ctx.strokeStyle='rgba(240,240,240,.13)'; ctx.fillStyle='#acaeaa'; ctx.font='10px monospace';
       ctx.beginPath();

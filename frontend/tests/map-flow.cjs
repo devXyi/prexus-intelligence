@@ -42,7 +42,7 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
     .join('\n').replace('<body>','<body><script src="verify.js"></script>');
   files.set('/meteorium.html',['text/html',html]);
   files.set('/verify.js',['text/javascript','('+verify.toString()+')()']);
-  for(const name of ['appearance.js','appearance.css','guide.js','meto-tools.js','meto-run.js','earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','etopo1.jpg','workspace.css']){
+  for(const name of ['category.js','category.css','desk.css','desk-core.js','desk-map.js','desk-report.js','desk.js','layers.js','review-core.js','review-sample.js','appearance.js','appearance.css','guide.js','meto-tools.js','meto-run.js','earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','etopo1.jpg','workspace.css']){
     const type={'js':'text/javascript','css':'text/css','json':'application/json','jpg':'image/jpeg'}[name.split('.').at(-1)];
     files.set('/modules/meteorium/'+name,[type,fs.readFileSync(path.join(__dirname,'../modules/meteorium',name))]);
   }
@@ -133,6 +133,24 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
       document.querySelector('[data-view="alerts"]').click();
       $('panel-alerts').querySelector('button[data-locate]').click();
       if($('selection-title').textContent!=='Alaknanda Hydro Plant' || $('selection').hidden)return;
+      mark('workspace point');
+      click('point-desk');
+      if($('desk').hidden||!$('desk-sites').textContent.includes('Alaknanda')||$('layer-key').hidden)return;
+      mark('branch brief');
+      $('desk-task').value='finance';$('desk-task').dispatchEvent(new Event('change'));
+      click('desk-example');click('desk-consent');click('desk-run');
+      for(let i=0;i<10&&$('desk-results').hidden;i++)await wait();
+      if($('desk-results').hidden||!$('desk-totals').textContent.includes('45,00,000')||
+          !$('desk-rows').textContent.includes('Models disagree')||$('desk-surface').value!=='0')return;
+      if(!$('layer-key').textContent.includes('IFS')||$('desk-data').disabled)return;
+      if($('desk').scrollWidth>$('desk').clientWidth+1)return;
+      mark('rainfall study');
+      $('desk-task').value='research';$('desk-task').dispatchEvent(new Event('change'));
+      if(!$('desk-results').hidden||$('desk-consent').checked)return;
+      click('desk-example');click('desk-consent');click('desk-run');await wait();
+      if(!$('desk-rows').textContent.includes('Wettest five days')||!$('desk-rows').textContent.includes('withheld'))return;
+      click('desk-close');
+      if(!$('desk').hidden||!$('layer-key').hidden)return;
       if(!document.body.dataset.error)mark('passed');
     },300));
   }

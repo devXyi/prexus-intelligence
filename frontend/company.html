@@ -11,6 +11,8 @@
 <script src="modules/meteorium/appearance.js?v=1"></script>
 <script defer src="modules/meteorium/guide.js?v=3"></script>
 <script defer src="modules/meteorium/company.js?v=3"></script>
+<link rel="stylesheet" href="modules/meteorium/category.css?v=1">
+<script defer src="modules/meteorium/category.js?v=1"></script>
 </head>
 <body>
 <header><a href="meteorium.html?demo=0" class="brand">Meteorium</a>
@@ -23,6 +25,7 @@
 <aside>
  <div class="eyebrow">Workspace</div><strong id="company-name">Loading…</strong>
  <nav aria-label="Company workspace">
+  <a href="meteorium.html?demo=0#workspace">Climate workspace ↗</a>
   <a href="#plan"><svg viewBox="0 0 24 24"><path d="M3 19h18M5 16v-3m5 3V6m5 10V3m5 13V9"/></svg>Monte Carlo</a>
   <a href="lab.html"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>Data lab</a>
   <a href="#history"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2"/></svg>Run history</a>
@@ -38,6 +41,8 @@
  <section id="profile" hidden>
   <div class="eyebrow">Account</div><h1>Profile &amp; settings</h1>
   <p>Choose the identity used on new simulation records.</p>
+  <div class="box setting"><div><b>Work category</b><p id="work-current">Checking your profile…</p></div>
+   <button type="button" id="work-change" disabled>Change</button></div>
   <form class="box" id="profile-form">
    <h2>Company profile</h2>
    <div class="grid">

@@ -151,7 +151,7 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 	})
 	root := repoRoot(t)
 	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html lab.html review.html")
-	for _, name := range strings.Fields("appearance.css appearance.js guide.js meto-tools.js meto-run.js review.css review.js review-core.js review-sample.js controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
+	for _, name := range strings.Fields("category.css category.js desk.css desk-core.js desk-map.js desk-report.js desk.js layers.js appearance.css appearance.js guide.js meto-tools.js meto-run.js review.css review.js review-core.js review-sample.js controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
 		files = append(files, "modules/meteorium/"+name)
 	}
 	for _, file := range files {

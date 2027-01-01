@@ -108,6 +108,7 @@
     if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       card.animate?.([{opacity:.6,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:180});
     }
+    document.dispatchEvent(new CustomEvent('meteorium-point',{detail:{lat:p.lat,lon:p.lon}}));
     $('selection-title').textContent=p.asset?.name || p.city || 'Selected location';
     $('where').textContent=p.address || p.description || '';
     $('copy-point').textContent=coords(p)+'  ·  Copy';
@@ -199,6 +200,9 @@
       }
       $('tm-check').focus();
     }
+  };
+  $('point-desk').onclick=()=>{
+    if(selected && window.MeteoriumDesk?.addPoint(selected))clear();
   };
   $('point-zoom').onclick=()=>{if(selected)STATE.globe?.flyToAsset(selected,15000);};
   $('pin-add').onclick=()=>selected?.asset?panel('sim'):api.add(selected);
@@ -365,6 +369,7 @@
     g.init();
     ready(g,g.round?'globe':'flat');
   }
+  api.localMap=()=>switchStyle('globe');
   api.start=()=>mountLocal();
   function cesium(){
     if(window.Cesium)return Promise.resolve();

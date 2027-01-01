@@ -69,7 +69,7 @@
       canvas.width=canvas.height=1;
       return tone;
     }
-    paint(ctx,mask,fast,relief) {
+    paint(ctx,mask,fast,relief,overlay) {
       const {x,y,radius:r,c,s,lon}=this;
       ctx.save();
       const left=Math.max(0,Math.floor(x-r)),top=Math.max(0,Math.floor(y-r));
@@ -85,7 +85,8 @@
       // Reuse the projected surface for pin, preference and panel updates.
       // A moving camera or a newly loaded texture invalidates the cached frame.
       const key=[w,h,width,height,r,this.lat,lon,fast].join('/');
-      if(surface.key!==key || surface.source!==(relief||mask) || !surface.frame){
+      if(surface.key!==key || surface.overlay!==overlay || surface.source!==(relief||mask) || !surface.frame){
+        const color=overlay && window.MeteoriumLayers.colors(overlay);
         const layer=surface.getContext('2d');
         const frame=surface.frame || (surface.frame=layer.createImageData(w,h)),pixels=frame.data;
         const dx=width/(w*r),dy=height/(h*r);
@@ -116,11 +117,16 @@
             pixels[at]=gray*(sample>80?1.03:.88);
             pixels[at+1]=gray;
             pixels[at+2]=gray*(sample>80?.93:1.06);
+            if(color){
+              const ink=color(phi,lambda);
+              if(ink)for(let channel=0;channel<3;channel++)
+                pixels[at+channel]=pixels[at+channel]*.31+ink[channel]*.69;
+            }
             pixels[at+3]=255;
           }
         }
         layer.putImageData(frame,0,0);
-        surface.key=key;
+        surface.key=key;surface.overlay=overlay;
         surface.source=relief||mask;
       }
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.clip();

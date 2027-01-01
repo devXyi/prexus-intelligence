@@ -40,6 +40,9 @@
     await wait('login',()=>el('page-modules')?.classList.contains('active'));
     if(!doc().querySelector('a[href="meteorium.html?demo=0"]')||doc().querySelector('a[href*="demo=1"]'))throw Error('wrong session links');
     frame.src='/frontend/review.html?demo=1';
+    await wait('choose work category',()=>el('work-profile')?.open&&el('work-options').querySelector('input'));
+    el('work-options').querySelector('input[value="finance"]').click();
+    click('work-save');await wait('save category',()=>!el('work-profile').open);
     await wait('signed-in review',()=>el('count')?.textContent.includes('No saved sites'));
     if(doc().location.search!=='?demo=0'||!el('sample').hidden||el('sites').children.length||frame.contentWindow.sampleReview)throw Error('sample leaked');
     click('mumbai');enter('threshold','10');click('consent');click('run');
@@ -56,6 +59,7 @@
     await wait('save asset',()=>el('tb-assets').textContent==='1 asset');
     click('menu-toggle');doc().querySelector('a[href="company.html#profile"]').click();
     await wait('profile',()=>el('profile')&&!el('profile').hidden);
+    await wait('saved category on profile',()=>el('work-current')?.textContent.includes('NBFC'));
     enter('full-name','Analyst');enter('org-name','Example Holdings');
     el('profile-form').querySelector('button').click();
     await wait('profile update',()=>el('company-name').textContent==='Example Holdings');
