@@ -99,6 +99,7 @@
     const current=!!snap&&!expired&&!archive;
     const failed=d.attempted&&!current;
     const partial=!!snap&&(snap.listed>snap.attempted||snap.unreadable>0||snap.unmapped>0);
+    const noUsableAreas=current&&!snap.records.length&&(snap.unreadable>0||snap.unmapped>0);
     const districts=new Map(),latest=new Map();
     const next=new Set();
     d.log.forEach(a=>latest.set(a.i,a));
@@ -121,10 +122,10 @@
       const weather=d.forecasts?core.classify({report:old?null:report},review,now):null;
       if(report&&!old)next.add(Date.parse(report.expires_at));
       const flag=!!(records.length||weather?.crossing);
-      const districtGap=failed||current&&!site.lgd;
+      const districtGap=failed||noUsableAreas||current&&!site.lgd;
       const gap=!!(districtGap||weather?.gap||(!d.forecasts&&!d.attempted));
       const district=!d.attempted?'Not checked':archive?'Saved copy':expired?'Refresh due':failed?'Unavailable':
-        !site.lgd?'Code missing':records.length?'District match':'No match in batch';
+        !site.lgd?'Code missing':noUsableAreas?'No usable areas':records.length?'District match':'No match in batch';
       const outlook=!weather?'No forecast requested':old?'Saved forecast':weather.label;
       // Reopen reviewed work when the evidence, availability or validity changes.
       const keys=[...new Set(records.map(a=>a.sha256+(Date.parse(a.effective)>now?'F':'A')))].sort();
@@ -137,7 +138,7 @@
       const queue=!!(!done&&(flag||gap||changed||last));
       const reason=records.length?'Check the original bulletin and confirm local conditions.':
         weather?.crossing?'Check the forecast window with the site team.':
-        districtGap&&current?'Verify the branch’s LGD district code.':
+        current&&!site.lgd?'Verify the branch’s LGD district code.':
         gap?'Recover missing evidence and check the official source.':
         changed?'Check the change against the previous note.':'Continue routine monitoring. A missing match cannot rule out a warning.';
       return {i,site,records,weather,flag,gap,queue,district,outlook,status,done,overdue,last,basis,reason,
@@ -152,7 +153,12 @@
     return s.attempted+' of '+s.listed+' feed links attempted · '+s.unreadable+' unreadable · '+s.unmapped+
       ' unmapped area entries · '+s.ignored+' excluded · '+s.superseded+' superseded';
   }
-  const link=a=>'https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier='+a.link_id;
+  function bulletinURL(id){
+    check(typeof id==='string'&&/^[0-9]{1,40}$/.test(id),'Invalid bulletin reference.');
+    const url=new URL('https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile');
+    url.searchParams.set('identifier',id);
+    return url.href;
+  }
   function brief(d,v,now=Date.now()){
     const t=v.totals;
     const lines=['METEORIUM  /  BRANCH WATCH     '+(d.mode==='sample'?'TRAINING ONLY':'PILOT'),stamp(new Date(now).toISOString()),
@@ -173,10 +179,10 @@
       const report=d.forecasts?.reports[r.i];
       if(report&&r.weather.rank!==4)lines.push('Forecast issued '+stamp(report.issued_at)+' · expires '+stamp(report.expires_at)+
         (report.first_crossing?' · first crossing '+stamp(report.first_crossing):''));
-      for(const a of r.records)lines.push(a.event+' · '+a.language+' · '+a.sender+' · '+a.severity+' · '+stamp(a.effective)+' to '+stamp(a.expires)+' · '+link(a));
+      for(const a of r.records)lines.push(a.event+' · '+a.language+' · '+a.sender+' · '+a.severity+' · '+stamp(a.effective)+' to '+stamp(a.expires)+' · '+bulletinURL(a.link_id));
       if(last)lines.push('Last entry · '+last.owner+' · '+stamp(last.at)+' · '+last.status+' · '+last.note+(last.due?' · Due '+stamp(last.due):''));
     }
     return lines.join('\n');
   }
-  scope.MeteoriumWatchCore={csv,start,fromRun,snapshot,action,restore,evaluate,brief,validCode,money,stamp,coverage,link,statuses};
+  scope.MeteoriumWatchCore={csv,start,fromRun,snapshot,action,restore,evaluate,brief,validCode,money,stamp,coverage,bulletinURL,statuses};
 })(typeof window==='undefined'?module.exports:window);

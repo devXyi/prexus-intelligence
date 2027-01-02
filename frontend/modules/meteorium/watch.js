@@ -208,7 +208,7 @@
           box.append(line,make('small',(Date.parse(item.effective)>Date.now()?'Upcoming · ':'')+w.stamp(item.effective)+' – '+w.stamp(item.expires)));
         }
         const link=make('a','Original bulletin ↗');
-        link.href=w.link(a);link.target='_blank';link.rel='noreferrer noopener';
+        link.href=w.bulletinURL(a.link_id);link.target='_blank';link.rel='noreferrer noopener';
         box.append(make('small',a.kind+' · '+a.sender+' · '+w.stamp(a.sent)),link);alerts.append(box);
       }
       el.append(alerts);

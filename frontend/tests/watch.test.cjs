@@ -116,3 +116,17 @@ test('a signed-out forecast carries the same rupees and a gap into follow-up, th
   await assert.rejects(watch.restore(await review.seal(d),'sample',review,core));
   assert.equal(watch.evaluate(d,core,review,{now:Date.now()+86400000}).totals.unknown.sites,3);
 });
+
+test('bulletin URLs always use one fixed HTTPS origin and a decimal document ID',()=>{
+  assert.equal(watch.bulletinURL('00123'),'https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile?identifier=00123');
+  for(const id of [null,'',23,'-12','1&second=2','https://example.org/','0'.repeat(41)])
+    assert.throws(()=>watch.bulletinURL(id));
+});
+
+test('an unreadable batch without any usable area cannot silently close a branch',()=>{
+  const d=data();d.snapshot.records=[];
+  const s=view(d);
+  assert.equal(s.pending,4);
+  assert.equal(s.totals.unknown.sites,4);
+  assert.equal(s.rows[0].district,'No usable areas');
+});
