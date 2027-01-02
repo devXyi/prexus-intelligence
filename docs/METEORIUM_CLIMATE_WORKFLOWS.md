@@ -1,6 +1,6 @@
 # Climate workspace
 
-Open **Workspace** in Map, or use `frontend/meteorium.html?demo=0#workspace` after sign-in. The signed-out `?demo=1#workspace` page keeps synthetic weather separate. In training, choose **Branch exposure**, **Fill sample**, approve the use of synthetic inputs and select **Prepare brief**. A sample can never be loaded as production evidence.
+Open **Workspace** in Map, or use `frontend/meteorium.html?demo=0#workspace` after sign-in. The signed-out loopback developer preview at `?demo=1#workspace` keeps synthetic weather separate. In training, choose **Branch exposure**, **Fill sample**, approve the use of synthetic inputs and select **Prepare brief**. A sample can never be loaded as production evidence.
 
 ## Profiles and data boundaries
 
@@ -29,6 +29,10 @@ For stations whose reporting day ends at **08:30 IST** on the date in the file, 
 The calculation uses consecutive calendar days and windows fully inside the chosen period. Dry days have less than 1 mm. Ties use the earliest maximum. A missing value or missing internal date withholds period totals, maxima and spell lengths. Source flags such as trace amounts require an explicit quality policy before import. A five-day maximum is descriptive. It is not a flood prediction, climate normal or return period.
 
 The [station calculation test](../frontend/tests/desk.test.cjs) uses ten published daily totals from [Hong Kong Observatory, September 2023, table 4.1.1](https://www.hko.gov.hk/en/publica/mws/files/mws202309.pdf). The 7–16 September total is 878.1 mm. The largest complete five-day sum is 738.4 mm for 7–11 September. This checks date handling and arithmetic only. See [Climdex index definitions](https://www.climdex.org/learn/indices/) and [NASA POWER methodology](https://power.larc.nasa.gov/docs/methodology/data/sources_meteorology/).
+
+## Branch watch
+
+Open **Branch watch** from the map menu or a forecast brief. Add an optional `lgd` column after `inr` to carry official district codes through a forecast plan. The shorter `site,lgd,inr` register is exclusive to Branch watch. See the [district coverage limits and handover guide](METEORIUM_BRANCH_WATCH.md).
 
 ## Branch and shift briefs
 

@@ -12,7 +12,7 @@
   };
   const message=txt=>{$('message').textContent=txt;};
   let data=null,view=null,archive=false,historicForecast=false,chosen=null,limit=30;
-  let timer,request,generation=0,modified=false,basis='';
+  let timer,request,generation=0,modified=false,editing=false,basis='';
   function cancel(){
     generation++;request?.abort();request=null;clearTimeout(timer);
     $('refresh').disabled=false;
@@ -190,12 +190,14 @@
       }else forecast.append(make('p','Forecast was unavailable for this site.'));
       el.append(forecast);
     }
-    if(r.records.length){
+    const historyOnly=!!data.snapshot&&!view.current;
+    const notices=historyOnly?data.snapshot.records.filter(a=>a.districts.includes(site.lgd)):r.records;
+    if(notices.length){
       const alerts=make('details');
-      alerts.open=true;
-      alerts.append(make('summary','District matches · Language versions grouped by bulletin'));
+      alerts.open=!historyOnly;
+      alerts.append(make('summary',historyOnly?'Historical district evidence · Check for updates':'District matches · Language versions grouped by bulletin'));
       const groups=new Map();
-      for(const record of r.records){
+      for(const record of notices){
         if(!groups.has(record.sha256))groups.set(record.sha256,[]);
         groups.get(record.sha256).push(record);
       }
@@ -212,13 +214,16 @@
       el.append(alerts);
     }
     if(reset){
-      basis=r.basis;
+      editing=false;basis=r.basis;
       $('code').value=site.lgd;$('owner').value=r.last?.owner||'';
       $('status').value=r.status==='Escalated'?'Escalated':'Assigned';
       $('due').value=r.last?.due&&!r.overdue?w.stamp(r.last.due).slice(0,16).replace(' ','T'):'';
       $('note').value='';$('error').textContent='';due();
     }else if(r.basis!==basis){
-      $('error').textContent='Evidence changed. Review the new details before recording an update.';
+      // A fetch that finishes before typing is the starting evidence for this note.
+      // Keep the original basis for a draft so a mid-edit change requires review.
+      if(!editing){basis=r.basis;$('error').textContent='';}
+      else $('error').textContent='Evidence changed while editing. Check the new details before recording.';
     }
     $('code-box').hidden=demo;
     const history=$('history');history.replaceChildren();
@@ -232,6 +237,7 @@
     const closed=$('status').value==='Reviewed';
     $('due-label').hidden=closed;$('due').disabled=closed;
   }
+  $('form').oninput=()=>{editing=true;};
   $('status').onchange=due;
   $('code-save').onclick=()=>{
     if(!valid()||chosen===null)return;
