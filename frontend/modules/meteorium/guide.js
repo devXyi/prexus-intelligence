@@ -22,6 +22,12 @@
        'Address, type, country and valuation are optional. IND is the three-letter code for India. Enter 0.5 for a site worth 500,000 US dollars.',
        'Confirm the location and save. Use View on map to find it again. A positive valuation is required for the site simulator.'],
       'Saving a location does not calculate a score. A dash means a value was not supplied or cannot be verified.'],
+    ['desk','Climate workspace','Hand over a repeatable task',
+      'Use Workspace on the map to build a study or prepare a handover. Your work category sets a starting point. Change it in Profile & settings.',
+      ['Select a site on the map and choose Add to workspace. You can also load a site CSV. Never enter borrower details.',
+       'For a branch or shift brief, set your own threshold and confirm the points. For a rainfall study, use NASA POWER or upload one station record. For a local raster, confirm the grid coordinates and units.',
+       'Select a layer to inspect values. Forecast cells represent samples only. Save the plan to rerun it and save the evidence to preserve this run.'],
+      'A blank part of a weather layer has no mapped value. The solar layer models the angle of the Sun, independent of cloud and air temperature.'],
     ['review','Forecast review','Compare two forecast models',
       'A crossing means a model reached your threshold. It is a reason to look at the site. It does not measure damage or event probability.',
       ['Choose up to five public sites or enter a point. Verify coordinates. Your rule applies to every site selected.',
@@ -130,6 +136,7 @@
     $('dismiss-intro').onclick=hideIntro;
   }
   const shortcuts={
+    desk:['Open workspace',()=>$('desk-open').click()],
     start:['Try Mumbai',()=>window.mapWorkspace.inspect({lat:19.076,lon:72.8777,city:'Mumbai',country:'India',cc:'IND',description:'India · Verify the exact site before saving.'})],
     sim:['Open simulator',()=>$('open-sim').click()],
     chat:['Open Meto AI',()=>$('chat-tab').click()],

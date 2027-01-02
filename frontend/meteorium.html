@@ -116,7 +116,8 @@
                 <option value="other">Forecast brief</option>
                 <option value="finance">Branch exposure · INR</option>
                 <option value="government">Government shift brief</option>
-                <option value="research">Rainfall study</option>
+                <option value="research">Rainfall study · NASA POWER</option>
+                <option value="station">Rainfall study · Station CSV</option>
                 <option value="grid">Local raster screen</option>
               </select></label>
               <p id="desk-description"></p>
@@ -135,6 +136,11 @@
               <div id="desk-dates" class="desk-pair" hidden>
                 <label>First UTC day<input type="date" id="desk-start" min="1981-01-01"></label>
                 <label>Last UTC day<input type="date" id="desk-end" min="1981-01-05"></label>
+              </div>
+              <div id="desk-station" hidden>
+                <label>Station data · CSV<input type="file" id="desk-gauge" accept=".csv"></label>
+                <p id="desk-gauge-info">Use date,rain_mm with YYYY-MM-DD dates and daily totals. Leave missing values blank.</p>
+                <label>Source, station and reporting day<input id="desk-origin" maxlength="150" placeholder="Station name · local day and time zone"></label>
               </div>
               <div id="desk-grid" hidden>
                 <label>Esri ASCII raster · up to 8 MiB<input type="file" id="desk-file" accept=".asc,.txt"></label>
@@ -358,7 +364,7 @@
 <script src="modules/meteorium/map2d.js?v=5"></script>
 <script src="modules/meteorium/meto-tools.js?v=2"></script>
 <script defer src="modules/meteorium/meto-run.js?v=2"></script>
-<script defer src="modules/meteorium/guide.js?v=3"></script>
+<script defer src="modules/meteorium/guide.js?v=4"></script>
 <script defer src="modules/meteorium/controls.js?v=6"></script>
 <script defer src="modules/meteorium/workspace.js?v=10"></script>
 <script defer src="modules/meteorium/telemetry.js?v=8"></script>

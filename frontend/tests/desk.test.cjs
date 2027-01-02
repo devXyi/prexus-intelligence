@@ -145,3 +145,37 @@ test('a 1,000-site raster screen reconciles all locations and the cap is enforce
   assert.equal(out.total.knownINR,20000);
   assert.throws(()=>core.sites(list.concat(sites),1000));
 });
+
+// HKO Monthly Weather Summary, September 2023, table 4.1.1.
+// https://www.hko.gov.hk/en/publica/mws/files/mws202309.pdf
+// Station reporting dates only. This is a calculation test, not model validation.
+test('local station import reproduces the HKO 7–16 September 2023 calculation',()=>{
+  const daily=[215.7,425,9.8,67.4,20.5,0.9,2.5,103.5,28.5,4.3];
+  const lines=daily.map((n,i)=>core.utc(Date.UTC(2023,8,7+i))+','+n).reverse();
+  const {rows,study}=core.station('date,rain_mm\n'+lines.join('\n'));
+  assert.equal(study.completeFiveDayWindows,6);
+  assert.deepEqual(study.summary,{totalMm:878.1,wetDays:9,drySpellDays:1,maxDayMm:425,maxDay:'2023-09-08',
+    maxFiveMm:738.4,fiveStart:'2023-09-07',fiveEnd:'2023-09-11'});
+  const p=core.plan({...plan,task:'station',origin:'HKO · station dates',stationHash:'e'.repeat(64)},true);
+  const out=report.build({plan:p,items:[{site:p.sites[0],series:{rows},study}],started:'2024-03-01'},core,review);
+  assert.match(out.brief,/738.4 mm/);
+  assert.match(out.brief,/User-supplied daily station/);
+  assert.doesNotMatch(out.brief,/reanalysis|UTC days/);
+});
+test('station files preserve absent and blank days and reject ambiguous observations',()=>{
+  const csv='date,rain_mm\n2023-09-01,2\n2023-09-04,\n2023-09-05,0';
+  assert.deepEqual(core.station(csv).study.missing,['2023-09-02','2023-09-03','2023-09-04']);
+  assert.equal(core.station(csv).study.summary,null);
+  for(const extra of ['2023-09-01,1','2023-09-06,Tr','2023-09-06,-1','2023-09-06,2,4','2023-09-31,0','2025-01-01,3'])
+    assert.throws(()=>core.station(csv+'\n'+extra));
+  assert.throws(()=>core.station(csv.replace('rain_mm','rain_in')));
+  assert.throws(()=>core.station(csv,Date.parse('2023-09-05')));
+  assert.throws(()=>core.plan({...plan,task:'station',origin:'Unbound file'},true));
+});
+test('switching out of monetary work omits hidden INR amounts from the plan',()=>{
+  for(const task of ['other','government','research']){
+    const input={...plan,task,sites:[{...sites[0],inr:3000}],start:'2024-01-01',end:'2024-01-07'};
+    assert.equal(core.plan(input,true).sites[0].inr,null);
+    assert.equal(input.sites[0].inr,3000);
+  }
+});

@@ -51,6 +51,35 @@
     frame.src='/frontend/meteorium.html?demo=1';
     await wait('empty register',()=>el('tb-assets')?.textContent==='0 assets');
     if(doc().location.search!=='?demo=0'||!el('demo-flag').hidden||frame.contentWindow.METEORIUM_DEMO!==false)throw Error('demo enabled after login');
+    await wait('profile restored before branch review',()=>el('desk-task')?.value==='finance'&&!el('work-profile').open);
+    click('desk-open');
+    function attach(id,content,name){
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([content],name));
+      el(id).files=transfer.files;
+      el(id).dispatchEvent(new Event('change'));
+    }
+    attach('desk-csv','site,lat,lon,inr\nPrivate label,19.076,72.878,55000','points.csv');
+    await wait('public point list',()=>el('desk-sites').textContent.includes('Private label'));
+    enter('desk-threshold',10);click('desk-consent');click('desk-run');
+    await wait('no silent forecast fallback',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('Unavailable'));
+    if(!el('desk-data').disabled||!el('desk-totals').textContent.includes('55,000'))throw Error('unavailable INR');
+    enter('desk-task','research');enter('desk-start','2024-06-01');enter('desk-end','2024-08-31');
+    click('desk-consent');click('desk-run');
+    await wait('study from lab',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('200 mm'));
+    enter('desk-task','station');
+    attach('desk-gauge','date,rain_mm\n2023-09-07,215.7\n2023-09-08,425\n2023-09-09,9.8\n2023-09-10,67.4\n2023-09-11,20.5','gauge.csv');
+    await wait('local gauge file',()=>el('desk-gauge-info').textContent.includes('5 of 5'));
+    enter('desk-origin','HKO • station dates');click('desk-consent');click('desk-run');
+    await wait('station calculation',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('738.4 mm'));
+    enter('desk-task','grid');
+    attach('desk-file','ncols 2\nnrows 1\nxllcorner 72\nyllcorner 19\ncellsize 1\nnodata_value -9999\n12 -9999','rain.asc');
+    await wait('raster check',()=>el('desk-file-info').textContent.includes('1 valid'));
+    enter('desk-source','Example fixture · rain today');enter('desk-unit','mm');enter('desk-threshold',12);
+    click('desk-crs');click('desk-consent');click('desk-run');
+    await wait('raster equality',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('At or above'));
+    if(el('desk-surface').value!=='grid')throw Error('grid not mapped');
+    fits();click('desk-close');click('globe-reset');
     const canvas=doc().querySelector('#globe-container canvas'), rect=canvas.getBoundingClientRect();
     canvas.setPointerCapture=()=>{};
     for(const type of ['pointerdown','pointerup'])canvas.dispatchEvent(new PointerEvent(type,{pointerId:1,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));

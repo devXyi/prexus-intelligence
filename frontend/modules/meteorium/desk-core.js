@@ -2,7 +2,7 @@
 (function(scope){
   'use strict';
   const day=86400000;
-  const tasks={research:'Rainfall study',finance:'Branch exposure',government:'Shift brief',other:'Forecast brief',grid:'Local raster screen'};
+  const tasks={research:'Rainfall study',station:'Station rainfall study',finance:'Branch exposure',government:'Shift brief',other:'Forecast brief',grid:'Local raster screen'};
   const ranks=['Both cross','Models disagree','One crosses · gap','Coverage gap','Unavailable','Both below'];
   const check=(ok,msg)=>{if(!ok)throw Error(msg);};
   const utc=ms=>new Date(ms).toISOString().slice(0,10);
@@ -41,6 +41,10 @@
     check(input.format==='meteorium-plan-1'&&input.mode===(demo?'sample':'production')&&Object.hasOwn(tasks,task),'Choose a plan from this environment.');
     const p={format:input.format,mode:input.mode,task,sites:sites(input.sites,task==='grid'?1000:5)};
     if(!['grid','finance'].includes(task))p.sites.forEach(s=>{s.inr=null;});
+    if(task==='station'){
+      check(p.sites.length===1&&/^[a-f0-9]{64}$/.test(input.stationHash),'Choose one site and attach the station CSV.');
+      return {...p,origin:text(input.origin,150),stationHash:input.stationHash};
+    }
     if(task==='research'){
       const days=(date(end)-date(start))/day+1;
       check(start>='1981-01-01'&&end<utc(now)&&days>=5&&days<=366,'Select 5–366 completed UTC days since 1981.');
@@ -53,6 +57,25 @@
     }
     check(metric==='precipitation'?threshold>0:metric==='temperature_2m'&&threshold>=-273.15,'Check the measure and threshold. Rainfall must be positive.');
     return {...p,metric,threshold};
+  }
+  // A local file has its own station-day definition. Never match it to UTC
+  // grids without an independent time convention and station-quality review.
+  function station(raw,now=Date.now()){
+    const lines=raw.replace(/^\uFEFF/,'').trim().split(/\r\n?|\n/);
+    check(lines.shift()==='date,rain_mm'&&lines.length<=366,'Use date,rain_mm with up to 366 daily records.');
+    const values=new Map();
+    let start=Infinity,end=-Infinity;
+    for(const line of lines){
+      const [key,x,...extra]=line.split(',').map(s=>s.trim()),ms=date(key);
+      check(!values.has(ms)&&key>='1800-01-01'&&key<utc(now),'Check duplicate dates, future dates or incomplete days.');
+      check(!extra.length&&typeof x==='string'&&(x===''||/^(?:\d+\.?\d*|\.\d+)$/.test(x)),'Use daily millimetres or a blank. Resolve trace and quality flags before import.');
+      values.set(ms,x===''?null:Number(x));
+      start=Math.min(start,ms);end=Math.max(end,ms);
+    }
+    const days=1+(end-start)/day;
+    check(days>=5&&days<=366,'Cover 5–366 calendar days including the first and last day.');
+    const rows=Array.from({length:days},(_,i)=>({date:utc(start+i*day),PRECTOTCORR:values.get(start+i*day)??null}));
+    return {rows,study:rainfall(rows)};
   }
   // All rows must have been validated by the source reader. Missing dates
   // cannot join two spells. Suppress period extrema unless all days exist.
@@ -77,8 +100,8 @@
       }
     });
     return {expected:rows.length,available:rows.length-missing.length,missing,completeFiveDayWindows:windows,
-      summary:missing.length?null:{totalMm:total,wetDays,drySpellDays:longest,maxDayMm:max1,maxDay:oneEnd,
-        maxFiveMm:max5,fiveStart:utc(date(fiveEnd)-4*day),fiveEnd}};
+      summary:missing.length?null:{totalMm:Number(total.toPrecision(14)),wetDays,drySpellDays:longest,maxDayMm:max1,maxDay:oneEnd,
+        maxFiveMm:Number(max5.toPrecision(14)),fiveStart:utc(date(fiveEnd)-4*day),fiveEnd}};
   }
   function classify(item,review,now=Date.now()){
     if(!item.report)return {rank:4,label:'Unavailable',gap:true,crossing:false};
@@ -116,5 +139,5 @@
     return {matched:pairs.length,changed:pairs.filter(([a,b])=>a.status!==b.status).length,
       newWindows:next.windows.length-pairs.length};
   }
-  scope.MeteoriumDeskCore={tasks,sites,csv,plan,rainfall,classify,gridCheck,reconcile,change,utc};
+  scope.MeteoriumDeskCore={tasks,sites,csv,plan,rainfall,station,classify,gridCheck,reconcile,change,utc};
 })(typeof window==='undefined'?module.exports:window);

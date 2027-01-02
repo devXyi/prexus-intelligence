@@ -64,6 +64,7 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 				"schema_version": "1.0", "dataset": "power", "requested": params, "data_class": "REANALYSIS",
 				"rows": rows, "units": map[string]string{"PRECTOTCORR": "mm/day"}, "cadence_hours": 24,
 				"snapshot_sha256": strings.Repeat("a", 64),
+				"attribution": "Test only", "source": "fixture", "retrieved_at": time.Now().UTC(),
 			})
 			return
 		}

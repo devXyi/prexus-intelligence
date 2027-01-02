@@ -13,10 +13,10 @@
     'No crossing in these windows. Keep routine checks.'
   ];
   function build(run,core,review,now=Date.now()){
-    const {plan:p,items}=run,training=p.mode==='sample',local=p.task==='grid',research=p.task==='research';
+    const {plan:p,items}=run,training=p.mode==='sample',local=p.task==='grid',station=p.task==='station',research=station||p.task==='research';
     const forecast=!local&&!research;
     const amounts=p.task==='finance'||local;
-    const meta=research?p.start+' to '+p.end+' · UTC days':
+    const meta=station?p.origin+' · '+items[0].series.rows[0].date+' to '+items[0].series.rows.at(-1).date:research?p.start+' to '+p.end+' · UTC days':
       (local?p.source:p.metric==='precipitation'?'6 h rain':'2 m temperature')+
       ' ≥ '+p.threshold+' '+(local?p.unit:review.units[p.metric]);
     const rows=items.map(item=>{
@@ -42,7 +42,7 @@
           if(r.first_crossing)notes.push('First flagged '+stamp(r.first_crossing)+' UTC · '+stamp(Date.parse(r.first_crossing)+19800000)+' IST');
           for(const w of r.windows){
             const time=(w.start===w.end?stamp(w.end):stamp(w.start)+' – '+(w.end.slice(0,10)===w.start.slice(0,10)?stamp(w.end).slice(-5):stamp(w.end)));
-            table.push([time,...w.values.map(fmt),review.labels[w.status]]);
+            table.push([time,...w.values.map(v=>v===null?'—':String(v)),review.labels[w.status]]);
           }
           r.sources.forEach((s,i)=>notes.push(review.names[i]+' · '+(s.status==='usable'?'run '+stamp(s.model_run)+' UTC · '+s.offset_km+' km from site':s.status)));
           if(item.change)notes.push(item.change.changed+' of '+item.change.matched+' matching windows changed classification · '+item.change.newWindows+' new');
@@ -68,7 +68,8 @@
       (local?'A cell value depends on the supplied grid. Confirm its source, units, time and spatial limits.':
         'Each site counts once. A crossing can coexist with missing forecasts. Unresolved means evidence is missing without a known crossing. Check official warnings. This screen cannot establish flood risk or safety.');
     const title=(training?'Training · ':'')+core.tasks[p.task];
-    const credit=local?'User-supplied raster · WGS84 · SHA-256 '+p.gridHash:
+    const credit=station?'User-supplied daily station totals · station reporting days · unverified · SHA-256 '+p.stationHash:
+      local?'User-supplied raster · WGS84 · SHA-256 '+p.gridHash:
       training?'Synthetic example · No live forecasts or observations':
       research?'NASA Langley Research Center POWER Project · Daily UTC gridded reanalysis · https://power.larc.nasa.gov/':
         'ECMWF IFS and NOAA GFS via Open-Meteo · https://registry.opendata.aws/open-meteo/ · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · Nearest model cells, rain aggregated over six hours.';

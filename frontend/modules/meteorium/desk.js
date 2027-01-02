@@ -9,8 +9,8 @@
   const session=()=>demo?!localStorage.getItem('prx_token'):!!token&&token===tok();
   if(!session())return;
   const task=()=>$('task').value;
-  const limit=()=>task()==='grid'?1000:5;
-  const isForecast=t=>!['research','grid'].includes(t);
+  const limit=()=>task()==='grid'?1000:task()==='station'?1:5;
+  const isForecast=t=>!['research','station','grid'].includes(t);
   const note=(id,msg)=>{$(id).textContent=msg;};
   function node(tag,txt,cls){
     const el=document.createElement(tag);
@@ -23,7 +23,7 @@
   }
   const xyz=p=>Number(p.lat.toFixed(5))+'°, '+Number(p.lon.toFixed(5))+'°';
   const roles={finance:'NBFC & finance',research:'Climate research',government:'Public agency',other:'Public sites'};
-  let points=[],choices=[],grid=null,expectedHash=null,generation=0;
+  let points=[],choices=[],grid=null,gauge=null,expectedHash=null,generation=0;
   let result=null,active=null,timer,expiry,remaining=0,visible=25,firstVisit=false;
   const problems=msg=>{note('error',msg);if(msg)$('error').scrollIntoView({block:'nearest'});};
   const day=86400000;
@@ -87,27 +87,29 @@
     }catch(err){problems(err.message);return false;}
   }
   function configure(){
-    const t=task(),local=t==='grid',study=t==='research';
-    $('dates').hidden=!study;$('grid').hidden=!local;$('rule').hidden=study;
+    const t=task(),local=t==='grid',study=t==='research',station=t==='station';
+    $('dates').hidden=!study;$('grid').hidden=!local;$('rule').hidden=study||station;
+    $('station').hidden=!station;$('origin').required=station;
     $('measure').hidden=local;$('unit-box').hidden=!local;
     $('watch-box').hidden=!isForecast(t)||demo;
-    $('watch').checked=false;$('example').hidden=!demo||local;
-    $('threshold').required=!study;$('crs').required=local;
+    $('watch').checked=false;$('example').hidden=!demo||local||station;
+    $('threshold').required=!study&&!station;$('crs').required=local;
     $('unit').required=$('source').required=local;
     $('start').required=$('end').required=study;
     $('start').disabled=$('end').disabled=!study;
-    $('threshold').disabled=study;
+    $('threshold').disabled=study||station;
     note('description',{
+      station:'Select one public point. Import 5–366 completed days. Dates are sorted, skipped days remain missing and duplicates are rejected. Station records stay on this device.',
       research:'Find the wettest day, wettest five days and longest dry spell in NASA POWER daily reanalysis. Incomplete periods are withheld.',
       finance:'Check branches against IFS and GFS. Use non-sensitive test amounts in whole rupees. Site valuations are never assumed to be loans.',
       government:'Prepare a handover with flagged times in IST and UTC, coverage gaps and follow-up checks. Verify official warnings independently.',
       other:'Compare IFS and GFS for future six-hour rain totals or 2 m temperature at six-hour endpoints. Each site counts once.',
       grid:'Check up to 1,000 public sites against a local numerical grid. Uncovered cells remain unknown. No upload.'
     }[t]);
-    note('consent-note',local?'Use this grid and these sites on this device.':demo?'Use synthetic training data only.':
+    note('consent-note',station?'I verified the station, reporting day and units. Run locally.':local?'Use this grid and these sites on this device.':demo?'Use synthetic training data only.':
       study?'Send these public coordinates and dates to Meteorium and NASA POWER.':
       'Send public coordinates and the rule to Meteorium. Data hosts can infer the area. Names and amounts stay here.');
-    note('run',study?'Run study':local?'Screen sites':'Prepare brief');
+    note('run',study||station?'Run study':local?'Screen sites':'Prepare brief');
     places();
   }
   function open(){
@@ -137,7 +139,7 @@
     configure();
   };
   $('metric').onchange=()=>{$('threshold').value='';invalidate();};
-  for(const k of ['start','end','threshold','source','unit'])$(k).oninput=()=>{
+  for(const k of ['start','end','threshold','source','unit','origin'])$(k).oninput=()=>{
     invalidate();if(k==='unit')surface.updateUnit($('unit').value);
   };
   $('watch').onchange=()=>{$('consent').checked=false;};
@@ -145,7 +147,7 @@
     invalidate();surface.setGrid($('crs').checked?grid:null,$('unit').value);
   };
   $('example').onclick=()=>{
-    if(!demo||!window.sampleReview||task()==='grid')return;
+    if(!demo||!window.sampleReview||['grid','station'].includes(task()))return;
     points=window.sampleReview.sites.map((s,i)=>({...s,inr:task()==='finance'?[1500000,3000000,null][i]:null}));
     $('metric').value='precipitation';$('threshold').value=task()==='research'?'':'10';
     invalidate();places();$('inputs').open=true;
@@ -174,23 +176,28 @@
       if(!grid||!$('crs').checked)throw Error('Select a grid and confirm its coordinate system.');
       if(expectedHash&&expectedHash!==grid.hash)throw Error('This file differs from the plan. Choose the original raster.');
     }
-    return core.plan({format:'meteorium-plan-1',mode,task:task(),sites:points,start:$('start').value,end:$('end').value,
+    if(task()==='station'&&(!gauge||expectedHash&&expectedHash!==gauge.hash))throw Error('Attach the station CSV for this study.');
+    return core.plan({origin:$('origin').value,stationHash:gauge?.hash,format:'meteorium-plan-1',mode,task:task(),sites:points,start:$('start').value,end:$('end').value,
       metric:$('metric').value,threshold:$('threshold').valueAsNumber,unit:$('unit').value,
       source:$('source').value,gridHash:grid?.hash},demo);
   }
   function restore(p){
-    invalidate();points=p.sites;$('task').value=p.task;expectedHash=p.gridHash||null;
+    invalidate();points=p.sites;$('task').value=p.task;expectedHash=p.gridHash||p.stationHash||null;
     $('threshold').value=p.threshold??'';$('metric').value=p.metric||'precipitation';
     if(p.start){$('start').value=p.start;$('end').value=p.end;}
     $('unit').value=p.unit||'';$('source').value=p.source||'';
+    grid=null;gauge=null;$('origin').value=p.origin||'';
+    note('gauge-info','Reattach the original station CSV with the date,rain_mm header.');
+    note('file-info','Reattach a WGS84 corner-origin raster.');
     $('crs').checked=false;surface.setGrid(null,'');
     configure();$('inputs').open=true;
-    note('status',p.gridHash?'Plan opened. Reattach the same grid and confirm its coordinates.':'Plan opened. Review the inputs before running.');
+    note('status',p.stationHash?'Reattach the same station CSV before running.':p.gridHash?'Plan opened. Reattach the same grid and confirm its coordinates.':'Plan opened. Review the inputs before running.');
   }
-  for(const key of ['csv','plan','file'])$(key).onchange=async()=>{
+  for(const key of ['csv','plan','file','gauge'])$(key).onchange=async()=>{
     const input=$(key),file=input.files[0];input.value='';
     if(!file||!session())return;
     invalidate();const ticket=generation;
+    if(key==='gauge'){gauge=null;note('gauge-info','Reading station data locally…');}
     if(key==='file'){
       grid=null;$('crs').checked=false;surface.setGrid(null,'');note('file-info','Reading raster locally…');
     }
@@ -203,17 +210,23 @@
         points=core.csv(raw,limit());places();$('inputs').open=true;
         note('status',points.length+' sites imported on this device.');
       }
-      if(key==='file'){
-        const data=window.MeteoriumLayers.raster(raw);
+      if(key==='file'||key==='gauge'){
+        const data=key==='file'?window.MeteoriumLayers.raster(raw):core.station(raw);
         const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),
           x=>x.toString(16).padStart(2,'0')).join('');
         if(!session()||generation!==ticket)return;
-        if(expectedHash&&expectedHash!==hash)throw Error('Wrong raster for this plan. Reattach the original file.');
+        if(expectedHash&&expectedHash!==hash)throw Error('File differs from this plan. Reattach the original file.');
+        if(key==='gauge'){
+          gauge=Object.assign(data,{hash});
+          note('gauge-info',data.rows[0].date+' to '+data.rows.at(-1).date+' · '+data.study.available+' of '+data.study.expected+' days present.');
+          return;
+        }
         grid=Object.assign(data,{hash});
         note('file-info',data.header.ncols+' × '+data.header.nrows+' cells · '+data.count+' valid · '+data.header.cellsize+'° · range '+data.min+' to '+data.max);
       }
     }catch(err){
       if(generation!==ticket)return;
+      if(key==='gauge')note('gauge-info','No station file loaded.');
       if(key==='file')note('file-info','No raster loaded.');
       problems(err instanceof SyntaxError?'Choose a valid plan JSON file.':err.message);
     }
@@ -227,9 +240,11 @@
   }
   $('save-plan').onclick=()=>{try{save('plan',currentPlan());note('status','Plan includes coordinates and entered amounts. Keep it private.');}catch(e){problems(e.message);}};
 
+  const labRoutes={series:API_BASE+'/api/v1/lab/series',review:API_BASE+'/api/v1/lab/review'};
   async function fetchLab(route,q,signal){
     if(demo||!session())throw Error('No active production session.');
-    const res=await fetch(API_BASE+'/api/v1/lab/'+route,{
+    if(!Object.hasOwn(labRoutes,route))throw Error('Unknown lab request.');
+    const res=await fetch(labRoutes[route],{
       method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify(q),signal:AbortSignal.any([signal,AbortSignal.timeout(85000)])
@@ -245,6 +260,8 @@
   }
   async function evaluate(p,site,signal,previous){
     const {lat,lon}=site;
+    if(p.task==='station')return {site,series:{data_class:'USER_SUPPLIED',rows:gauge.rows,
+      source:p.origin,units:{PRECTOTCORR:'mm/day'},file_sha256:gauge.hash},study:gauge.study};
     if(p.task==='grid')return {site,cell:core.gridCheck(grid,site,p.threshold)};
     if(p.task==='research'){
       const q={dataset:'power',lat,lon,start:p.start,end:p.end};
@@ -317,7 +334,7 @@
     const archive={format:forecast?'meteorium-review-1':'meteorium-study-1',mode,
       exported_at:new Date().toISOString(),started:run.started,plan:p,exposure,warning,credit,
       sites:run.items.map(({site,...data})=>({name:site.name,
-        q:{lat:site.lat,lon:site.lon,metric:p.metric,threshold:p.threshold},...data}))};
+        q:forecast?{lat:site.lat,lon:site.lon,metric:p.metric,threshold:p.threshold}:{lat:site.lat,lon:site.lon},...data}))};
     if(p.task==='grid')archive.grid={header:grid.header,hash:p.gridHash,method:'Local grid, no interpolation. Hash of original file bytes.'};
     const packet=await review.seal(archive);
     if(run===result&&(!forecast||usable(run)))save('evidence',packet);

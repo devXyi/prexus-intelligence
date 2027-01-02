@@ -1,5 +1,9 @@
 # Meteorium pilot operations
 
+## Climate workflows release
+
+Deploy the gateway before serving a frontend with work categories. Check the new nullable users.work_category column, then verify a test account can change category, update its name and retain the category on login. Run the [release checks](METEORIUM_CLIMATE_WORKFLOWS.md#release-checks). Revert the frontend first if needed. Preserve the additive column.
+
 ## Release scope
 
 Use non-sensitive public sites for evaluation. This cloud build calls external services. The map uses third-party tiles, scripts and geocoding. AI messages go to the selected provider. Risk scoring may request telemetry for supplied locations. An isolated deployment requires separate infrastructure and review. Do not enter classified, personal or borrower data.
@@ -52,7 +56,7 @@ The v1 envelope identifies the provider, product, resolution, units, evidence cl
 - After installing engine dependencies, run `METEORIUM_TEST_OPEN_DATA=1 python -m pytest data-engine/python/tests/test_open_data.py -q` to include the public Mumbai smoke test. Confirm four summaries, window, run, grid, quality, credits and JSON in Signals. To disable file access, set `METEORIUM_OPEN_DATA=0` and redeploy the engine. No database change is required.
 - The hosted customer API needs OPEN_METEO_API_KEY. Only a local, non-production process explicitly marked METEORIUM_USAGE=noncommercial can use the free service. Forecast hour fractions describe samples and have no claim to calibrated probability.
 - The licence holder must accept the CDS dataset terms. Only then set CDS_LICENCE_ACCEPTED=1 and CDS_KEY on the engine. The flag records an operator assertion. The service cannot independently verify the agreement.
-- NASA POWER, NOAA GFS and direct ECMWF Open Data have descriptors only. Carbon Monitor is disabled pending review. For each future adapter, record rights and limits, validate schemas, units and times, add fixture and live acceptance tests and implement admission before enabling retrieval. /sources reports a catalogue separately from runtime connector status.
+- The legacy source catalogue is separate from Data lab. The [public series adapter](../data-engine/python/adapters/public_series.py) reads NASA POWER and distributed GFS and IFS model files when open data is enabled. Verify provider access for each deployment. Carbon Monitor is disabled pending review. For each future adapter, record rights and limits, validate schemas, units and times, add fixture and live acceptance tests and implement admission before enabling retrieval. /sources reports a catalogue separately from runtime connector status.
 - The multi-hazard model requires inputs that current connectors cannot supply. Incomplete assessments return HTTP 503 with missing fields and a null result. The interactive scenario endpoint remains illustrative. Do not turn stored user-entered scores into scientific measurements.
 
 If the release regresses, roll the static client back first, then roll back both services to the preceding reviewed revision. Retain the current secrets and commercial restrictions. Disable unlicensed feeds before reverting admission code. Discard local feature caches instead of reusing old computed defaults. Repeat /ready, authenticated observations, denied-access and missing-data checks. A successful CI run or valid HTTP response alone cannot establish provider or scientific validity.
