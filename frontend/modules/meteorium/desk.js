@@ -45,7 +45,7 @@
     points.slice(0,25).forEach((p,i)=>{
       const row=node('div',null,'desk-place');
       const home=button(p.name,()=>surface.focus(p,false));
-      home.append(node('small',xyz(p)));row.append(home);
+      home.append(node('small',xyz(p)+(p.lgd?' · LGD '+p.lgd:'')));row.append(home);
       if(amounts){
         const field=node('input');
         field.type='number';field.min='0';field.max='9000000000000';field.step='1';field.placeholder='₹ amount';
@@ -102,7 +102,7 @@
     note('description',{
       station:'Select one public point. Import 5–366 completed days. Dates are sorted, skipped days remain missing and duplicates are rejected. Station records stay on this device.',
       research:'Find the wettest day, wettest five days and longest dry spell in NASA POWER daily reanalysis. Incomplete periods are withheld.',
-      finance:'Check branches against IFS and GFS. Use non-sensitive test amounts in whole rupees. Site valuations are never assumed to be loans.',
+      finance:'Compare IFS and GFS for five public sites, then open Branch watch to assign calls. For a district check on up to 1,000 branches, go straight to Branch watch.',
       government:'Prepare a handover with flagged times in IST and UTC, coverage gaps and follow-up checks. Verify official warnings independently.',
       other:'Compare IFS and GFS for future six-hour rain totals or 2 m temperature at six-hour endpoints. Each site counts once.',
       grid:'Check up to 1,000 public sites against a local numerical grid. Uncovered cells remain unknown. No upload.'
@@ -327,6 +327,7 @@
     $('more').hidden=visible>=out.rows.length;
     $('results').hidden=false;
     const forecast=isForecast(run.plan.task);
+    $('follow').hidden=!forecast;
     $('data').disabled=forecast&&!usable(run);
     note('warning',out.warning+' '+out.credit+(forecast&&expired(run)?' Expired forecasts were removed from the screen. Run again.':''));
     if(forecast){
@@ -336,6 +337,11 @@
     }
   }
   $('more').onclick=()=>{visible+=50;render();};
+  $('follow').onclick=()=>{
+    if(!result||!session()||!isForecast(result.plan.task))return;
+    if(timer)stop('Repeats paused for the handover.');
+    window.MeteoriumWatch.open(result);
+  };
   $('brief').onclick=()=>{
     if(result&&session())save('brief',report.build(result,core,review).brief,true);
   };

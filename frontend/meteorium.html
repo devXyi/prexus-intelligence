@@ -12,10 +12,13 @@
 <link rel="stylesheet" href="modules/meteorium/desk.css?v=1">
 <script defer src="modules/meteorium/layers.js?v=1"></script>
 <script defer src="modules/meteorium/review-core.js?v=1"></script>
-<script defer src="modules/meteorium/desk-core.js?v=1"></script>
+<script defer src="modules/meteorium/desk-core.js?v=2"></script>
 <script defer src="modules/meteorium/desk-map.js?v=1"></script>
 <script defer src="modules/meteorium/desk-report.js?v=1"></script>
-<script defer src="modules/meteorium/desk.js?v=1"></script>
+<link rel="stylesheet" href="modules/meteorium/watch.css?v=1">
+<script defer src="modules/meteorium/watch-core.js?v=1"></script>
+<script defer src="modules/meteorium/watch.js?v=1"></script>
+<script defer src="modules/meteorium/desk.js?v=2"></script>
 </head>
 <body>
 <div id="shell">
@@ -39,6 +42,7 @@
     <section id="tools" class="float" hidden aria-label="More tools">
       <div class="caption">Workspace</div>
       <button id="desk-menu">Climate workspace</button>
+      <button data-watch>Branch watch · India</button>
       <a id="review-menu" href="review.html?demo=0">Forecast review</a>
       <a href="company.html#plan" data-company hidden>Company Monte Carlo</a>
       <a href="lab.html" data-company hidden>Data lab · Import &amp; simulate</a>
@@ -82,6 +86,7 @@
           </div>
           <div class="list-heading"><h2 id="list-title">Saved assets</h2><button id="tb-assets" data-view="portfolio">Loading assets</button></div>
           <div id="site-list" aria-live="polite"></div>
+          <button class="review-entry" data-watch><span>Branch watch</span><small>Match district bulletins and track calls</small><span aria-hidden="true">→</span></button>
           <a class="review-entry" href="review.html?demo=0" id="review-entry"><span>Forecast review</span><small>Compare two models across sites</small><span aria-hidden="true">↗</span></a>
           <div id="place-list"></div>
         </div>
@@ -94,6 +99,7 @@
         </div>
         <div id="desk-body">
           <p id="desk-demo" hidden>Training only · Sample forecasts and rainfall are synthetic. Imported grids stay on this device.</p>
+          <button class="review-entry" data-watch><span>Branch watch</span><small>Check up to 1,000 sites by district</small><span aria-hidden="true">→</span></button>
           <section id="desk-layer">
             <div class="desk-pair"><label>Globe surface<select id="desk-surface">
               <option value="base">Relief only</option>
@@ -127,7 +133,7 @@
                 <p>Or select a point on the map and choose Add to workspace.</p>
                 <div id="desk-sites"></div>
                 <details><summary>Import sites or reopen a plan</summary>
-                  <p>CSV header <code>site,lat,lon,inr</code>. Use public labels without commas. Leave unknown amounts blank. Import replaces the list.</p>
+                  <p>CSV header <code>site,lat,lon,inr</code>. Add an optional <code>lgd</code> column for Indian district bulletins. Use public labels without commas. Leave unknown amounts blank. Import replaces the list.</p>
                   <label>Site list · CSV<input type="file" accept=".csv" id="desk-csv"></label>
                   <label>Saved plan · JSON<input type="file" accept=".json" id="desk-plan"></label>
                   <button class="text-btn" id="desk-clear" type="button">Clear sites</button>
@@ -177,7 +183,8 @@
             <p id="desk-meta"></p>
             <div id="desk-totals"></div>
             <div class="desk-actions">
-              <button id="desk-brief" class="tool primary">Save brief</button>
+              <button id="desk-follow" class="tool primary" hidden>Open Branch watch</button>
+              <button id="desk-brief" class="tool">Save brief</button>
               <button id="desk-data" class="tool">Evidence JSON</button>
             </div>
             <p id="desk-warning"></p>
@@ -366,6 +373,78 @@
       <button type="submit" id="mc-run" class="tool primary">Run</button></div>
   </form>
   <div id="mc-foot"><p id="mc-status" role="status"></p><button type="button" id="mc-cancel" class="inline-help" hidden>Cancel</button></div>
+</dialog>
+<dialog id="watch" aria-labelledby="watch-title">
+  <header class="bw-head">
+    <div><span class="caption" id="watch-kicker">Meteorium &nbsp;/&nbsp; Operations</span>
+      <h1 id="watch-title">Branch watch</h1></div>
+    <button class="close" id="watch-close" aria-label="Close Branch watch">×</button>
+  </header>
+  <div class="bw-body" id="watch-body">
+    <div id="watch-welcome">
+      <h2>Which branches need a call?</h2>
+      <p>Check a register against recent Indian district bulletins, or bring in a forecast brief. Assign follow-ups and save the outstanding work for the next shift.</p>
+    </div>
+    <div class="bw-tools">
+      <button class="tool primary" id="watch-import">Import register</button>
+      <input type="file" hidden id="watch-csv" accept=".csv">
+      <button class="tool" id="watch-resume">Open handover</button>
+      <input type="file" hidden id="watch-file" accept=".json">
+      <button class="text-btn" id="watch-template">CSV template ↓</button>
+      <button class="text-btn" id="watch-workspace">Forecast workspace ↗</button>
+    </div>
+    <details id="watch-help" open>
+      <summary>File format and privacy</summary>
+      <p>Use up to 1,000 distinct public branch labels. Enter the official <a target="_blank" rel="noopener noreferrer" href="https://lgdirectory.gov.in/">LGD district code</a> and non-overlapping test balances in whole rupees. Leave unknowns blank. A PIN code or census code can match the wrong district.</p>
+      <code>site,lgd,inr</code>
+      <p>Use plain CSV without quotes or embedded commas. For a forecast, use <code>site,lat,lon,inr,lgd</code> in Workspace with up to five sites. The final column is optional.</p>
+      <p>Branch watch matches on this device. The district check requests the same national feed for everyone. Keep borrower details and confidential data out of the pilot. Nothing here sends a message to a branch.</p>
+    </details>
+    <p id="watch-message" role="status"></p>
+    <section id="watch-board" hidden>
+      <div id="watch-summary"></div>
+      <div class="bw-source">
+        <div><b id="watch-source"></b><p id="watch-coverage"></p></div>
+        <button class="tool primary" id="watch-refresh">Check districts</button>
+      </div>
+      <p id="watch-caution">Partial evidence only. Confirm warnings, changes and cancellations on <a target="_blank" rel="noopener noreferrer" href="https://sachet.ndma.gov.in/">NDMA Sachet ↗</a> before acting. A missing match cannot establish safety. Balances are for review only.</p>
+      <div class="bw-grid">
+        <section class="bw-queue">
+          <div class="bw-filters">
+            <input type="search" id="watch-search" placeholder="Find branch or owner" aria-label="Find branch or owner">
+            <select id="watch-filter" aria-label="Show branches">
+              <option value="all">All branches</option><option value="queue">Open work</option>
+              <option value="overdue">Overdue</option><option value="flag">Flagged</option>
+              <option value="gap">Coverage gaps</option><option value="done">Reviewed</option>
+            </select>
+          </div>
+          <div id="watch-list" aria-label="Branch queue"></div>
+          <button class="text-btn" id="watch-more" hidden>Show more</button>
+        </section>
+        <section id="watch-detail" aria-label="Selected branch">
+          <div id="watch-evidence"></div>
+          <div id="watch-code-box" hidden>
+            <label>LGD district code<input id="watch-code" autocomplete="off" inputmode="numeric" maxlength="6"></label>
+            <button class="tool" id="watch-code-save">Apply</button>
+          </div>
+          <form id="watch-form" autocomplete="off">
+            <div class="bw-inputs"><label>Owner or team<input id="watch-owner" required maxlength="60" placeholder="Team label"></label>
+              <label>Status<select id="watch-status"><option>Assigned</option><option>Escalated</option><option>Reviewed</option></select></label></div>
+            <label id="watch-due-label">Next check · IST<input type="datetime-local" id="watch-due" required></label>
+            <label>Note<input id="watch-note" required maxlength="300" placeholder="What happened or needs checking?"></label>
+            <p role="alert" id="watch-error"></p>
+            <button class="tool primary" id="watch-record">Record update</button>
+          </form>
+          <div id="watch-history"></div>
+        </section>
+      </div>
+    </section>
+  </div>
+  <footer class="bw-foot">
+    <p id="watch-private">No autosave. Keep exported files private.</p>
+    <button class="tool" id="watch-brief" disabled>Save brief</button>
+    <button class="tool primary" id="watch-save" disabled>Save handover</button>
+  </footer>
 </dialog>
 <script src="modules/meteorium/earth.js?v=3"></script>
 <script src="modules/meteorium/mode.js?v=9"></script>

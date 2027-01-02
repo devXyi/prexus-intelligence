@@ -263,6 +263,7 @@ func buildRouter() *gin.Engine {
 		auth.POST("/risk/simulate", RequirePermission("risk:run"), proxyToDataEngine("/risk/simulate"))
 		lab := auth.Group("/api/v1/lab", RequirePermission("risk:run"), telemetryLimit())
 		lab.GET("/sources", proxyToDataEngineGET("/api/v1/lab/sources"))
+		lab.GET("/sachet", proxyToDataEngineGET("/api/v1/lab/sachet"))
 		lab.POST("/discover", companyRunLimit(), proxyToDataEngine("/api/v1/lab/discover"))
 		lab.POST("/series", proxyToDataEngine("/api/v1/lab/series"))
 		lab.POST("/review", proxyToDataEngine("/api/v1/lab/review"))

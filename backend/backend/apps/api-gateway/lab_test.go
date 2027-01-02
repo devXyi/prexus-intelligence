@@ -25,10 +25,10 @@ func TestLabProtectedAndScoped(t *testing.T) {
 	f.QueryCols = []string{"session_version"}
 	f.QueryRows = [][]driver.Value{{int64(0)}}
 	r := newTestRouter(t)
-	for _, path := range []string{"sources", "discover", "series", "runs", "review"} {
+	for _, path := range []string{"sources", "sachet", "discover", "series", "runs", "review"} {
 		before := hits.Load()
 		method := http.MethodPost
-		if path == "sources" {
+		if path == "sources" || path == "sachet" {
 			method = http.MethodGet
 		}
 		endpoint := "/api/v1/lab/" + path
