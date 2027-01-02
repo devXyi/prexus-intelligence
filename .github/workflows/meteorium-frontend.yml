@@ -1,0 +1,22 @@
+name: Meteorium client
+on:
+  push:
+    branches: [meteorium/desktop, main]
+    paths: ['frontend/**', '.github/workflows/meteorium-frontend.yml']
+  pull_request:
+    paths: ['frontend/**', '.github/workflows/meteorium-frontend.yml']
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test the client and the signed-out browser flows
+        run: |
+          node --version
+          google-chrome --version
+          node --test frontend/tests/*.test.cjs
