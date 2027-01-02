@@ -130,8 +130,10 @@
     try{localStorage.setItem(introKey,'done');}catch(_){}
   }
   if(mapPage){
-    let hidden=false;
-    try{hidden=localStorage.getItem(introKey)==='done';}catch(_){}
+    // Production onboarding is governed by the saved account category, not a second browser-local welcome.
+    // Keep the guide available on demand; only local developer previews show the introductory card.
+    let hidden=!demo;
+    if(demo)try{hidden=localStorage.getItem(introKey)==='done';}catch(_){}
     $('first-visit').hidden=$('mobile-guide').hidden=hidden;
     $('dismiss-intro').onclick=hideIntro;
   }

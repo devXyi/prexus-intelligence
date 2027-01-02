@@ -250,21 +250,21 @@ test('a freshly received response cannot renew expired evidence or enable its ex
   assert.doesNotMatch(get('tm-cards').innerHTML,/Save JSON|>AVAILABLE</);
 });
 
-test('signed-in loads and cross-tab logins always exclude demo mode',()=>{
-  for(const review of [true,false])for(const login of [false,true])for(const search of ['','?demo=0','?demo=1','?demo=true']){
+test('only explicit signed-out loopback previews can enable demo mode',()=>{
+  for(const hostname of ['prexus.in','devxyi.github.io','localhost.evil.test','localhost','127.0.0.1','[::1]'])for(const review of [true,false])for(const login of [false,true])for(const search of ['','?demo=0','?demo=1','?demo=true']){
     const scripts=[],events={},redirects=[],documentElement={};
     let token=login?'session':null;
     const window={addEventListener:(k,f)=>events[k]=f};
-    const location={search,replace:p=>redirects.push(p)};
+    const location={hostname,search,replace:p=>redirects.push(p)};
     vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location,URLSearchParams,
       history:{replaceState:(a,b,p)=>redirects.push(p)},localStorage:{getItem:k=>k==='prx_token'?token:'1'},
       document:{documentElement,addEventListener:(k,f)=>events[k]=f,getElementById:id=>id==='review'?review:id==='desk'&&!review,
         createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}}});
-    const demo=search==='?demo=1'&&!login;
+    const demo=['localhost','127.0.0.1','[::1]'].includes(hostname)&&search==='?demo=1'&&!login;
     const prod=review?'review.html?demo=0':'meteorium.html?demo=0';
     assert.equal(window.METEORIUM_DEMO,demo);
     assert.deepEqual(scripts,demo?[...(review?[]:['modules/meteorium/demo-mode.js?v=7']),'modules/meteorium/review-sample.js?v=2']:[]);
-    assert.deepEqual(redirects,login && search==='?demo=1'?[prod]:[]);
+    assert.deepEqual(redirects,!demo && search==='?demo=1'?[prod]:[]);
     if(demo){
       events.storage();assert.equal(redirects.length,0);
       token='signed-in';events.storage();events.pageshow();events.focus();events.visibilitychange();
@@ -590,4 +590,38 @@ test('partial prompt preserves fields without network calls; provider errors do 
   failed.ctx.MetoRun.open(1000000,directCommand);await settle();
   assert.deepEqual(failed.calls.map(([name])=>name),['series']);assert.equal(failed.accepted.length,0);
   assert.match(failed.get('mc-status').textContent,/No verified history/);
+});
+
+test('category onboarding opens only after an authenticated empty profile, never during loading or outage',async()=>{
+  for(const state of ['saved','empty','offline','old-api','invalid-category']){
+    let release,shown=0,events=[];
+    const nodes=new Map();
+    const node=()=>({hidden:false,open:false,children:[],textContent:'',disabled:false,
+      setAttribute(){},append(...els){this.children.push(...els);},
+      replaceChildren(){this.children=[];},showModal(){shown++;this.open=true;},
+      close(){this.open=false;},querySelector(){return node();}});
+    const get=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
+    const memory=new Map([['prx_token','session']]);
+    let dialog,warning;
+    const document={getElementById:get,createElement:()=>node(),body:{append(n){
+      if(n.id==='work-profile'){dialog=n;nodes.set(n.id,n);}
+      if(n.id==='work-profile-warning'){warning=n;nodes.set(n.id,n);}
+    }},dispatchEvent:e=>events.push(e)};
+    const ctx={document,window:{},localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)},
+      location:{replace(){throw Error('unexpected redirect');}},AbortSignal,CustomEvent:class{constructor(type,o){this.type=type;this.detail=o.detail;}},
+      fetch:()=>new Promise((resolve,reject)=>{release=()=>state==='offline'?reject(Error('offline')):resolve({ok:true,status:200,json:async()=>({id:'user',...(state==='old-api'?{}:{work_category:state==='saved'?'finance':state==='empty'?'':'unknown'})})});})};
+    vm.runInNewContext(read('modules/meteorium/category.js'),ctx);
+    assert.equal(shown,0,'must not flash welcome during profile load');
+    release();await settle();await settle();
+    assert.equal(shown,state==='empty'?1:0,state);
+    assert.equal(dialog.open,state==='empty',state);
+    assert.equal(warning.hidden,['saved','empty'].includes(state),state);
+    if(state==='saved'){
+      assert.equal(ctx.window.MeteoriumCategory,'finance');
+      assert.equal(events[0].detail.first,false);
+      get('work-change').onclick();
+      assert.equal(get('work-welcome').hidden,true);
+      assert.equal(get('work-title').textContent,'Your work category');
+    }
+  }
 });

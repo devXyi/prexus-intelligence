@@ -1,5 +1,5 @@
-/* A stored flag never enables a test session. The gateway independently
-   authenticates all production requests. */
+/* Developer fixtures are available only on an explicit loopback preview URL.
+   A public URL, stored flag or failed API request never enables a test session. */
 (function(){
   'use strict';
   const review=!!document.getElementById('review');
@@ -9,7 +9,8 @@
     try{return !!localStorage.getItem('prx_token');}
     catch(_){return true;} // Unknown session state must not enable fixtures.
   }
-  const test=requested&&!signedIn();
+  const localPreview=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const test=localPreview&&requested&&!signedIn();
   Object.defineProperty(window,'METEORIUM_DEMO',{value:test});
   if(!test){
     if(requested)history.replaceState(null,'',prod);

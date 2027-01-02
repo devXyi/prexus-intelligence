@@ -52,6 +52,7 @@
     await wait('empty register',()=>el('tb-assets')?.textContent==='0 assets');
     if(doc().location.search!=='?demo=0'||!el('demo-flag').hidden||frame.contentWindow.METEORIUM_DEMO!==false)throw Error('demo enabled after login');
     await wait('profile restored before branch review',()=>el('desk-task')?.value==='finance'&&!el('work-profile').open);
+    if(!el('first-visit').hidden||!el('mobile-guide').hidden||frame.contentWindow.sampleReview)throw Error('returning user saw onboarding or fixtures');
     click('desk-open');
     function attach(id,content,name){
       const transfer=new DataTransfer();
