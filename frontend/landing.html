@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; connect-src https://prexus-intelligence.onrender.com; script-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self'; connect-src https://prexus-intelligence.onrender.com; script-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Sign in · Prexus Intelligence</title>
 <link rel="stylesheet" href="account.css?v=1">
+<link rel="manifest" href="meteorium.webmanifest">
+<link rel="icon" href="icons/meteorium-192.png">
+<meta name="theme-color" content="#0c1012">
+<script defer src="modules/meteorium/install.js?v=1"></script>
 </head>
 <body>
 <main class="shell">
@@ -50,11 +54,11 @@
     <section id="page-modules" class="page">
       <h1>Workspace</h1>
       <p class="lead" id="user-email-display"></p>
-      <h2>Meteorium</h2>
+      <h2>Meteorium Continuum</h2>
       <p>Explore climate risk, weather forecasts and satellite fire detections.</p>
       <p class="hint">Cloud pilot hosted outside India. Use public locations only. Scenario estimates are illustrative.</p>
       <a href="meteorium.html?demo=0" class="primary">Open Meteorium</a>
-      <div class="links"><a href="review.html?demo=0">Forecast review</a><a href="pricing.html">Plans</a><a href="company.html#profile">Profile &amp; settings</a></div>
+      <div class="links"><button type="button" class="switch" data-meteorium-install hidden>Install Meteorium</button><a href="review.html?demo=0">Forecast review</a><a href="pricing.html">Plans</a><a href="company.html#profile">Profile &amp; settings</a></div>
       <p class="hint">Also in development · Healtho, Raksha and Artha</p>
       <button class="switch" id="sign-out" type="button">Sign out</button>
     </section>

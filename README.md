@@ -2,9 +2,20 @@
 
 **Meteorium** helps teams decide which sites need attention when weather forecasts change. Analysts can compare forecasts for the same location, identify gaps in coverage and check each model against later measurements.
 
-[Open Meteorium](https://prexus.in/frontend/meteorium.html?demo=0) · [Try the demo](https://prexus.in/frontend/meteorium.html?demo=1) · [Workspace guide](docs/METEORIUM_WORKSPACE.md) · [API reference](#api-reference) · [Build and test](#development)
+[Open Meteorium](https://prexus.in/frontend/meteorium.html?demo=0) · [Sign in](https://prexus.in/frontend/landing.html) · [Workspace guide](docs/METEORIUM_WORKSPACE.md) · [API reference](#api-reference) · [Build and test](#development)
 
-Prexus offers Meteorium free during **production testing with public locations and non-sensitive data**. Early customers will receive a discount when paid plans or contracts start. Signing in opens production, even when the URL contains `?demo=1`. The signed-out demo uses synthetic examples and clears changes on reload.
+Prexus offers Meteorium free during **production testing with public locations and non-sensitive data**. Early customers will receive a discount when paid plans or contracts start. Signing in opens production, even when the URL contains `?demo=1`. The developer demo is available only on loopback while signed out. It uses synthetic examples and clears changes on reload.
+
+## Install Meteorium and transfer a forecast
+
+In a supporting browser, choose **Install Meteorium** in the signed-in workspace or after a review. The installed Continuum client needs a network connection. It never serves a saved forecast when the network fails.
+
+The separate Meteorium desktop package for Windows and Linux handles signing and Episteme analysis. Ask your institutional administrator for the private package. Provision the signing station and independently confirm the public policy on the receiver before collecting a forecast.
+
+1. In **Forecast review** or a forecast workflow in **Workspace**, use one to five approved public locations. Give each point a unique public label. Keep private IDs and values on the receiver.
+2. Choose **Export for Episteme**, confirm the labels and coordinates and keep the downloaded JSON unchanged. It carries public forecasts and explicit gaps. The browser leaves out local portfolio values, plan metadata and error details.
+3. On the signing station, inspect and sign this file. Transfer only the signed release through an approved channel. Verify and import it on the receiver before the earliest forecast expires, at most ten minutes from issue.
+4. Download the local CSV template in Episteme. Keep the exact site labels and coordinates, then fill in local asset IDs and whole rupees. Export the HTML review and JSON privately. Use completed measurements for later scoring.
 
 ## Run a climate workflow
 
@@ -19,7 +30,7 @@ See [input formats and limits](docs/METEORIUM_CLIMATE_WORKFLOWS.md). Use only pu
 
 ## Review a forecast
 
-Open [Forecast review in the demo](https://prexus.in/frontend/review.html?demo=1) while signed out. Select all three sites, choose **6-hour rainfall**, enter **10 mm**, confirm the use of sample data and select **Compare sample forecasts**.
+For the local developer exercise below, serve the frontend and open [Forecast review on loopback](http://127.0.0.1:8000/review.html?demo=1) while signed out. Select all three sites, choose **6-hour rainfall**, enter **10 mm**, confirm the use of sample data and select **Compare sample forecasts**.
 
 Compare the three sites in the same [sample forecast window](frontend/modules/meteorium/review-sample.js).
 

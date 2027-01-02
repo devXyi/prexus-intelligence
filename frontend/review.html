@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://prexus-intelligence.onrender.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; worker-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src https://prexus-intelligence.onrender.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Forecast review · Meteorium</title>
 <link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
 <link rel="stylesheet" href="modules/meteorium/review.css?v=1">
 <script src="modules/meteorium/appearance.js?v=1"></script>
 <link rel="stylesheet" href="modules/meteorium/category.css?v=2">
 <script defer src="modules/meteorium/category.js?v=2"></script>
+<link rel="manifest" href="meteorium.webmanifest">
+<link rel="icon" href="icons/meteorium-192.png">
+<meta name="theme-color" content="#0c1012">
+<script defer src="modules/meteorium/install.js?v=1"></script>
 </head>
 <body id="review">
 <header><nav aria-label="Workspace"><a class="brand" id="home" href="meteorium.html?demo=0">Meteorium</a>
@@ -32,6 +36,7 @@
         <div id="sites"></div>
         <label class="check"><input id="extra" type="checkbox"> Use a public point</label>
         <section id="point" hidden>
+          <label>Public site name<input id="public-name" type="text" maxlength="160" placeholder="Public point" disabled></label>
           <div class="pair">
             <label>Latitude<input type="number" id="lat" required step="any" min="-90" max="90" disabled></label>
             <label>Longitude<input type="number" id="lon" required step="any" min="-180" max="180" disabled></label>
@@ -54,12 +59,15 @@
       <p id="problem" role="alert"></p>
     </form>
     <section id="results">
-      <div class="bar"><h2>Review queue</h2><button type="button" id="download" hidden>Save evidence</button></div>
+      <div class="bar"><h2>Review queue</h2><button type="button" id="download" hidden>Save evidence</button><button type="button" id="handoff" hidden>Export for Episteme</button></div>
+      <p role="status" id="transfer"></p>
+      <button type="button" class="text" data-meteorium-install hidden>Install Meteorium</button>
       <p id="progress" role="status">Choose up to five sites and enter your threshold.</p>
       <div id="summary" hidden></div>
       <div id="queue">
         <div class="instructions">
           <h3>What to look for</h3>
+          <p>For Episteme, use unique public labels that match your local portfolio. Export the results and sign them in Meteorium desktop. Keep asset IDs and private amounts on the receiving machine.</p>
           <dl><dt>Both cross</dt><dd>Both models reach your threshold in the same time window.</dd>
           <dt>Models disagree</dt><dd>Only one of two readings crosses. Check the run times and grid distances.</dd>
           <dt>Coverage gap</dt><dd>One or more readings are missing. The missing values are unknown.</dd></dl>
@@ -81,6 +89,7 @@
 <script src="modules/meteorium/mode.js?v=9"></script>
 <script src="modules/meteorium/guide.js?v=5"></script>
 <script src="modules/meteorium/review-core.js?v=1"></script>
-<script src="modules/meteorium/review.js?v=1"></script>
+<script src="modules/meteorium/handoff.js?v=1"></script>
+<script src="modules/meteorium/review.js?v=2"></script>
 </body>
 </html>

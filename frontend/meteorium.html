@@ -15,7 +15,12 @@
 <script defer src="modules/meteorium/desk-core.js?v=1"></script>
 <script defer src="modules/meteorium/desk-map.js?v=1"></script>
 <script defer src="modules/meteorium/desk-report.js?v=1"></script>
-<script defer src="modules/meteorium/desk.js?v=1"></script>
+<script defer src="modules/meteorium/handoff.js?v=1"></script>
+<script defer src="modules/meteorium/desk.js?v=2"></script>
+<link rel="manifest" href="meteorium.webmanifest">
+<link rel="icon" href="icons/meteorium-192.png">
+<meta name="theme-color" content="#0c1012">
+<script defer src="modules/meteorium/install.js?v=1"></script>
 </head>
 <body>
 <div id="shell">
@@ -37,7 +42,8 @@
       <button id="menu-toggle" class="tool square" aria-label="More tools and account" aria-controls="tools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     </div>
     <section id="tools" class="float" hidden aria-label="More tools">
-      <div class="caption">Workspace</div>
+      <div class="caption">Continuum</div>
+      <button data-meteorium-install hidden>Install Meteorium</button>
       <button id="desk-menu">Climate workspace</button>
       <a id="review-menu" href="review.html?demo=0">Forecast review</a>
       <a href="company.html#plan" data-company hidden>Company Monte Carlo</a>
@@ -179,7 +185,9 @@
             <div class="desk-actions">
               <button id="desk-brief" class="tool primary">Save brief</button>
               <button id="desk-data" class="tool">Evidence JSON</button>
+              <button id="desk-handoff" class="tool" hidden>Export for Episteme</button>
             </div>
+            <p id="desk-transfer" role="status"></p>
             <p id="desk-warning"></p>
             <div id="desk-rows"></div>
             <button class="text-btn" id="desk-more" hidden>Show more</button>

@@ -328,6 +328,8 @@
     $('results').hidden=false;
     const forecast=isForecast(run.plan.task);
     $('data').disabled=forecast&&!usable(run);
+    $('handoff').hidden=demo||!forecast||!usable(run)||!window.prepareEpisteme;
+    if($('handoff').hidden||zoom)note('transfer','');
     note('warning',out.warning+' '+out.credit+(forecast&&expired(run)?' Expired forecasts were removed from the screen. Run again.':''));
     if(forecast){
       surface.forecasts(run.items,zoom&&usable(run));
@@ -338,6 +340,13 @@
   $('more').onclick=()=>{visible+=50;render();};
   $('brief').onclick=()=>{
     if(result&&session())save('brief',report.build(result,core,review).brief,true);
+  };
+  $('handoff').onclick=()=>{
+    const run=result;
+    if(demo||!run||!isForecast(run.plan.task)||!window.prepareEpisteme)return;
+    const {metric,threshold}=run.plan;
+    const items=run.items.map(({site,report})=>({name:site.name,report,q:{lat:site.lat,lon:site.lon,metric,threshold}}));
+    window.prepareEpisteme(items,()=>run===result&&session()&&usable(run),msg=>note('transfer',msg));
   };
   $('data').onclick=async()=>{
     const run=result;

@@ -1,0 +1,19 @@
+{
+  "name": "Meteorium",
+  "short_name": "Meteorium",
+  "id": "./meteorium.html",
+  "description": "Explore public sites in Continuum and prepare forecast evidence for Episteme.",
+  "start_url": "./meteorium.html?demo=0",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1012",
+  "theme_color": "#0c1012",
+  "icons": [
+    {"src":"icons/meteorium-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icons/meteorium-512.png","sizes":"512x512","type":"image/png"}
+  ],
+  "shortcuts": [
+    {"name":"Forecast review","url":"./review.html?demo=0"},
+    {"name":"Data lab","url":"./lab.html"}
+  ]
+}

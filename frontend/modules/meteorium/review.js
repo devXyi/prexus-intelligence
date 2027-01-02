@@ -50,14 +50,14 @@
     clearTimeout(expiry);
     if(results.length){
       results=[];$('queue').replaceChildren();$('summary').hidden=true;
-      $('download').hidden=true;note('progress','Inputs changed. Run a new comparison.');
+      $('download').hidden=$('handoff').hidden=true;note('transfer','');note('progress','Inputs changed. Run a new comparison.');
     }
     $('consent').checked=false;note('problem','');
     note('picked',(chosen.size+Number($('extra').checked))+' of 5 selected');
   }
   function point(){
     const enabled=$('extra').checked;
-    $('point').hidden=!enabled;$('lat').disabled=$('lon').disabled=!enabled;reset();
+    $('point').hidden=!enabled;$('public-name').disabled=$('lat').disabled=$('lon').disabled=!enabled;reset();
   }
   function options(){
     const needle=$('search').value.toLowerCase().trim(),area=$('sites');
@@ -81,7 +81,7 @@
   $('search').oninput=options;
   $('extra').onchange=point;
   $('mumbai').onclick=()=>{$('lat').value='19.076';$('lon').value='72.878';reset();};
-  for(const id of ['lat','lon','threshold'])$(id).oninput=reset;
+  for(const id of ['lat','lon','threshold','public-name'])$(id).oninput=reset;
   async function init(){
     if(demo){
       if(!window.sampleReview || !sessionOK()){
@@ -162,6 +162,8 @@
     $('summary').hidden=!results.length;
     note('summary',rows.length+' current · '+crossing+' with a crossing · '+partial+' with gaps · '+unavailable+' unavailable or expired');
     $('download').hidden=!!active || rows.length===0 || results.some(x=>x.report&&!current(x));
+    $('handoff').hidden=demo||!window.prepareEpisteme||$('download').hidden;
+    if($('handoff').hidden)note('transfer','');
     if(rows.length){
       const next=Math.min(...rows.map(x=>Date.parse(x.report.expires_at)));
       expiry=setTimeout(draw,Math.max(1,next-Date.now()+1));
@@ -173,7 +175,7 @@
     event.preventDefault();
     if(active||!sessionOK()||!$('consent').checked)return;
     const pts=Array.from(chosen,i=>sites[i]);
-    if($('extra').checked)pts.push({name:'Public point',lat:$('lat').valueAsNumber,lon:$('lon').valueAsNumber});
+    if($('extra').checked)pts.push({name:$('public-name').value.trim()||'Public point',lat:$('lat').valueAsNumber,lon:$('lon').valueAsNumber});
     if(!pts.length||pts.length>5)return note('problem','Choose one to five sites.');
     if(new Set(pts.map(p=>p.lat+'|'+p.lon)).size!==pts.length)return note('problem','Choose each set of coordinates only once.');
     const batch=pts.map(({name,lat,lon})=>({name,q:{lat,lon,metric:$('metric').value,threshold:$('threshold').valueAsNumber}}));
@@ -205,6 +207,11 @@
     link.download='meteorium-'+mode+'-'+name+'.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),20000);
   }
+  $('handoff').onclick=()=>{
+    const snapshot=results;
+    if(!demo&&window.prepareEpisteme)window.prepareEpisteme(snapshot,
+      ()=>!active&&snapshot===results&&sessionOK(),msg=>note('transfer',msg));
+  };
   $('download').onclick=async()=>{
     if(!sessionOK() || active || !results.some(current) || results.some(x=>x.report&&!current(x))){draw();return;}
     const snapshot=results;
