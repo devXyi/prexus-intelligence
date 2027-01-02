@@ -25,7 +25,8 @@ func TestLabProtectedAndScoped(t *testing.T) {
 	f.QueryCols = []string{"session_version"}
 	f.QueryRows = [][]driver.Value{{int64(0)}}
 	r := newTestRouter(t)
-	for _, path := range []string{"sources", "series", "runs", "review"} {
+	for _, path := range []string{"sources", "discover", "series", "runs", "review"} {
+		before := hits.Load()
 		method := http.MethodPost
 		if path == "sources" {
 			method = http.MethodGet
@@ -48,8 +49,12 @@ func TestLabProtectedAndScoped(t *testing.T) {
 				t.Fatalf("%s %s %d", path, user, resp.Code)
 			}
 		}
-	}
-	if hits.Load() != 11 {
-		t.Fatalf("only a repeat by the same account should hit cache, got %d requests", hits.Load())
+		wantHits := int32(3)
+		if path == "runs" {
+			wantHits = 2 // Only the same account's repeated simulation is cached.
+		}
+		if got := hits.Load() - before; got != wantHits {
+			t.Fatalf("%s: got %d upstream requests, want %d", path, got, wantHits)
+		}
 	}
 }
