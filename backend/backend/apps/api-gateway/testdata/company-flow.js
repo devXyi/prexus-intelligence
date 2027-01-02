@@ -72,6 +72,10 @@
     await wait('local gauge file',()=>el('desk-gauge-info').textContent.includes('5 of 5'));
     enter('desk-origin','HKO • station dates');click('desk-consent');click('desk-run');
     await wait('station calculation',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('738.4 mm'));
+    enter('desk-first','2023-09-06');enter('desk-last','2023-09-11');
+    await wait('missing first station day',()=>el('desk-gauge-info').textContent.includes('5 of 6'));
+    click('desk-consent');click('desk-run');
+    await wait('withheld incomplete period',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('First missing day 2023-09-06'));
     enter('desk-task','grid');
     attach('desk-file','ncols 2\nnrows 1\nxllcorner 72\nyllcorner 19\ncellsize 1\nnodata_value -9999\n12 -9999','rain.asc');
     await wait('raster check',()=>el('desk-file-info').textContent.includes('1 valid'));

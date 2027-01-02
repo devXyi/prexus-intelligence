@@ -29,7 +29,10 @@
       if(research&&item.study){
         const {available,expected,summary:s,missing}=item.study;
         notes.push(available+'/'+expected+' daily values · '+item.study.completeFiveDayWindows+' complete five-day windows');
+        const period=item.study.reportingPeriod;
+        if(period)notes.push('Station days end at 08:30 IST · full period '+stamp(period.startUTC)+' to '+stamp(period.endUTC)+' UTC.');
         if(s){
+          if(period)notes.push(s.daysAtLeast2_5mm+' days ≥ 2.5 mm · Indian station convention');
           notes.push('Wettest five days · '+fmt(s.maxFiveMm)+' mm · '+s.fiveStart+' to '+s.fiveEnd,
             'Largest daily total · '+fmt(s.maxDayMm)+' mm on '+s.maxDay,
             'Period total · '+fmt(s.totalMm)+' mm · '+s.wetDays+' days ≥ 1 mm · longest dry spell '+s.drySpellDays+' days');

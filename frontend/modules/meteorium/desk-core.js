@@ -43,7 +43,7 @@
     if(!['grid','finance'].includes(task))p.sites.forEach(s=>{s.inr=null;});
     if(task==='station'){
       check(p.sites.length===1&&/^[a-f0-9]{64}$/.test(input.stationHash),'Choose one site and attach the station CSV.');
-      return {...p,origin:text(input.origin,150),stationHash:input.stationHash};
+      return {...p,origin:text(input.origin,150),stationHash:input.stationHash,...stationOptions(input,now)};
     }
     if(task==='research'){
       const days=(date(end)-date(start))/day+1;
@@ -60,22 +60,50 @@
   }
   // A local file has its own station-day definition. Never match it to UTC
   // grids without an independent time convention and station-quality review.
-  function station(raw,now=Date.now()){
+  function stationOptions(input,now){
+    const {basis='reported',first='',last=''}=input;
+    check(basis==='reported'||basis==='india0830','Check the station reporting day.');
+    if(first!==''||last!==''){
+      check(first&&last,'Enter both expected dates or leave both blank.');
+      const span=(date(last)-date(first))/day+1;
+      check(first>='1800-01-01'&&span>=5&&span<=366,'Expect 5–366 calendar days.');
+      check(completed(last,basis,now),'The final reporting day is incomplete.');
+    }
+    return {basis,first,last};
+  }
+  // An Indian 08:30 IST report is labelled by the ending date at 03:00 UTC.
+  // For an unknown clock require a past date and user confirmation.
+  function completed(key,basis,now){
+    return basis==='india0830'?date(key)+3*3600000<=now:key<utc(now);
+  }
+  function station(raw,now=Date.now(),options={}){
+    const {basis,first,last}=stationOptions(options,now);
     const lines=raw.replace(/^\uFEFF/,'').trim().split(/\r\n?|\n/);
     check(lines.shift()==='date,rain_mm'&&lines.length<=366,'Use date,rain_mm with up to 366 daily records.');
     const values=new Map();
     let start=Infinity,end=-Infinity;
     for(const line of lines){
       const [key,x,...extra]=line.split(',').map(s=>s.trim()),ms=date(key);
-      check(!values.has(ms)&&key>='1800-01-01'&&key<utc(now),'Check duplicate dates, future dates or incomplete days.');
+      check(!values.has(ms)&&key>='1800-01-01'&&completed(key,basis,now),'Check duplicate dates, future dates or incomplete days.');
       check(!extra.length&&typeof x==='string'&&(x===''||/^(?:\d+\.?\d*|\.\d+)$/.test(x)),'Use daily millimetres or a blank. Resolve trace and quality flags before import.');
       values.set(ms,x===''?null:Number(x));
       start=Math.min(start,ms);end=Math.max(end,ms);
     }
+    check(values.size>0,'Choose a station file with dated records.');
+    if(first){
+      check(start>=date(first)&&end<=date(last),'File includes dates outside the expected period.');
+      start=date(first);end=date(last);
+    }
     const days=1+(end-start)/day;
     check(days>=5&&days<=366,'Cover 5–366 calendar days including the first and last day.');
     const rows=Array.from({length:days},(_,i)=>({date:utc(start+i*day),PRECTOTCORR:values.get(start+i*day)??null}));
-    return {rows,study:rainfall(rows)};
+    const study=rainfall(rows);
+    if(basis==='india0830'){
+      study.reportingPeriod={basis,startUTC:new Date(start-day+3*3600000).toISOString(),
+        endUTC:new Date(end+3*3600000).toISOString()};
+      if(study.summary)study.summary.daysAtLeast2_5mm=rows.filter(r=>r.PRECTOTCORR>=2.5).length;
+    }
+    return {rows,study};
   }
   // All rows must have been validated by the source reader. Missing dates
   // cannot join two spells. Suppress period extrema unless all days exist.
@@ -95,7 +123,8 @@
         const block=rows.slice(i-4,i+1);
         if(block.some(r=>r.PRECTOTCORR===null))return;
         windows++;
-        const amount=block.reduce((sum,r)=>sum+r.PRECTOTCORR,0);
+        // Do not move a tied maximum when a reordered decimal sum differs by one rounding bit.
+        const amount=Number(block.reduce((sum,r)=>sum+r.PRECTOTCORR,0).toPrecision(14));
         if(amount>max5){max5=amount;fiveEnd=key;}
       }
     });

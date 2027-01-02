@@ -138,6 +138,15 @@
                 <label>Last UTC day<input type="date" id="desk-end" min="1981-01-05"></label>
               </div>
               <div id="desk-station" hidden>
+                <label>Station reporting day<select id="desk-basis">
+                  <option value="reported">As supplied by the source</option>
+                  <option value="india0830">India · 24 h ending 08:30 IST</option>
+                </select></label>
+                <div class="desk-pair">
+                  <label>Expected first date<input type="date" id="desk-first" min="1800-01-01"></label>
+                  <label>Expected last date<input type="date" id="desk-last" min="1800-01-01"></label>
+                </div>
+                <p>Enter both dates to detect gaps at the edges, or leave both blank to use the file dates. Select India only for totals ending at 08:30 IST on the stated date.</p>
                 <label>Station data · CSV<input type="file" id="desk-gauge" accept=".csv"></label>
                 <p id="desk-gauge-info">Use date,rain_mm with YYYY-MM-DD dates and daily totals. Leave missing values blank.</p>
                 <label>Source, station and reporting day<input id="desk-origin" maxlength="150" placeholder="Station name · local day and time zone"></label>

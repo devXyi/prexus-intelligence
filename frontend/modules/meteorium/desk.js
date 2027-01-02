@@ -90,6 +90,7 @@
     const t=task(),local=t==='grid',study=t==='research',station=t==='station';
     $('dates').hidden=!study;$('grid').hidden=!local;$('rule').hidden=study||station;
     $('station').hidden=!station;$('origin').required=station;
+    $('first').disabled=$('last').disabled=!station;
     $('measure').hidden=local;$('unit-box').hidden=!local;
     $('watch-box').hidden=!isForecast(t)||demo;
     $('watch').checked=false;$('example').hidden=!demo||local||station;
@@ -142,6 +143,17 @@
   for(const k of ['start','end','threshold','source','unit','origin'])$(k).oninput=()=>{
     invalidate();if(k==='unit')surface.updateUnit($('unit').value);
   };
+  const stationOptions=()=>({basis:$('basis').value,first:$('first').value,last:$('last').value});
+  function readGauge(){
+    gauge.data=null;
+    const data=core.station(gauge.raw,Date.now(),stationOptions());
+    gauge.data=data;
+    note('gauge-info',data.rows[0].date+' to '+data.rows.at(-1).date+' · '+data.study.available+' of '+data.study.expected+' days present.');
+  }
+  for(const k of ['basis','first','last'])$(k).onchange=()=>{
+    invalidate();if(!gauge)return;
+    try{readGauge();}catch(e){note('gauge-info','Check the file and reporting period.');problems(e.message);}
+  };
   $('watch').onchange=()=>{$('consent').checked=false;};
   $('crs').onchange=()=>{
     invalidate();surface.setGrid($('crs').checked?grid:null,$('unit').value);
@@ -176,8 +188,11 @@
       if(!grid||!$('crs').checked)throw Error('Select a grid and confirm its coordinate system.');
       if(expectedHash&&expectedHash!==grid.hash)throw Error('This file differs from the plan. Choose the original raster.');
     }
-    if(task()==='station'&&(!gauge||expectedHash&&expectedHash!==gauge.hash))throw Error('Attach the station CSV for this study.');
-    return core.plan({origin:$('origin').value,stationHash:gauge?.hash,format:'meteorium-plan-1',mode,task:task(),sites:points,start:$('start').value,end:$('end').value,
+    if(task()==='station'){
+      if(!gauge||expectedHash&&expectedHash!==gauge.hash)throw Error('Attach the station CSV for this study.');
+      readGauge();
+    }
+    return core.plan({...stationOptions(),origin:$('origin').value,stationHash:gauge?.hash,format:'meteorium-plan-1',mode,task:task(),sites:points,start:$('start').value,end:$('end').value,
       metric:$('metric').value,threshold:$('threshold').valueAsNumber,unit:$('unit').value,
       source:$('source').value,gridHash:grid?.hash},demo);
   }
@@ -187,6 +202,7 @@
     if(p.start){$('start').value=p.start;$('end').value=p.end;}
     $('unit').value=p.unit||'';$('source').value=p.source||'';
     grid=null;gauge=null;$('origin').value=p.origin||'';
+    $('basis').value=p.basis||'reported';$('first').value=p.first||'';$('last').value=p.last||'';
     note('gauge-info','Reattach the original station CSV with the date,rain_mm header.');
     note('file-info','Reattach a WGS84 corner-origin raster.');
     $('crs').checked=false;surface.setGrid(null,'');
@@ -211,14 +227,13 @@
         note('status',points.length+' sites imported on this device.');
       }
       if(key==='file'||key==='gauge'){
-        const data=key==='file'?window.MeteoriumLayers.raster(raw):core.station(raw);
+        const data=key==='file'?window.MeteoriumLayers.raster(raw):null;
         const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),
           x=>x.toString(16).padStart(2,'0')).join('');
         if(!session()||generation!==ticket)return;
         if(expectedHash&&expectedHash!==hash)throw Error('File differs from this plan. Reattach the original file.');
         if(key==='gauge'){
-          gauge=Object.assign(data,{hash});
-          note('gauge-info',data.rows[0].date+' to '+data.rows.at(-1).date+' · '+data.study.available+' of '+data.study.expected+' days present.');
+          gauge={raw,hash};readGauge();
           return;
         }
         grid=Object.assign(data,{hash});
@@ -226,7 +241,7 @@
       }
     }catch(err){
       if(generation!==ticket)return;
-      if(key==='gauge')note('gauge-info','No station file loaded.');
+      if(key==='gauge')note('gauge-info',gauge?'Check the file and reporting period.':'No station file loaded.');
       if(key==='file')note('file-info','No raster loaded.');
       problems(err instanceof SyntaxError?'Choose a valid plan JSON file.':err.message);
     }
@@ -260,8 +275,8 @@
   }
   async function evaluate(p,site,signal,previous){
     const {lat,lon}=site;
-    if(p.task==='station')return {site,series:{data_class:'USER_SUPPLIED',rows:gauge.rows,
-      source:p.origin,units:{PRECTOTCORR:'mm/day'},file_sha256:gauge.hash},study:gauge.study};
+    if(p.task==='station')return {site,series:{data_class:'USER_SUPPLIED',rows:gauge.data.rows,
+      source:p.origin,units:{PRECTOTCORR:'mm/day'},file_sha256:gauge.hash},study:gauge.data.study};
     if(p.task==='grid')return {site,cell:core.gridCheck(grid,site,p.threshold)};
     if(p.task==='research'){
       const q={dataset:'power',lat,lon,start:p.start,end:p.end};

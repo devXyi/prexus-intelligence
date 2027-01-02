@@ -179,3 +179,39 @@ test('switching out of monetary work omits hidden INR amounts from the plan',()=
     assert.equal(input.sites[0].inr,3000);
   }
 });
+
+test('08:30 IST gauge days keep their UTC interval and a separate 2.5 mm count',()=>{
+  const csv='date,rain_mm\n2024-02-27,1\n2024-02-28,2.4\n2024-02-29,2.5\n2024-03-01,11\n2024-03-02,0';
+  const options={basis:'india0830',first:'2024-02-27',last:'2024-03-02'};
+  const atEnd=Date.parse('2024-03-02T03:00Z');
+  assert.throws(()=>core.station(csv,atEnd-1,options));
+  assert.throws(()=>core.station(csv,atEnd));
+  const {rows,study}=core.station(csv,atEnd,options);
+  assert.equal(study.summary.wetDays,4);
+  assert.equal(study.summary.daysAtLeast2_5mm,2);
+  assert.deepEqual(study.reportingPeriod,{basis:'india0830',
+    startUTC:'2024-02-26T03:00:00.000Z',endUTC:'2024-03-02T03:00:00.000Z'});
+  const p=core.plan({...plan,task:'station',origin:'Illustrative',stationHash:'c'.repeat(64),...options},true,atEnd);
+  assert.equal(p.basis,'india0830');
+  const evidence=report.build({plan:p,items:[{site:p.sites[0],series:{rows},study}],started:'2024-03-02'},core,review);
+  assert.match(evidence.brief,/2 days ≥ 2.5 mm/);
+  assert.match(evidence.brief,/4 days ≥ 1 mm/);
+  assert.match(evidence.brief,/08:30 IST/);
+  assert.throws(()=>core.plan({...p,basis:'unknown'},true));
+  assert.equal(core.station(csv).study.reportingPeriod,undefined);
+});
+test('station plans catch omissions at either edge and never truncate source days',()=>{
+  const csv='date,rain_mm\n2024-02-28,2\n2024-02-29,0\n2024-03-01,4';
+  const options={basis:'india0830',first:'2024-02-27',last:'2024-03-02'};
+  const result=core.station(csv,Date.now(),options);
+  assert.deepEqual(result.study.missing,['2024-02-27','2024-03-02']);
+  assert.equal(result.study.summary,null);
+  for(const changes of [{first:''},{last:''},{last:'2024-02-28'},{first:'2024-02-29',last:'2024-03-05'},{first:'2024-02-30'},{basis:'UTC'}])
+    assert.throws(()=>core.station(csv,Date.now(),{...options,...changes}));
+  assert.throws(()=>core.station('date,rain_mm\n',Date.now(),options));
+});
+test('equal five-day rainfall totals retain the first window despite rounding',()=>{
+  const a=core.rainfall(dates([0.3,0.1,0.2,0.4,0.1,0.3]));
+  assert.equal(a.summary.maxFiveMm,1.1);
+  assert.equal(a.summary.fiveStart,'2024-02-26');
+});
