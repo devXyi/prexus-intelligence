@@ -37,6 +37,8 @@ type AuthResponse struct {
 }
 
 type UserDTO struct {
+	// A workspace preference only. Never include it in claims or permission checks.
+	WorkCategory string `json:"work_category"`
 	ID       string `json:"id"`
 	Email    string `json:"email"`
 	FullName string `json:"full_name"`
@@ -117,13 +119,13 @@ func handleLogin(c *gin.Context) {
 
 	var id string
 	var generation int64
-	var passHash, fullName, orgName, role string
+	var passHash, fullName, orgName, role, category string
 
 	err := DB.QueryRowContext(ctx,
-		`SELECT id, password_hash, COALESCE(full_name,''), COALESCE(org_name,''), role, session_version
+		`SELECT id, password_hash, COALESCE(full_name,''), COALESCE(org_name,''), role, session_version, COALESCE(work_category,'')
 		 FROM users WHERE email=$1`,
 		email,
-	).Scan(&id, &passHash, &fullName, &orgName, &role, &generation)
+	).Scan(&id, &passHash, &fullName, &orgName, &role, &generation, &category)
 
 	dummyHash := "$2a$10$7EqJtq98hPqEX7fNZaFWoO5uX0ZQ5Y9z3rroWAt4EvsC0BpFkOukC"
 	if err != nil {
@@ -145,7 +147,7 @@ func handleLogin(c *gin.Context) {
 
 	c.JSON(http.StatusOK, AuthResponse{
 		Token: token,
-		User:  UserDTO{ID: id, Email: email, FullName: fullName, OrgName: orgName, Role: role},
+		User:  UserDTO{ID: id, Email: email, FullName: fullName, OrgName: orgName, Role: role, WorkCategory: category},
 	})
 }
 
@@ -154,11 +156,11 @@ func handleGetMe(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), authTimeout)
 	defer cancel()
 
-	var fullName, orgName string
+	var fullName, orgName, category string
 	err := DB.QueryRowContext(ctx,
-		"SELECT COALESCE(full_name,''), COALESCE(org_name,'') FROM users WHERE id=$1",
+		"SELECT COALESCE(full_name,''), COALESCE(org_name,''), COALESCE(work_category,'') FROM users WHERE id=$1",
 		userID,
-	).Scan(&fullName, &orgName)
+	).Scan(&fullName, &orgName, &category)
 
 	if err != nil {
 		log.Printf("getMe error user=%s: %v", userID, err)
@@ -166,14 +168,15 @@ func handleGetMe(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, UserDTO{ID: userID, Email: c.GetString("email"), FullName: fullName, OrgName: orgName, Role: c.GetString("role")})
+	c.JSON(http.StatusOK, UserDTO{ID: userID, Email: c.GetString("email"), FullName: fullName, OrgName: orgName, Role: c.GetString("role"), WorkCategory: category})
 }
 
 func handleUpdateMe(c *gin.Context) {
 	userID := c.GetString("user_id")
 	var req struct {
-		FullName string `json:"full_name"`
-		OrgName  string `json:"org_name"`
+		WorkCategory *string `json:"work_category"`
+		FullName     string  `json:"full_name"`
+		OrgName      string  `json:"org_name"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -186,7 +189,15 @@ func handleUpdateMe(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "Shorten the name or company."})
 		return
 	}
-	if req.FullName == "" && req.OrgName == "" {
+	if req.WorkCategory != nil {
+		switch *req.WorkCategory {
+		case "research", "finance", "government", "other":
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Choose a supported work category."})
+			return
+		}
+	}
+	if req.FullName == "" && req.OrgName == "" && req.WorkCategory == nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "no fields to update"})
 		return
 	}
@@ -197,9 +208,10 @@ func handleUpdateMe(c *gin.Context) {
 		`UPDATE users
 		 SET full_name = COALESCE(NULLIF($1, ''), full_name),
 		     org_name = COALESCE(NULLIF($2, ''), org_name),
+		     work_category = COALESCE($5, work_category),
 		     updated_at = $3
 		 WHERE id = $4`,
-		req.FullName, req.OrgName, time.Now().UTC(), userID,
+		req.FullName, req.OrgName, time.Now().UTC(), userID, req.WorkCategory,
 	)
 	if err != nil {
 		log.Printf("updateMe error user=%s: %v", userID, err)

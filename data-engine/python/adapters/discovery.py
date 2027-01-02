@@ -16,6 +16,8 @@ ENDPOINTS = {
     "HDX": "https://data.humdata.org/api/3/action/package_search",
 }
 LIMIT = 8
+# Keep the slower DOI search bounded independently of the other catalogues.
+READ_SECONDS = {"DataCite": 12, "NASA Earthdata": 7, "HDX": 7}
 
 
 class Search(BaseModel):
@@ -103,10 +105,14 @@ async def _read(client, source, query):
     params = {
         "NASA Earthdata": {"keyword": query, "page_size": LIMIT},
         "HDX": {"q": query, "rows": LIMIT},
-        "DataCite": {"query": query, "resource-type-id": "dataset", "page[size]": LIMIT},
+        "DataCite": {
+            "query": query, "resource-type-id": "dataset", "page[size]": LIMIT,
+            "fields[dois]": "types,titles,publisher,rightsList", "disable-facets": "true",
+        },
     }[source]
     payload = bytearray()
-    async with client.stream("GET", ENDPOINTS[source], params=params) as response:
+    timeout = httpx.Timeout(7, read=READ_SECONDS[source])
+    async with client.stream("GET", ENDPOINTS[source], params=params, timeout=timeout) as response:
         response.raise_for_status()
         async for part in response.aiter_bytes(65536):
             if len(payload) + len(part) > 2 * 1024**2:
@@ -118,7 +124,7 @@ async def _read(client, source, query):
 async def discover(request, transport=None):
     async def one(client, source):
         try:
-            items = await asyncio.wait_for(_read(client, source, request.query), timeout=9)
+            items = await asyncio.wait_for(_read(client, source, request.query), timeout=READ_SECONDS[source] + 2)
             return {"catalogue": source, "status": "available" if items else "empty", "records": items}
         except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError, asyncio.TimeoutError) as exc:
             # Never log the HTTP exception itself. It includes the user's search terms.

@@ -4,236 +4,50 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>Meteorium — Climate Risk Intelligence</title>
-<style>
-:root{
-  --void:#020912;--deep:#04101f;
-  --cobalt:#0EA5E9;--clo:rgba(14,165,233,.08);--cmd:rgba(14,165,233,.18);--chi:rgba(14,165,233,.35);
-  --ice:#E0F0FF;--steel:#7BA4C0;--ghost:#2A4A65;--phantom:#122035;
-  --amber:#F59E0B;--red:#EF4444;--green:#10B981;--orange:#F97316;
-  --wire:rgba(14,165,233,.12);--whi:rgba(14,165,233,.22);
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;font-family:'Martian Mono',monospace;font-size:12px;background:var(--void);color:var(--ice)}
-::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--ghost);border-radius:2px}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(14,165,233,.06),transparent 60%);pointer-events:none;z-index:0}
-.sd{width:5px;height:5px;border-radius:50%;flex-shrink:0;background:var(--ghost)}
-.sd.live{background:var(--green);box-shadow:0 0 6px var(--green)}
-.sd.warn{background:var(--amber);box-shadow:0 0 6px var(--amber)}
-#content{grid-column:3;grid-row:2;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.mh{flex-shrink:0;padding:9px 18px;border-bottom:1px solid var(--wire);display:flex;align-items:center;gap:12px;background:rgba(4,16,31,.5);z-index:100}
-.mt{font-family:'Bebas Neue',sans-serif;font-size:19px;letter-spacing:.12em;color:white;text-transform:uppercase}
-.mhr{margin-left:auto;display:flex;align-items:center;gap:8px}
-.mb{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 18px}
-#globe-container{flex:1;position:relative;overflow:hidden}
-#globe-container canvas{width:100%!important;height:100%!important}
-#globe-controls{position:absolute;top:12px;right:12px;z-index:100;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.map-sel{display:flex;gap:3px;background:rgba(0,0,0,.65);padding:3px;border-radius:5px;border:1px solid var(--wire);backdrop-filter:blur(8px)}
-.map-btn{padding:4px 10px;border:1px solid transparent;background:transparent;color:var(--steel);font-family:'Martian Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s}
-.map-btn.on{background:var(--cmd);color:var(--cobalt);border-color:var(--whi)}
-.map-btn:hover:not(.on){background:var(--clo)}
-.globe-ctrl-btn{padding:5px 10px;background:rgba(0,0,0,.65);border:1px solid var(--wire);border-radius:3px;color:var(--steel);font-family:'Martian Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(8px);transition:all .2s}
-.globe-ctrl-btn:hover{border-color:var(--cobalt-hi);color:var(--cobalt)}
-.globe-ctrl-btn.primary{background:var(--cobalt);border-color:var(--cobalt);color:white}
-#globe-tooltip{position:absolute;pointer-events:none;background:rgba(4,16,31,.97);border:1px solid var(--wire);border-radius:3px;padding:10px 13px;z-index:150;min-width:210px;backdrop-filter:blur(8px);display:none;box-shadow:0 20px 40px rgba(0,0,0,.6)}
-.gt-name{font-family:'Bebas Neue',sans-serif;font-size:16px;color:white;letter-spacing:.08em;margin-bottom:3px}
-.gt-id{font-size:8px;color:var(--cobalt);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
-.gt-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
-.gt-m .gt-ml{font-size:7.5px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
-.gt-m .gt-mv{font-family:'Bebas Neue',sans-serif;font-size:19px;line-height:1}
-.gt-sev{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:700;letter-spacing:.12em;padding:2px 8px;border-radius:2px;text-transform:uppercase}
-.rpb{flex:1;overflow-y:auto;padding:12px}
-.rpsec{margin-bottom:16px}
-.rpsec-hd{display:flex;align-items:center;gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--wire)}
-.rpsec-t{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ghost);flex:1}
-.panel{background:var(--deep);border:1px solid var(--wire);border-radius:3px;position:relative;overflow:hidden;margin-bottom:12px}
-.panel::before,.panel::after{content:'';position:absolute;width:7px;height:7px;border-color:var(--chi);border-style:solid;pointer-events:none;z-index:2}
-.panel::before{top:-1px;left:-1px;border-width:1.5px 0 0 1.5px}
-.panel::after{bottom:-1px;right:-1px;border-width:0 1.5px 1.5px 0}
-.ph{padding:8px 14px;border-bottom:1px solid var(--wire);display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.3)}
-.pt{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--steel)}
-.pright{margin-left:auto;display:flex;align-items:center;gap:6px}
-.tag{display:inline-flex;align-items:center;font-size:8px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:2px}
-.tag.cobalt{background:var(--cmd);color:var(--cobalt);border:1px solid var(--whi)}
-.tag.green{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
-.tag.red{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
-.tag.amber{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
-.tag.dim{background:rgba(255,255,255,.04);color:var(--steel);border:1px solid rgba(255,255,255,.1)}
-.kpi{background:var(--deep);border:1px solid var(--wire);border-radius:3px;padding:12px 14px;position:relative;overflow:hidden}
-.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
-.kpi.c::after{background:var(--cobalt)}.kpi.c .kv{color:var(--cobalt)}
-.kpi.a::after{background:var(--amber)}.kpi.a .kv{color:var(--amber)}
-.kpi.r::after{background:var(--red)}.kpi.r .kv{color:var(--red)}
-.kpi.g::after{background:var(--green)}.kpi.g .kv{color:var(--green)}
-.kl{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--steel);margin-bottom:5px}
-.kv{font-family:'Bebas Neue',sans-serif;font-size:28px;line-height:1;letter-spacing:.04em;margin-bottom:2px}
-.ks{font-size:9px;color:var(--ghost)}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.rb{height:3px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin-top:4px}
-.rf{height:100%;border-radius:2px}
-.dec{border-radius:3px;padding:10px 12px;border-left:3px solid;margin-bottom:8px;cursor:pointer}
-.dec.critical{background:rgba(239,68,68,.05);border-color:var(--red)}
-.dec.high{background:rgba(245,158,11,.05);border-color:var(--amber)}
-.dec.elevated{background:rgba(14,165,233,.05);border-color:var(--cobalt)}
-.dec-hd{display:flex;align-items:center;gap:8px;margin-bottom:5px}
-.dec-b{font-size:8px;font-weight:700;letter-spacing:.12em;padding:2px 6px;border-radius:2px;text-transform:uppercase;flex-shrink:0}
-.dec.critical .dec-b{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
-.dec.high .dec-b{background:rgba(245,158,11,.2);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
-.dec.elevated .dec-b{background:var(--cmd);color:var(--cobalt);border:1px solid var(--whi)}
-.dec-a{font-size:10px;color:var(--ice)}
-.dec-sc{font-family:'Bebas Neue',sans-serif;font-size:18px;margin-left:auto}
-.dec.critical .dec-sc{color:var(--red)}.dec.high .dec-sc{color:var(--amber)}.dec.elevated .dec-sc{color:var(--cobalt)}
-.dec-msg{font-family:'Source Serif 4',serif;font-size:11.5px;color:var(--steel);line-height:1.55;font-style:italic;margin-bottom:6px}
-.dec-meta{display:flex;align-items:center;gap:12px;font-size:8px;color:var(--ghost)}
-.dt{width:100%;border-collapse:collapse}
-.dt th{padding:7px 12px;text-align:left;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--ghost);border-bottom:1px solid var(--wire);white-space:nowrap;background:rgba(0,0,0,.35)}
-.dt td{padding:9px 12px;border-bottom:1px solid rgba(14,165,233,.07);vertical-align:middle}
-.dt tr:hover td{background:rgba(14,165,233,.03)}
-.ai-bub{padding:9px 11px;border-radius:3px;margin-bottom:8px;font-family:'Source Serif 4',serif;font-size:11.5px;line-height:1.6}
-.ai-bub.u{background:rgba(14,165,233,.08);border:1px solid var(--wire);color:var(--ice)}
-.ai-bub.b{background:rgba(0,0,0,.3);border:1px solid rgba(16,185,129,.15);color:var(--steel);font-style:italic}
-.ai-lbl{font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px}
-.ai-bub.u .ai-lbl{color:var(--cobalt)}.ai-bub.b .ai-lbl{color:var(--green)}
-.ai-row{display:flex;gap:6px;margin-top:8px;position:sticky;bottom:0;background:rgba(4,16,31,.95);padding:8px 0 0}
-.ai-in{flex:1;background:rgba(0,0,0,.4);border:1px solid var(--wire);color:var(--ice);font-family:'IBM Plex Sans',sans-serif;font-size:11px;padding:7px 10px;border-radius:3px;outline:none}
-.ai-in:focus{border-color:var(--chi)}
-.ai-in::placeholder{color:var(--ghost)}
-.ai-go{padding:7px 14px;background:var(--cobalt);border:none;border-radius:3px;color:white;cursor:pointer;font-size:13px;flex-shrink:0}
-.ai-go:disabled{opacity:.5;cursor:not-allowed}
-.sim-btn{width:100%;padding:11px;background:linear-gradient(135deg,#F59E0B,#EF4444);border:none;border-radius:3px;color:white;font-family:'Martian Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 20px rgba(245,158,11,.2);margin-bottom:10px}
-.sim-btn:disabled{opacity:.5;cursor:not-allowed}
-.sim-row{display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.05);border-radius:3px;margin-bottom:7px}
-.backdrop{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
-.mbox{width:100%;max-width:560px;background:#04101f;border:1px solid var(--wire);border-radius:6px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.8)}
-.mhd{padding:14px 20px;border-bottom:1px solid var(--wire);background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:space-between}
-.mt2{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.1em;text-transform:uppercase;color:white}
-.mclose{width:28px;height:28px;background:transparent;border:1px solid var(--wire);border-radius:4px;color:var(--steel);cursor:pointer;font-size:14px;line-height:1}
-.mclose:hover{border-color:rgba(239,68,68,.4);color:var(--red)}
-.mbody{padding:20px}
-.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-.fl label{display:block;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--steel);margin-bottom:5px}
-.fi{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(14,165,233,.12);color:var(--ice);font-family:'IBM Plex Sans',sans-serif;font-size:13px;padding:9px 12px;border-radius:3px;outline:none}
-.fi:focus{border-color:var(--cobalt)}
-.fi::placeholder{color:var(--ghost)}
-select.fi option{background:#04101f}
-.mft{padding:12px 20px;border-top:1px solid var(--wire);display:flex;justify-content:flex-end;gap:10px;background:rgba(0,0,0,.3)}
-.btn-p{padding:10px 22px;background:var(--cobalt);border:none;border-radius:3px;color:white;cursor:pointer;font-family:'Martian Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
-.btn-p:disabled{opacity:.5;cursor:not-allowed}
-.btn-s{padding:10px 18px;background:transparent;border:1px solid var(--wire);border-radius:3px;color:var(--steel);cursor:pointer;font-family:'Martian Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
-.view-panel{display:none;flex:1;overflow-y:auto;padding:14px 18px}
-.view-panel.active{display:block}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-@keyframes spin{to{transform:rotate(360deg)}}
-.pulse{animation:pulse 2s infinite}
-.spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--wire);border-top-color:var(--cobalt);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
-.hidden{display:none!important}
-
-/* ── Portfolio overview: restrained operational workspace ── */
-#panel-dashboard{background:#0a1118}
-#panel-dashboard .ov-root{display:flex;flex-direction:column;gap:12px;min-height:100%;font-family:'IBM Plex Sans',sans-serif;color:#dce5ec}
-#panel-dashboard .ov-head{display:flex;align-items:flex-end;gap:16px;padding:4px 2px 12px;border-bottom:1px solid #273542}
-#panel-dashboard .ov-head-main{min-width:0}
-#panel-dashboard .ov-eyebrow{font:9px 'Martian Mono',monospace;letter-spacing:.13em;color:#8294a3;text-transform:uppercase;margin-bottom:5px}
-#panel-dashboard .ov-title{font-size:24px;line-height:1.12;font-weight:500;letter-spacing:-.035em;color:#eef3f6}
-#panel-dashboard .ov-subtitle{font-size:12px;line-height:1.45;color:#91a1ad;margin-top:5px}
-#panel-dashboard .ov-head-meta{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;font:9px 'Martian Mono',monospace;color:#8ea0ad}
-#panel-dashboard .ov-status{display:inline-flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid #334351;border-radius:2px;white-space:nowrap}
-#panel-dashboard .ov-status-dot{width:6px;height:6px;border-radius:50%;background:#c18b45}
-#panel-dashboard .ov-status.ok .ov-status-dot{background:#62a88b}
-#panel-dashboard .ov-actions{display:flex;gap:7px;align-items:center}
-#panel-dashboard .ov-btn{border:1px solid #40505d;background:#111d27;color:#cbd6de;border-radius:2px;padding:7px 10px;font:10px 'Martian Mono',monospace;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
-#panel-dashboard .ov-btn:hover{border-color:#7391a7;color:#fff}
-#panel-dashboard .ov-btn.primary{background:#29465a;border-color:#456b84;color:#f3f7fa}
-#panel-dashboard .ov-btn:disabled{opacity:.55;cursor:wait}
-#panel-dashboard .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-#panel-dashboard .ov-kpi{min-width:0;background:#101922;border:1px solid #2b3945;padding:11px 13px}
-#panel-dashboard .ov-kpi-label{font:9px 'Martian Mono',monospace;letter-spacing:.1em;color:#91a1ad;text-transform:uppercase}
-#panel-dashboard .ov-kpi-value{font-size:25px;line-height:1.1;letter-spacing:-.04em;font-weight:500;color:#edf2f5;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#panel-dashboard .ov-kpi-note{font-size:10px;color:#82929f;margin-top:5px;line-height:1.35}
-#panel-dashboard .ov-main-grid{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.35fr);gap:10px;align-items:stretch}
-#panel-dashboard .ov-panel{min-width:0;background:#0e1720;border:1px solid #2a3945}
-#panel-dashboard .ov-panel-head{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid #293845;min-height:38px}
-#panel-dashboard .ov-panel-title{font:9px 'Martian Mono',monospace;letter-spacing:.1em;color:#b3c0ca;text-transform:uppercase}
-#panel-dashboard .ov-panel-meta{margin-left:auto;font:9px 'Martian Mono',monospace;color:#7f909e}
-#panel-dashboard .ov-panel-body{padding:11px 12px}
-#panel-dashboard .ov-risk-list{display:flex;flex-direction:column;gap:10px}
-#panel-dashboard .ov-risk-row{display:grid;grid-template-columns:92px 1fr 28px;gap:8px;align-items:center;font-size:10px;color:#bdc8d0}
-#panel-dashboard .ov-risk-name{color:#9eacb7}
-#panel-dashboard .ov-risk-track{height:6px;background:#1c2934;border-radius:1px;overflow:hidden}
-#panel-dashboard .ov-risk-fill{height:100%;min-width:0;border-radius:1px}
-#panel-dashboard .ov-risk-count{text-align:right;font:10px 'Martian Mono',monospace;color:#d5dfe6}
-#panel-dashboard .ov-risk-note{font-size:10px;line-height:1.45;color:#7f909e;margin-top:12px;padding-top:9px;border-top:1px solid #273541}
-#panel-dashboard .ov-alert-list{display:flex;flex-direction:column}
-#panel-dashboard .ov-alert{padding:9px 12px;border-bottom:1px solid #253440}
-#panel-dashboard .ov-alert:last-child{border-bottom:0}
-#panel-dashboard .ov-alert-top{display:flex;align-items:center;gap:8px;min-width:0}
-#panel-dashboard .ov-sev{flex-shrink:0;border:1px solid #475663;padding:2px 5px;border-radius:2px;font:8px 'Martian Mono',monospace;letter-spacing:.04em;color:#b7c3cc}
-#panel-dashboard .ov-sev.critical{color:#f09b97;border-color:#86514f;background:#301d20}
-#panel-dashboard .ov-sev.high{color:#e6bd79;border-color:#80643f;background:#2a241b}
-#panel-dashboard .ov-sev.elevated{color:#a6c7d9;border-color:#456779;background:#1c2b35}
-#panel-dashboard .ov-alert-name{font-size:11px;font-weight:500;color:#e2e9ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#panel-dashboard .ov-alert-time{margin-left:auto;flex-shrink:0;font:9px 'Martian Mono',monospace;color:#7c8e9c}
-#panel-dashboard .ov-alert-msg{font-size:11px;line-height:1.45;color:#a1afb9;margin-top:6px}
-#panel-dashboard .ov-alert-foot{display:flex;align-items:center;gap:8px;margin-top:7px;font:9px 'Martian Mono',monospace;color:#718391}
-#panel-dashboard .ov-link-btn{margin-left:auto;background:transparent;border:0;color:#9db6c7;font:9px 'Martian Mono',monospace;text-transform:uppercase;cursor:pointer;padding:2px}
-#panel-dashboard .ov-link-btn:hover{color:#fff;text-decoration:underline}
-#panel-dashboard .ov-empty{padding:18px 13px;color:#91a0ac;font-size:11px;line-height:1.55}
-#panel-dashboard .ov-empty strong{display:block;color:#d5dfe6;font-weight:500;margin-bottom:4px}
-#panel-dashboard .ov-table-wrap{padding:10px 12px 12px}
-#panel-dashboard .ov-table-tools{display:flex;gap:8px;margin-bottom:9px;align-items:center;flex-wrap:wrap}
-#panel-dashboard .ov-input,#panel-dashboard .ov-select{min-height:30px;border:1px solid #344552;background:#0a131b;border-radius:2px;color:#d8e1e8;padding:5px 8px;font:11px 'IBM Plex Sans',sans-serif;outline:none}
-#panel-dashboard .ov-input{flex:1;min-width:160px}
-#panel-dashboard .ov-input::placeholder{color:#758592}
-#panel-dashboard .ov-input:focus,#panel-dashboard .ov-select:focus{border-color:#7897ac}
-#panel-dashboard .ov-hint{font:9px 'Martian Mono',monospace;color:#758592}
-#dashboard-assets-grid .ov-table-asset strong{display:block;color:#e1e8ed;font-size:11px;font-weight:500}
-#dashboard-assets-grid .ov-table-asset small{display:block;color:#7f909e;font:9px 'Martian Mono',monospace;margin-top:3px}
-#dashboard-assets-grid .ov-table-band{display:inline-block;padding:2px 5px;border:1px solid #44515b;border-radius:2px;font:8px 'Martian Mono',monospace;color:#bdc7ce}
-#dashboard-assets-grid .ov-table-band.critical{color:#ed9b96;border-color:#86514f;background:#301d20}
-#dashboard-assets-grid .ov-table-band.high{color:#e4bf81;border-color:#80643f;background:#2a241b}
-#dashboard-assets-grid .ov-table-band.elevated{color:#a8c8d9;border-color:#456779;background:#1c2b35}
-#dashboard-assets-grid .ov-table-band.moderate{color:#9dc5cf;border-color:#42636a;background:#1b292d}
-#dashboard-assets-grid .ov-table-band.low{color:#9bc5ad;border-color:#426650;background:#1d2b23}
-#dashboard-assets-grid .ov-table-band.unassessed{color:#aeb8c0}
-#panel-dashboard .ov-native-table{width:100%;border-collapse:collapse;font-size:11px}
-#panel-dashboard .ov-native-table th{background:#121e28;color:#91a2ae;text-align:left;padding:8px;border-bottom:1px solid #344451;font:8px 'Martian Mono',monospace;letter-spacing:.07em}
-#panel-dashboard .ov-native-table td{padding:8px;border-bottom:1px solid #24323d;color:#d4dde4}
-#panel-dashboard .ov-native-table tr[data-asset-id]{cursor:pointer}
-#panel-dashboard .ov-native-table tr[data-asset-id]:hover td{background:#1b2a35}
-@media(max-width:1050px){#panel-dashboard .ov-main-grid{grid-template-columns:1fr}#panel-dashboard .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){#panel-dashboard .ov-head{align-items:flex-start;flex-direction:column}#panel-dashboard .ov-head-meta{margin-left:0;justify-content:flex-start}#panel-dashboard .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-dashboard .ov-title{font-size:21px}#panel-dashboard .ov-risk-row{grid-template-columns:80px 1fr 24px}}
-
-</style>
+<link rel="stylesheet" href="modules/meteorium/workspace.css?v=13">
+<link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
+<script src="modules/meteorium/appearance.js?v=1"></script>
+<link rel="stylesheet" href="modules/meteorium/category.css?v=1">
+<script defer src="modules/meteorium/category.js?v=1"></script>
+<link rel="stylesheet" href="modules/meteorium/desk.css?v=1">
+<script defer src="modules/meteorium/layers.js?v=1"></script>
+<script defer src="modules/meteorium/review-core.js?v=1"></script>
+<script defer src="modules/meteorium/desk-core.js?v=1"></script>
+<script defer src="modules/meteorium/desk-map.js?v=1"></script>
+<script defer src="modules/meteorium/desk-report.js?v=1"></script>
+<script defer src="modules/meteorium/desk.js?v=1"></script>
 </head>
 <body>
 <div id="shell">
   <header id="topbar">
-    <a href="landing.html" class="wordmark" title="Prexus home">
-      <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="18" cy="18" r="14"/><ellipse cx="18" cy="18" rx="7" ry="14" transform="rotate(34 18 18)"/><path d="M5 13C9 24 26 29 31 22M7 9C14 9 27 16 29 26"/></svg>
-      <span>Meteorium</span>
-    </a>
+    <a href="landing.html" class="wordmark" title="Prexus home">Meteorium</a>
     <nav id="primary-nav" aria-label="Workspace">
-      <button class="ni on" data-view="globe">Map</button>
-      <button class="ni" data-view="dashboard">Overview</button>
-      <button class="ni" data-view="portfolio">Assets</button>
-      <button class="ni" data-view="signals">Signals</button>
-      <button class="ni" data-view="alerts">Alerts<span id="nav-badge" hidden></span></button>
+      <button class="ni on" data-view="globe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17"/></svg>Map</button>
+      <button class="ni" data-view="dashboard"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</button>
+      <button class="ni" data-view="portfolio"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 15 4 10a8 8 0 0 1 16 0c0 5-8 12-8 12zM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Assets</button>
+      <button class="ni" data-view="signals"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Signals</button>
+      <button class="ni" data-view="alerts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7m5 10q2 2 4 0"/></svg>Alerts<span id="nav-badge" hidden></span></button>
     </nav>
     <div class="tb-right">
       <span id="demo-flag" hidden>Demo</span>
       <a href="company.html#plan" id="company-link" class="tool" data-company hidden>Monte Carlo</a>
-      <button class="tool meto" id="open-chat" aria-controls="rpanel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3ZM19 2V8M16 5H22"/></svg>Meto AI</button>
+      <button class="tool meto" id="open-chat" aria-label="Meto AI" aria-controls="rpanel" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1zM7 9h10M7 13h6"/></svg><span>Meto AI</span></button>
+      <button class="tool guide-open" data-guide aria-label="Beginner guide" title="Beginner guide (?)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span>Guide</span></button>
+      <button class="tool square" data-appearance aria-label="Appearance settings" title="Appearance settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M13 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></svg></button>
       <button id="menu-toggle" class="tool square" aria-label="More tools and account" aria-controls="tools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     </div>
     <section id="tools" class="float" hidden aria-label="More tools">
       <div class="caption">Workspace</div>
+      <button id="desk-menu">Climate workspace</button>
+      <a id="review-menu" href="review.html?demo=0">Forecast review</a>
       <a href="company.html#plan" data-company hidden>Company Monte Carlo</a>
       <a href="lab.html" data-company hidden>Data lab · Import &amp; simulate</a>
       <a href="company.html#history" data-company hidden>Run history</a>
       <button id="open-sim">Illustrative site simulator</button>
       <button class="ni" data-view="sources">Data sources</button>
       <button class="ni" data-view="pipeline">Processing pipeline</button>
-      <button id="help-toggle">Map guide &amp; shortcuts</button>
+      <button id="help-toggle" data-guide>Beginner guide &amp; shortcuts</button>
+      <button data-appearance>Settings · Appearance</button>
       <div class="caption" id="sb-name">Account</div>
       <a href="company.html#profile" data-company hidden>Profile &amp; settings</a>
       <a href="company.html#agent" data-company hidden>My agent</a>
@@ -246,16 +60,140 @@ select.fi option{background:#04101f}
   <div id="content">
     <div class="mh hidden" id="view-header"><h1 id="view-title"></h1><button class="tool" data-view="globe">Return to map</button></div>
     <div id="globe-view">
+      <section id="explorer" aria-label="Location explorer">
+        <div class="explorer-top">
+          <div class="explorer-title"><h1>Locations</h1>
+            <button class="tool primary" id="globe-add-btn"><span aria-hidden="true">+</span>Add asset</button>
+          </div>
+          <div id="map-search">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0m-1 5 6 6"/></svg>
+            <input type="search" id="find-site" aria-label="Search sites, cities or coordinates" aria-controls="search-results" autocomplete="off" placeholder="Site, city or lat, lon">
+            <kbd>/</kbd>
+            <div id="search-results" hidden></div>
+          </div>
+        </div>
+        <div id="explorer-body">
+          <div id="first-visit" hidden>
+            <button id="dismiss-intro" class="close" title="Dismiss introduction" aria-label="Dismiss introduction">×</button>
+            <div class="intro-label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg> Getting started</div>
+            <h2>Explore your first site</h2>
+            <p>Pick a point on the globe to see its coordinates. You can check climate signals before saving it.</p>
+            <button data-guide="start" class="intro-link">Open beginner guide <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="list-heading"><h2 id="list-title">Saved assets</h2><button id="tb-assets" data-view="portfolio">Loading assets</button></div>
+          <div id="site-list" aria-live="polite"></div>
+          <a class="review-entry" href="review.html?demo=0" id="review-entry"><span>Forecast review</span><small>Compare two models across sites</small><span aria-hidden="true">↗</span></a>
+          <div id="place-list"></div>
+        </div>
+        <button id="alert-lbl" data-view="alerts">Loading alerts</button>
+      </section>
+      <section id="desk" aria-label="Climate workspace" hidden>
+        <div class="desk-head">
+          <div><div class="caption" id="desk-role">Public sites</div><h1>Climate workspace</h1></div>
+          <button class="close" id="desk-close" aria-label="Close workspace">×</button>
+        </div>
+        <div id="desk-body">
+          <p id="desk-demo" hidden>Training only · Sample forecasts and rainfall are synthetic. Imported grids stay on this device.</p>
+          <section id="desk-layer">
+            <div class="desk-pair"><label>Globe surface<select id="desk-surface">
+              <option value="base">Relief only</option>
+              <option value="sun">Solar elevation</option>
+              <option value="grid" disabled>My raster</option>
+              <option value="0" disabled>IFS forecast</option>
+              <option value="1" disabled>GFS forecast</option>
+            </select></label>
+            <label id="desk-day-box">Date · UTC<input type="date" id="desk-day" min="1900-01-01" max="2100-12-31"></label>
+            </div>
+            <label id="desk-hour-box"><output id="desk-hour-label" for="desk-hour"></output>
+              <input type="range" min="0" max="1439" step="1" id="desk-hour" aria-label="Minute of UTC day">
+            </label>
+            <label id="desk-window-box" hidden>Valid time · UTC<select id="desk-window"></select></label>
+            <p id="desk-surface-note"></p>
+          </section>
+          <form id="desk-form">
+            <fieldset id="desk-fields">
+              <label>Workflow<select id="desk-task">
+                <option value="other">Forecast brief</option>
+                <option value="finance">Branch exposure · INR</option>
+                <option value="government">Government shift brief</option>
+                <option value="research">Rainfall study · NASA POWER</option>
+                <option value="station">Rainfall study · Station CSV</option>
+                <option value="grid">Local raster screen</option>
+              </select></label>
+              <p id="desk-description"></p>
+              <details id="desk-inputs" open>
+                <summary id="desk-site-count">Locations</summary>
+                <div class="desk-add"><select id="desk-asset" aria-label="Available sites"></select><button type="button" class="tool" id="desk-add">Add</button></div>
+                <p>Or select a point on the map and choose Add to workspace.</p>
+                <div id="desk-sites"></div>
+                <details><summary>Import sites or reopen a plan</summary>
+                  <p>CSV header <code>site,lat,lon,inr</code>. Use public labels without commas. Leave unknown amounts blank. Import replaces the list.</p>
+                  <label>Site list · CSV<input type="file" accept=".csv" id="desk-csv"></label>
+                  <label>Saved plan · JSON<input type="file" accept=".json" id="desk-plan"></label>
+                  <button class="text-btn" id="desk-clear" type="button">Clear sites</button>
+                </details>
+              </details>
+              <div id="desk-dates" class="desk-pair" hidden>
+                <label>First UTC day<input type="date" id="desk-start" min="1981-01-01"></label>
+                <label>Last UTC day<input type="date" id="desk-end" min="1981-01-05"></label>
+              </div>
+              <div id="desk-station" hidden>
+                <label>Station reporting day<select id="desk-basis">
+                  <option value="reported">As supplied by the source</option>
+                  <option value="india0830">India · 24 h ending 08:30 IST</option>
+                </select></label>
+                <div class="desk-pair">
+                  <label>Expected first date<input type="date" id="desk-first" min="1800-01-01"></label>
+                  <label>Expected last date<input type="date" id="desk-last" min="1800-01-01"></label>
+                </div>
+                <p>Enter both dates to detect gaps at the edges, or leave both blank to use the file dates. Select India only for totals ending at 08:30 IST on the stated date.</p>
+                <label>Station data · CSV<input type="file" id="desk-gauge" accept=".csv"></label>
+                <p id="desk-gauge-info">Use date,rain_mm with YYYY-MM-DD dates and daily totals. Leave missing values blank.</p>
+                <label>Source, station and reporting day<input id="desk-origin" maxlength="150" placeholder="Station name · local day and time zone"></label>
+              </div>
+              <div id="desk-grid" hidden>
+                <label>Esri ASCII raster · up to 8 MiB<input type="file" id="desk-file" accept=".asc,.txt"></label>
+                <p id="desk-file-info">Use corner coordinates, square cells and an explicit NoData value.</p>
+                <label>Source, measure and valid time<input id="desk-source" maxlength="150" placeholder="Source · rainfall · date and interval"></label>
+                <label class="desk-check"><input type="checkbox" id="desk-crs">I verified the grid uses WGS84 longitude and latitude in degrees.</label>
+              </div>
+              <div class="desk-pair" id="desk-rule">
+                <label id="desk-measure">Measure<select id="desk-metric"><option value="precipitation">6 h rain · mm</option><option value="temperature_2m">2 m air temp · °C</option></select></label>
+                <label id="desk-unit-box" hidden>Raster unit<input id="desk-unit" maxlength="20" placeholder="e.g. mm"></label>
+                <label>Flag at or above<input type="number" step="any" id="desk-threshold" placeholder="Your threshold"></label>
+              </div>
+              <label class="desk-check" id="desk-watch-box"><input type="checkbox" id="desk-watch">Repeat twice at 10-minute intervals while this workspace stays visible.</label>
+              <label class="desk-check"><input type="checkbox" required id="desk-consent"><span id="desk-consent-note"></span></label>
+              <div class="desk-actions"><button class="tool primary" id="desk-run">Run workflow</button>
+                <button type="button" class="tool" id="desk-save-plan">Save plan</button>
+                <button type="button" class="text-btn" id="desk-example" hidden>Fill sample</button>
+              </div>
+            </fieldset>
+          </form>
+          <p id="desk-error" role="alert"></p>
+          <div class="desk-actions"><output role="status" id="desk-status"></output><button id="desk-stop" class="tool" hidden>Stop</button></div>
+          <section id="desk-results" hidden>
+            <h2 id="desk-title"></h2>
+            <p id="desk-meta"></p>
+            <div id="desk-totals"></div>
+            <div class="desk-actions">
+              <button id="desk-brief" class="tool primary">Save brief</button>
+              <button id="desk-data" class="tool">Evidence JSON</button>
+            </div>
+            <p id="desk-warning"></p>
+            <div id="desk-rows"></div>
+            <button class="text-btn" id="desk-more" hidden>Show more</button>
+          </section>
+          <div class="desk-foot">Use public, non-sensitive data only. Keep exports private.
+            <a id="desk-verify" href="review.html?demo=0">Verify past forecasts ↗</a>
+            <a href="https://sachet.ndma.gov.in/" target="_blank" rel="noreferrer">Official warnings in India ↗</a>
+            <a href="mailto:dev@prexus.in?subject=Meteorium%20feedback">Share feedback ↗</a>
+          </div>
+        </div>
+      </section>
+      <div id="map-stage">
       <div id="globe-container"></div>
-      <div id="map-search" class="float">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
-        <input type="search" id="find-site" aria-label="Search saved assets" autocomplete="off" placeholder="Find an asset">
-        <kbd>/</kbd>
-        <div id="search-results" hidden></div>
-      </div>
-      <div id="globe-controls">
-        <button class="tool primary" id="globe-add-btn"><span aria-hidden="true">＋</span>Add asset</button>
-      </div>
+      <button id="mobile-guide" data-guide="start" hidden>New here? Open the guide →</button>
       <div id="map-actions" class="float">
         <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
         <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
@@ -265,27 +203,23 @@ select.fi option{background:#04101f}
       <div id="map-modes" class="float" role="group" aria-label="Map style">
         <button data-map="globe" aria-pressed="true">3D</button><button data-map="flat" aria-pressed="false">2D</button><button data-map="satellite" aria-pressed="false">Satellite</button>
       </div>
-      <div id="map-count" class="float"><button data-view="portfolio" id="tb-assets">Loading assets</button><button data-view="alerts" id="alert-lbl">Loading alerts</button></div>
-      <div id="map-hint">Select a point to add an asset</div>
+      <button id="desk-open" class="tool float" aria-controls="desk" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Workspace</button>
+      <div id="layer-key" class="float" hidden></div>
+      <div id="map-coordinates" aria-label="Map center"></div>
+      <div id="map-hint">Drag to rotate · Scroll to zoom · Select a point</div>
       <button id="drop-marker" hidden aria-label="Add asset at selected point" title="Add asset at this point">+</button>
       <section id="selection" class="float" aria-label="Selected location" hidden>
         <button class="close" id="clear-selection" aria-label="Clear selection">×</button>
-        <div id="selection-title"></div>
+        <div id="selection-kind" class="caption"></div>
+        <div id="selection-title" aria-live="polite"></div>
         <button id="copy-point" title="Copy coordinates"></button>
         <div id="where"></div>
+        <div id="selected-score" hidden></div><div id="field-reading" hidden></div>
         <div class="actions"><button id="pin-add" class="tool primary">+ Add asset</button><button id="point-signals" class="tool">Signals</button><button id="point-zoom" class="tool">Zoom</button></div>
+        <div class="actions"><button class="text-btn" id="point-desk">Add to workspace →</button></div>
         <button id="resolve-location" class="text-btn">Look up address via OpenStreetMap</button>
       </section>
       <output id="map-toast" hidden></output>
-      <div id="globe-tooltip">
-        <div class="gt-name" id="tt-name"></div>
-        <div class="gt-id" id="tt-id"></div>
-        <div class="gt-grid">
-          <div class="gt-m"><div class="gt-ml">Composite</div><div class="gt-mv" id="tt-cr"></div></div>
-          <div class="gt-m"><div class="gt-ml">Physical</div><div class="gt-mv" id="tt-pr"></div></div>
-          <div class="gt-m"><div class="gt-ml">Transition</div><div class="gt-mv" id="tt-tr"></div></div>
-        </div>
-        <span class="gt-sev" id="tt-sev"></span>
       </div>
     </div>
     <div class="view-panel" id="panel-dashboard"></div>
@@ -309,9 +243,9 @@ select.fi option{background:#04101f}
         </div>
         <label id="fallback-opt" hidden><input id="fallback-toggle" type="checkbox"> Use another free OpenRouter model if GPT-OSS is unavailable</label>
         <div id="ai-chat" role="log" aria-live="polite"></div>
-        <div class="suggestions"><button>How do I read fire detections?</button><button>Explain heat stress</button></div>
+        <div class="suggestions"><button id="mc-open" hidden>Run Monte Carlo</button><button>Explain heat stress</button><button>How do I read fire detections?</button></div>
         <div class="ai-row">
-          <input class="ai-in" id="ai-input" aria-label="Message Meto AI" placeholder="Ask about climate risk…" disabled>
+          <input class="ai-in" id="ai-input" aria-label="Message Meto AI" placeholder="Ask a question or run 1m draws" disabled>
           <button class="ai-go" id="ai-send" aria-label="Send message" disabled>↑</button>
         </div>
         <p class="model-notice" id="chat-disclosure"></p>
@@ -326,41 +260,18 @@ select.fi option{background:#04101f}
           <p class="tm-note">RCP 8.5 · Map observations stay fixed.</p>
         </div>
         <label>Asset<select id="sim-site"></select></label>
-        <!-- Scenario type selector -->
-        <div style="display:flex;gap:3px;margin-bottom:10px">
-          <button class="sim-type-btn active" data-stype="flood" style="flex:1;padding:4px 2px;border:1px solid rgba(14,165,233,.3);background:rgba(14,165,233,.08);color:var(--cobalt);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.04em;cursor:pointer;border-radius:2px;text-align:center">Flood</button>
-          <button class="sim-type-btn" data-stype="wildfire" style="flex:1;padding:4px 2px;border:1px solid var(--wire);background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.04em;cursor:pointer;border-radius:2px;text-align:center">Fire</button>
-          <button class="sim-type-btn" data-stype="heat" style="flex:1;padding:4px 2px;border:1px solid var(--wire);background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.04em;cursor:pointer;border-radius:2px;text-align:center">Heat</button>
-          <button class="sim-type-btn" data-stype="drought" style="flex:1;padding:4px 2px;border:1px solid var(--wire);background:transparent;color:var(--ghost);font-family:'Martian Mono',monospace;font-size:8px;letter-spacing:.04em;cursor:pointer;border-radius:2px;text-align:center">Drought</button>
+        <p id="sim-target" class="tm-note">Checking portfolio…</p>
+        <div class="hazards" aria-label="Scenario type">
+          <button class="sim-type-btn active" aria-pressed="true" data-stype="flood">Flood</button>
+          <button class="sim-type-btn" aria-pressed="false" data-stype="wildfire">Fire</button>
+          <button class="sim-type-btn" aria-pressed="false" data-stype="heat">Heat</button>
+          <button class="sim-type-btn" aria-pressed="false" data-stype="drought">Drought</button>
         </div>
-
-        <!-- Target asset -->
-        <div style="margin-bottom:10px;padding:6px 10px;background:rgba(0,0,0,.3);border:1px solid var(--wire);border-radius:3px;display:flex;align-items:center;justify-content:space-between">
-          <div style="font-size:9px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em">Target Asset</div>
-          <div style="font-size:10px;color:var(--cobalt);font-weight:500" id="sim-target">Checking portfolio…</div>
-        </div>
-
-        <!-- Intensity slider -->
-        <div style="margin-bottom:10px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.1em">
-            <span>Event Intensity</span><span id="sim-intensity-val" style="color:var(--amber)">65%</span>
-          </div>
-          <input type="range" id="sim-intensity" min="10" max="100" value="65"
-            style="width:100%;height:4px;background:linear-gradient(to right,var(--cobalt),var(--amber),var(--red));border-radius:2px;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer"/>
-          <div style="display:flex;justify-content:space-between;margin-top:3px;font-size:7px;color:var(--phantom)">
-            <span>Moderate</span><span>Severe</span><span>Catastrophic</span>
-          </div>
-        </div>
-
-        <!-- Duration slider -->
-        <div style="margin-bottom:12px">
-          <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.1em">
-            <span>Duration</span><span id="sim-duration-val" style="color:var(--steel)">7 days</span>
-          </div>
-          <input type="range" id="sim-duration" min="1" max="90" value="7"
-            style="width:100%;height:4px;background:var(--phantom);border-radius:2px;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer"/>
-        </div>
-
+        <label for="sim-intensity">Event intensity <strong id="sim-intensity-val">65%</strong></label>
+        <input type="range" id="sim-intensity" min="10" max="100" value="65">
+        <label for="sim-duration">Duration <strong id="sim-duration-val">7 days</strong></label>
+        <input type="range" id="sim-duration" min="1" max="90" value="7">
+        <p class="tm-note">Choose a site with a valuation. Results depend on the assumptions you set. <button data-guide="sim" class="inline-help">How to interpret results</button></p>
         <button class="sim-btn" id="sim-btn">Run Simulation</button>
         <div id="sim-result"></div>
       </section>
@@ -372,8 +283,8 @@ select.fi option{background:#04101f}
   <form class="mbox" id="asset-form">
     <div class="mhd"><h2>Add asset</h2><button class="close" type="button" id="modal-close" aria-label="Close">×</button></div>
     <div class="mbody">
-      <p id="save-note">Use a public site. Confirm the location before saving.</p>
-      <label>Asset name<input class="fi" id="f-name" required maxlength="120" placeholder="Name this site"></label>
+      <p id="save-note">Only a name and location are required. Choose a public site and verify its coordinates before saving.</p>
+      <label>Asset name<input class="fi" id="f-name" required maxlength="120" placeholder="e.g. Lucknow warehouse"></label>
       <div class="mgrid">
         <label>Latitude<input id="f-lat" class="fi" required type="number" step="any" min="-90" max="90" placeholder="−90 to 90"></label>
         <label>Longitude<input id="f-lon" class="fi" required type="number" step="any" min="-180" max="180" placeholder="−180 to 180"></label>
@@ -381,12 +292,13 @@ select.fi option{background:#04101f}
       <button id="pick-instead" type="button" class="text-btn">Choose on map</button>
       <label>Address or locality <small>Optional</small><input class="fi" id="f-address" maxlength="500" placeholder="Street, city or location label"></label>
       <details id="asset-details">
-        <summary>Type, country and valuation</summary>
+        <summary>Optional details and valuation</summary>
+        <p class="tm-note">For a $500,000 site, enter 0.5. The site simulator needs a positive value. You can leave it blank to register only the location.</p>
         <div class="mgrid">
           <label>Type<select class="fi" id="f-type"><option>Site</option><option>Infrastructure</option><option>Energy</option><option>Financial</option><option>Manufacturing</option><option>Transport</option><option>Agriculture</option><option>Real Estate</option><option>Technology</option><option>Healthcare</option><option>Mining</option></select></label>
           <label>Value in USD millions<input class="fi" id="f-val" type="number" min="0.000001" max="1000000" step="any" placeholder="Optional"></label>
           <label>Country<input class="fi" id="f-country" maxlength="120" placeholder="Optional"></label>
-          <label>Country code<input class="fi" id="f-cc" maxlength="3" pattern="[A-Za-z]{3}" placeholder="IND"></label>
+          <label>3-letter country code<input class="fi" id="f-cc" maxlength="3" pattern="[A-Za-z]{3}" placeholder="IND"></label>
         </div>
       </details>
       <p role="alert" id="modal-save-status"></p>
@@ -394,21 +306,77 @@ select.fi option{background:#04101f}
     <div class="mft"><button class="tool" type="button" id="modal-cancel">Cancel</button><button class="tool primary" type="submit" id="modal-submit">Save asset</button></div>
   </form>
 </div>
-<dialog id="guide">
- <button class="close" id="guide-close" aria-label="Close guide">×</button><h2>Map guide</h2>
- <p>Drag to rotate. Scroll or pinch to zoom. Select the globe, then press the pulsing + to save a site.</p>
- <p>Choose Signals to check public coordinates. Choose Satellite for finer detail. Address lookup sends the selected coordinates to OpenStreetMap.</p>
- <p>Mint pins are saved sites. Orange dots indicate satellite thermal detections, which can have several causes.</p>
- <p><kbd>/</kbd> Search &nbsp; <kbd>F</kbd> Focus &nbsp; <kbd>Esc</kbd> Close</p>
+
+<dialog id="mc-dialog" aria-labelledby="mc-heading">
+  <div class="guide-bar"><h2 id="mc-heading">Monte Carlo</h2><button type="button" class="close" id="mc-close" aria-label="Close simulation">×</button></div>
+  <form id="mc-setup">
+    <fieldset id="mc-fields">
+      <p class="mc-note" id="mc-intro"></p>
+      <div class="mc-grid">
+        <label>Input data<select id="mc-source" required>
+          <option value="">Choose input data</option><option value="power">NASA POWER history</option>
+          <option value="own">Paste numbers</option>
+        </select></label>
+        <label>Exact draws<select id="mc-budget" required>
+          <option value="">Choose a count</option><option value="10000">10,000</option>
+          <option value="100000">100,000</option><option value="1000000">1,000,000</option>
+        </select></label>
+      </div>
+      <fieldset id="mc-public">
+        <div class="mc-shortcuts"><button type="button" class="inline-help" id="mc-example">Use Mumbai rainfall example</button>
+          <button type="button" class="inline-help" id="mc-signals" hidden>Use Signals coordinates</button></div>
+      <div class="mc-grid"><label>Saved asset<select id="mc-asset"><option value="">Choose a saved asset (optional)</option></select></label></div>
+      <p class="mc-note" id="mc-asset-status" aria-live="polite"></p>
+        <div class="mc-grid">
+          <label>Latitude<input id="mc-lat" type="number" step="any" min="-90" max="90" required></label>
+          <label>Longitude<input id="mc-lon" type="number" step="any" min="-180" max="180" required></label>
+          <label>First UTC day<input id="mc-from" type="date" min="1981-01-01" required></label>
+          <label>Last UTC day<input id="mc-to" type="date" min="1981-01-01" required></label>
+        </div>
+        <p class="mc-note">Use a point or saved asset and 2–366 complete days. Preview sends coordinates and dates to Meteorium and NASA POWER. A complete explicit public-data chat command sends the selected numeric values and settings to Meteorium's cloud engine outside India and runs directly; other commands require review.</p>
+      </fieldset>
+      <fieldset id="mc-own" hidden disabled>
+        <label>Values in the same unit<textarea id="mc-numbers" rows="4" maxlength="48000" required placeholder="One number per line"></textarea></label>
+        <label>Unit<input type="text" id="mc-unit" maxlength="32" required></label>
+        <p class="mc-note">Paste 2–2,000 numeric records. Preview runs locally. Keep personal and confidential data out.</p>
+      </fieldset>
+      <div class="mc-grid">
+        <label id="mc-variable">Measure<select id="mc-metric">
+          <option value="">Choose a measure</option><option value="PRECTOTCORR">Daily rainfall · mm</option>
+          <option value="T2M_MAX">Daily high · °C</option>
+          <option value="T2M_MIN">Daily low · °C</option>
+          <option value="WS10M">Wind at 10 m · m/s</option>
+        </select></label>
+        <label>Records per trial<input id="mc-periods" type="number" min="1" max="31" required value="1"></label>
+        <label>Across records<select id="mc-reducer" required><option value="">Choose aggregation</option><option value="sum">Sum</option><option value="mean">Mean</option><option value="max">Maximum</option><option value="min">Minimum</option></select></label>
+        <label>Event condition<select id="mc-comparison" required><option value="">Choose comparison</option><option value="gt">Greater than</option><option value="lt">Less than</option></select></label>
+        <label><span id="mc-limit-label">Threshold</span><input id="mc-limit" type="number" min="-1000000000000000" max="1000000000000000" step="any" required></label>
+      </div>
+      <p class="mc-note">Each trial samples records independently with replacement. Multi-day trials can break real weather sequences.</p>
+      <div class="mc-links"><a id="mc-lab" href="lab.html">Use CSV or paired data ↗</a><button type="submit" class="tool primary" id="mc-preview">Preview inputs</button></div>
+    </fieldset>
+  </form>
+  <form id="mc-review" hidden>
+    <h3 id="mc-rule"></h3>
+    <p id="mc-origin"></p><p id="mc-stats"></p><p id="mc-caution" class="mc-note"></p>
+    <p class="mc-note">Sampling describes the chosen records. It cannot establish forecast skill or real-world odds. Inputs and results stay out of model chat.</p>
+    <label class="mc-approval"><input type="checkbox" id="mc-consent" required>
+      <span>I approve sending these numeric values, counts, units, settings and input fingerprint to Meteorium’s cloud engine outside India.</span></label>
+    <div class="mc-links"><button type="button" id="mc-edit" class="tool">Edit inputs</button>
+      <button type="submit" id="mc-run" class="tool primary">Run</button></div>
+  </form>
+  <div id="mc-foot"><p id="mc-status" role="status"></p><button type="button" id="mc-cancel" class="inline-help" hidden>Cancel</button></div>
 </dialog>
-<script src="modules/meteorium/earth.js?v=1"></script>
-<script src="modules/meteorium/mode.js?v=5"></script>
-<script src="modules/meteorium/globe.js?v=5"></script>
-<script src="modules/meteorium/map2d.js?v=3"></script>
-<link rel="stylesheet" href="modules/meteorium/workspace.css?v=10">
-<script defer src="modules/meteorium/controls.js?v=3"></script>
-<script defer src="modules/meteorium/workspace.js?v=9"></script>
-<script defer src="modules/meteorium/telemetry.js?v=7"></script>
+<script src="modules/meteorium/earth.js?v=3"></script>
+<script src="modules/meteorium/mode.js?v=8"></script>
+<script src="modules/meteorium/globe.js?v=6"></script>
+<script src="modules/meteorium/map2d.js?v=5"></script>
+<script src="modules/meteorium/meto-tools.js?v=2"></script>
+<script defer src="modules/meteorium/meto-run.js?v=2"></script>
+<script defer src="modules/meteorium/guide.js?v=4"></script>
+<script defer src="modules/meteorium/controls.js?v=6"></script>
+<script defer src="modules/meteorium/workspace.js?v=10"></script>
+<script defer src="modules/meteorium/telemetry.js?v=8"></script>
 <script>
 'use strict';
 
@@ -444,7 +412,7 @@ function usd(v){
   if (!Number.isFinite(v)) return '—';
   return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(v*1e6);
 }
-function rc(s){if(!Number.isFinite(s))return'#90a8bf';if(s>=.85)return'#EF4444';if(s>=.65)return'#F59E0B';if(s>=.45)return'#F97316';if(s>=.25)return'#0EA5E9';return'#10B981';}
+function rc(s){if(!Number.isFinite(s))return'#90a8bf';if(s>=.85)return'#EF4444';if(s>=.65)return'#F59E0B';if(s>=.45)return'#F97316';if(s>=.25)return'var(--accent)';return'#10B981';}
 function rl(s){if(!Number.isFinite(s))return'UNASSESSED';if(s>=.85)return'CRITICAL';if(s>=.65)return'HIGH';if(s>=.45)return'ELEVATED';if(s>=.25)return'MODERATE';return'LOW';}
 function rcl(s){if(s>=.85)return'critical';if(s>=.65)return'high';if(s>=.45)return'elevated';return'nominal';}
 function tok(){return window.METEORIUM_DEMO?'':(localStorage.getItem('prx_token')||'');}
@@ -475,7 +443,7 @@ function syncAssetPins(){
   try { STATE.globe.replaceAssets(ASSETS); }
   catch(err) {
     console.warn('[Meteorium] Map update failed',err);
-    qs('globe-container').textContent='Map unavailable. Check the current records in Asset Portfolio.';
+    qs('globe-container').textContent='Map unavailable. Check the current records in Assets.';
     STATE.globe=null;
   }
 }
@@ -498,7 +466,7 @@ function loadAssets(cb){
           name:    a.name        || a.asset_name || 'Unknown Asset',
           type:    a.type        || a.asset_type || 'Infrastructure',
           country: a.country     || '',
-          cc:      a.cc          || a.country_code || (a.country||'').slice(0,3).toUpperCase(),
+          cc:      a.cc          || a.country_code || '',
           city:    a.city        || '',
           address: a.address     || '',
           lat: coordinate(a.latitude ?? a.lat,90),
@@ -519,6 +487,7 @@ function loadAssets(cb){
       ASSETS = [];
       STATE.assetsLoaded=false;
       syncAssetPins();
+      document.dispatchEvent(new Event('meteorium-assets'));
       console.warn('[Meteorium] /assets error:', err);
     }).then(function(){ if(cb) cb(); });
 }
@@ -577,7 +546,7 @@ function updateBadges(){
 /* ── Navigation ── */
 var PANEL_TITLES = {
   dashboard:'Portfolio Overview', alerts:'Alerts',
-  portfolio:'Asset Portfolio', signals:'Climate Signals',
+  portfolio:'Asset Portfolio', signals:'Climate signals',
   pipeline:'Processing pipeline', sources:'Data sources'
 };
 
@@ -599,6 +568,7 @@ function navigate(v){
     var tp=qs('panel-'+v);
     if(tp){tp.classList.add('active'); renderPanel(v,tp);}
     qs('view-title').textContent=PANEL_TITLES[v]||v;
+    if(window.MeteoriumGuide)window.MeteoriumGuide.explain(v,tp);
     document.body.classList.remove('focus-map');
   }
 }
@@ -629,7 +599,7 @@ var MODEL_CFG = {
     name:  'Claude',
     label: 'Claude',
     badge: 'CLAUDE',
-    color: '#0EA5E9',
+    color: 'var(--accent)',
     endpoint: '/claude',
     /* Go claude.go already handles Anthropic format */
     buildPayload: function(messages, sys) {
@@ -712,13 +682,13 @@ MODEL_CFG.helium = Object.assign({}, MODEL_CFG.gemini, {
 var CHAT = { claude:[], free:[], openai:[], gemini:[], helium:[] };
 
 function buildCtx(){
-  return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
+  return 'You are Meto AI, a climate risk assistant for Meteorium. Distinguish observed data, forecasts, and illustrative scenarios. You have no direct access to live feeds or private portfolio records. The Run Monte Carlo button opens a separate engine for historical weather or numeric records. Only the engine can issue a simulation receipt. Never claim a run was performed by you. Do not invent readings or claim calibrated probabilities. Explain uncertainties succinctly.';
 }
 
 function getWelcome(model){
   if(window.METEORIUM_DEMO) return 'AI chat is off in the sample workspace.';
   if(model==='agent')return 'Your saved instructions apply to this conversation. Company data stays in the workspace unless you share it.';
-  return 'Ask about a climate signal or compare two scenarios. Only your chat messages are shared.';
+  return 'Ask about a climate signal or type “Run 1m draws” to set up a Monte Carlo simulation. Complete public-history commands run directly; incomplete commands open setup for review.';
 }
 
 /* Initialize welcome messages */
@@ -734,11 +704,14 @@ function renderChat(){
   var cfg=MODEL_CFG[AI_MODEL];
   var c=qs('ai-chat');
   if(!c) return;
-  c.innerHTML=msgs.map(function(m){
+  c.innerHTML=msgs.map(function(m,i){
+    if(m.receipt)return window.MetoRun.summary(m.receipt,i);
     var lbl=m.r==='u'?'YOU':'METO AI';
     var cls=m.r==='u'?'u':'b';
-    return '<div class="ai-bub '+cls+'"><div class="ai-lbl" style="color:'+(m.r==='u'?'#0EA5E9':cfg.color)+'">'+lbl+'</div>'+
-      '<div style="white-space:pre-wrap">'+textHTML(m.t)+'</div>'+(m.model?'<small class="reply-model">'+textHTML(m.model)+'</small>':'')+'</div>';
+    var reply=m.r==='b' && m.model && window.MetoTools;
+    return '<div class="ai-bub '+cls+'"><div class="ai-lbl" style="color:'+(m.r==='u'?'var(--accent)':cfg.color)+'">'+lbl+'</div>'+
+      (reply?'<div class="ai-reply">'+window.MetoTools.format(m.t)+'</div>':'<div style="white-space:pre-wrap">'+textHTML(m.t)+'</div>')+
+      (m.model?'<small class="reply-model">'+textHTML(m.model)+'</small>':'')+'</div>';
   }).join('');
   c.scrollTop=c.scrollHeight;
 }
@@ -748,8 +721,19 @@ function sendAI(){
   var btn=qs('ai-send');
   var msg=(inp.value||'').trim();
   if(!msg || btn.disabled || window.METEORIUM_DEMO) return;
+  if(!window.MetoTools){
+    qs('chat-disclosure').textContent='Message controls unavailable. Reload to retry. No message sent.';
+    return;
+  }
+  var task=window.MetoTools.intent(msg);
+  if(task){
+    if(window.MetoRun)window.MetoRun.open(task.draws,msg);
+    else qs('chat-disclosure').textContent='Simulation controls unavailable. Reload to retry. No message sent.';
+    return;
+  }
   inp.value='';
   btn.disabled=true;
+  qs('mc-open').disabled=true;
 
   var picker=qs('model-picker');
   picker.disabled=true;
@@ -761,7 +745,7 @@ function sendAI(){
 
   /* Build conversation history — last 10 real messages, skip the placeholder */
   // Exclude the local welcome and loading row. Keep the newly typed message.
-  var clean=msgs.slice(1,-1).filter(function(m,i){return !m.failed && !msgs[i+2]?.failed;}).slice(-9);
+  var clean=msgs.slice(1,-1).filter(function(m,i){return !m.local && !m.failed && !msgs[i+2]?.failed;}).slice(-9);
   while(clean.length && clean[0].r!=='u') clean.shift();
   var history=clean.map(function(m){
     return {role:m.r==='u'?'user':'assistant', content:m.t};
@@ -773,13 +757,13 @@ function sendAI(){
 
   function onResult(text,model){
     msgs[msgs.length-1]={r:'b',t:text,model:model};
-    renderChat(); picker.disabled=btn.disabled=false;
+    renderChat(); qs('mc-open').disabled=picker.disabled=btn.disabled=false;
   }
   function onFail(detail){
     if(!inp.value && cfg===MODEL_CFG[AI_MODEL]) inp.value=msg;
     var fallback=cfg.name+' could not respond. '+(detail||'Please retry.');
     msgs[msgs.length-1]={r:'b',t:fallback,failed:true};
-    renderChat(); picker.disabled=btn.disabled=false;
+    renderChat(); qs('mc-open').disabled=picker.disabled=btn.disabled=false;
   }
 
   var xhr=new XMLHttpRequest();
@@ -832,9 +816,7 @@ document.querySelectorAll('.sim-type-btn').forEach(function(btn){
     SIM_SCENARIO=btn.dataset.stype;
     document.querySelectorAll('.sim-type-btn').forEach(function(b){
       var active=b.dataset.stype===SIM_SCENARIO;
-      b.style.background   = active?'rgba(14,165,233,.08)':'transparent';
-      b.style.color        = active?'#0EA5E9':'#2A4A65';
-      b.style.borderColor  = active?'rgba(14,165,233,.3)':'rgba(14,165,233,.12)';
+      b.setAttribute('aria-pressed',String(active));
     });
     var badge=qs('sim-scenario-badge');
     if(badge) badge.textContent=SIM_SCENARIO.toUpperCase();
@@ -849,7 +831,7 @@ qs('sim-intensity').addEventListener('input',function(){
 /* Duration slider live display */
 qs('sim-duration').addEventListener('input',function(){
   var v=+this.value;
-  qs('sim-duration-val').textContent=v<7?v+' day'+(v>1?'s':''): v<30?Math.round(v/7)+' week'+(Math.round(v/7)>1?'s':''): Math.round(v/30)+' month'+(Math.round(v/30)>1?'s':'');
+  qs('sim-duration-val').textContent=v+(v===1?' day':' days');
 });
 
 function updateSimTarget(){
@@ -857,11 +839,14 @@ function updateSimTarget(){
   if(!el) return;
   if (!STATE.assetsLoaded) { el.textContent='Asset feed unavailable'; STATE.simTarget=null; return; }
   if (STATE.simTarget) STATE.simTarget=ASSETS.find(function(a){return a.id===STATE.simTarget.id;});
-  if(STATE.simTarget){ el.textContent=STATE.simTarget.name; qs('sim-site').value=STATE.simTarget.id; return; }
+  if(STATE.simTarget){
+    el.textContent=STATE.simTarget.val>0?'Reported value '+usd(STATE.simTarget.val):'No valuation recorded. Choose a valued site to run a simulation.';
+    qs('sim-site').value=STATE.simTarget.id; return;
+  }
   if(ASSETS.length>0){
     var top=[].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;})[0];
-    el.textContent=top.name;
     STATE.simTarget=top;
+    el.textContent=top.val>0?'Reported value '+usd(top.val):'Choose an asset with a reported value.';
   } else {
     el.textContent='Add assets first';
   }
@@ -870,7 +855,7 @@ function updateSimTarget(){
 qs('sim-btn').addEventListener('click',function(){
   if(!STATE.assetsLoaded){renderSimError('asset feed unavailable');return;}
   if(ASSETS.length===0){
-    qs('sim-result').innerHTML='<div style="padding:12px;background:rgba(14,165,233,.05);border:1px solid var(--wire);border-radius:3px;font-size:10px;color:var(--steel)">Add at least one asset to run simulation.</div>';
+    qs('sim-result').innerHTML='<div style="padding:12px;background:rgba(190,190,190,.05);border:1px solid var(--wire);border-radius:3px;font-size:10px;color:var(--steel)">Add at least one asset to run simulation.</div>';
     return;
   }
   var btn=this;
@@ -942,13 +927,13 @@ function renderSimResult(cost, dmg, ins, prob, sourceNote){
     '<div class="sim-row"><div class="sim-ic" style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)">!</div>'+
     '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Infrastructure Damage</div>'+
     '<div style="font-size:11px;color:#F59E0B;font-weight:500">'+dmg+'</div></div></div>'+
-    '<div class="sim-row"><div class="sim-ic" style="background:rgba(14,165,233,.1);border:1px solid rgba(14,165,233,.2)">+</div>'+
+    '<div class="sim-row"><div class="sim-ic" style="background:rgba(190,190,190,.1);border:1px solid rgba(190,190,190,.2)">+</div>'+
     '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Hypothetical insurance change</div>'+
-    '<div style="font-size:11px;color:#0EA5E9;font-weight:500">+'+ins+'%</div></div></div>'+
+    '<div style="font-size:11px;color:var(--accent);font-weight:500">+'+ins+'%</div></div></div>'+
     '<div class="sim-row"><div class="sim-ic" style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2)">%</div>'+
     '<div><div style="font-size:8px;color:var(--ghost);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px">Illustrative frequency by '+STATE.time+'</div>'+
     '<div style="font-size:11px;color:#EF4444;font-weight:500">'+prob+'%</div></div></div>'+
-    '<div style="margin-top:8px;padding:8px 10px;background:rgba(14,165,233,.04);border:1px solid var(--wire);border-radius:3px">'+
+    '<div style="margin-top:8px;padding:8px 10px;background:rgba(190,190,190,.04);border:1px solid var(--wire);border-radius:3px">'+
     '<div style="font-size:10px;color:var(--amber)">Illustrative scenario · No validated loss or insurance estimate</div>'+
     note+'</div>';
 }
@@ -1058,7 +1043,7 @@ qs('modal-submit').addEventListener('click',function(e){
       resetModal();
       /* Go to globe and fly to new pin */
       navigate('globe');
-      setTimeout(function(){if(STATE.globe)STATE.globe.flyToAsset(a,3000000);},400);
+      if(STATE.globe)STATE.globe.flyToAsset(a,3000000);
     })
     .catch(function(err){
       /* Keep modal open — show inline error above the submit button */
@@ -1083,10 +1068,15 @@ function renderPanel(v,el){
 }
 
 function emptyState(msg,cta,ctaFn){
-  return '<div style="padding:40px 20px;text-align:center"><div style="font-size:11px;color:var(--ghost);margin-bottom:12px">'+msg+'</div>'+
-    (cta?'<button onclick="'+ctaFn+'" style="padding:8px 16px;background:var(--cobalt);border:none;border-radius:3px;color:white;font-family:\'Martian Mono\',monospace;font-size:10px;cursor:pointer;letter-spacing:.1em;text-transform:uppercase">'+cta+'</button>':'')+'</div>';
+  return '<div class="empty-state"><p>'+textHTML(msg)+'</p>'+
+    (cta?'<button class="tool primary" onclick="'+ctaFn+'">'+textHTML(cta)+'</button>':'')+'</div>';
 }
 
+function safeDate(value) {
+  if(!value)return '';
+  var ms=Date.parse(value);
+  return Number.isFinite(ms)?new Date(ms).toISOString().replace('T',' ').slice(0,16)+' UTC':String(value);
+}
 function buildDash(el){
 
 
@@ -1107,11 +1097,6 @@ function buildDash(el){
   function bandClass(value) {
     return value === 'UNASSESSED' ? 'unassessed' : value.toLowerCase();
   }
-  function safeDate(value) {
-    if (!value) return '';
-    var ms = Date.parse(value);
-    return isFinite(ms) ? new Date(ms).toISOString().replace('T',' ').slice(0,19) + ' UTC' : String(value);
-  }
   function locateAsset(asset) {
     window.mapWorkspace.locate(asset);
   }
@@ -1119,8 +1104,8 @@ function buildDash(el){
   var mappedCount = 0, totalValue = 0, weightedTotal = 0, weightedBasis = 0;
   var riskCounts = {CRITICAL:0,HIGH:0,ELEVATED:0,MODERATE:0,LOW:0,UNASSESSED:0};
   ASSETS.forEach(function(asset) {
-    var lat = Number(asset.lat), lon = Number(asset.lon);
-    if (isFinite(lat) && isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) mappedCount++;
+    var lat = asset.lat, lon = asset.lon;
+    if (Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) mappedCount++;
     var value = asset.val;
     if (isFinite(value) && value > 0) {
       totalValue += value;
@@ -1195,8 +1180,8 @@ function buildDash(el){
       physical:p,
       transition:t,
       riskBand:band(s),
-      lat:Number(asset.lat),
-      lon:Number(asset.lon),
+      lat:asset.lat,
+      lon:asset.lon,
       searchable:[asset.id,asset.name,asset.type,asset.city,asset.address,asset.country,asset.cc].join(' ').toLowerCase()
     };
   });
@@ -1204,25 +1189,25 @@ function buildDash(el){
   el.innerHTML =
     '<div class="ov-root">'+
       '<header class="ov-head"><div class="ov-head-main">'+
-        '<div class="ov-eyebrow">PORTFOLIO / RISK MONITORING</div>'+
+        '<div class="ov-eyebrow">Risk monitoring</div>'+
         '<h1 class="ov-title">Portfolio overview</h1>'+
-        '<div class="ov-subtitle">Current exposure, scored assets and unresolved exceptions.</div>'+
+        '<div class="ov-subtitle">Compare recorded scores, values and alerts across saved sites. <button class="inline-help" data-guide="dashboard">Understand scores</button></div>'+
       '</div><div class="ov-head-meta">'+
-        '<span class="ov-status '+(STATE.apiOnline?'ok':'')+'"><i class="ov-status-dot"></i>'+(window.METEORIUM_DEMO?'ILLUSTRATIVE DEMO':STATE.apiOnline?'API HEALTHCHECK PASS':'API HEALTH NOT CONFIRMED')+'</span>'+
-        '<span>VIEW RENDERED '+renderTime+'</span>'+
+        '<span class="ov-status '+(STATE.apiOnline?'ok':'')+'"><i class="ov-status-dot"></i>'+(window.METEORIUM_DEMO?'ILLUSTRATIVE DEMO':STATE.apiOnline?'Connected':'Connection unconfirmed')+'</span>'+
+        '<span>Updated view at '+renderTime+'</span>'+
         '<div class="ov-actions"><button class="ov-btn" type="button" data-ov-refresh>Refresh data</button><button class="ov-btn primary" type="button" data-ov-add>Add asset</button></div>'+
       '</div></header>'+
       '<section class="ov-kpis">'+
         kpi('Registered assets',STATE.assetsLoaded?String(ASSETS.length):'—',STATE.assetsLoaded?(mappedCount+' with valid coordinates'):'Asset feed not verified')+
         kpi('Reported asset value',!STATE.assetsLoaded?'—':(totalValue>0?usd(totalValue):'—'),!STATE.assetsLoaded?'Asset feed not verified':(totalValue>0?'Sum of reported asset values':'No valuation data reported'))+
-        kpi('Weighted stored score',!STATE.assetsLoaded||weightedRisk==null?'—':pct(weightedRisk),!STATE.assetsLoaded?'Asset feed not verified':(weightedRisk==null?'Requires scored assets with reported value':'Stored scores only · unvalidated'))+
+        kpi('Weighted stored score',!STATE.assetsLoaded||weightedRisk==null?'—':pct(weightedRisk),!STATE.assetsLoaded?'Asset feed not verified':(weightedRisk==null?'Requires scored assets with reported value':'Weighted by reported value · unvalidated'))+
         kpi('Stored score alerts',STATE.alertsLoaded?String(ALERTS.length):'—',STATE.alertsLoaded?(criticalAlerts+' critical · '+highAlerts+' high'):'Alert feed not verified')+
       '</section>'+
       '<section class="ov-main-grid">'+
         '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Stored score distribution</span><span class="ov-panel-meta">'+(STATE.assetsLoaded?ASSETS.length:'—')+' ASSETS</span></div>'+
           '<div class="ov-panel-body">'+(STATE.assetsLoaded ? '<div class="ov-risk-list">'+riskHTML+'</div><div class="ov-risk-note">Bands use the current composite score for each registered asset. Assets without a valid score are shown as unassessed.</div>' : '<div class="ov-empty"><strong>Asset feed not verified</strong>Risk counts are unavailable until the asset endpoint responds.</div>')+'</div></div>'+
         '<div class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Alert queue</span><span class="ov-panel-meta">'+(STATE.alertsLoaded?ALERTS.length:'—')+' RECORDS</span>'+
-          '<button type="button" class="ov-link-btn" data-ov-alerts>OPEN ALERT CENTER</button></div>'+
+          '<button type="button" class="ov-link-btn" data-ov-alerts>Open alerts</button></div>'+
           '<div class="ov-alert-list">'+alertHTML+'</div></div>'+
       '</section>'+
       '<section class="ov-panel"><div class="ov-panel-head"><span class="ov-panel-title">Asset register</span><span class="ov-panel-meta">'+(STATE.assetsLoaded?ASSETS.length:'—')+' RECORDS</span></div>'+
@@ -1269,8 +1254,8 @@ function buildDash(el){
   var prev=grid.querySelector('#prev-page'), next=grid.querySelector('#next-page');
   function drawPage(){
     var offset=page*8, slice=rows.slice(offset,offset+8);
-    var empty=!STATE.assetsLoaded?'Asset feed unavailable.':(ASSETS.length?'No assets match your filters.':'No registered assets.');
-    grid.querySelector('tbody').innerHTML=slice.map(function(d){return '<tr data-asset-id="'+esc(d.id)+'"><td>'+esc(d.name)+'<br><small>'+esc(d.id)+'</small></td><td>'+esc(d.location)+'</td><td>'+esc(d.type)+'</td><td>'+(d.valueMm>0?esc(usd(d.valueMm)):'—')+'</td><td>'+(d.composite==null?'—':esc(pct(d.composite)))+'</td><td>'+(d.physical==null?'—':esc(pct(d.physical)))+'</td><td>'+(d.transition==null?'—':esc(pct(d.transition)))+'</td><td>'+esc(d.riskBand)+'</td></tr>';}).join('') || '<tr><td colspan="8">'+empty+'</td></tr>';
+    var empty=!STATE.assetsLoaded?'Asset feed unavailable.':(ASSETS.length?'No matches. Try a different name or risk band.':'No registered assets. Choose Add asset to save your first site.');
+    grid.querySelector('tbody').innerHTML=slice.map(function(d){return '<tr data-asset-id="'+esc(d.id)+'"><td data-label="Asset / ID"><div>'+esc(d.name)+'<br><small>'+esc(d.id)+'</small></div></td><td data-label="Location">'+esc(d.location)+'</td><td data-label="Type">'+esc(d.type)+'</td><td data-label="Value">'+(d.valueMm>0?esc(usd(d.valueMm)):'—')+'</td><td data-label="Composite">'+(d.composite==null?'—':esc(pct(d.composite)))+'</td><td data-label="Physical">'+(d.physical==null?'—':esc(pct(d.physical)))+'</td><td data-label="Transition">'+(d.transition==null?'—':esc(pct(d.transition)))+'</td><td data-label="Band">'+esc(d.riskBand)+'</td></tr>';}).join('') || '<tr><td colspan="8">'+empty+'</td></tr>';
     grid.querySelectorAll('tbody tr[data-asset-id]').forEach(function(tr,i){
       tr.tabIndex=0;
       tr.onclick=function(){rowClick(slice[i]);};
@@ -1298,9 +1283,9 @@ function buildDash(el){
 }
 
 function buildAlerts(el){
-  if(!STATE.alertsLoaded) { el.innerHTML=emptyState('Alert feed unavailable. Coverage is unknown.'); return; }
+  if(!STATE.alertsLoaded) { el.innerHTML=emptyState('Alert feed unavailable. Coverage is unknown.','Retry alerts',"loadAlerts(function(){updateBadges();if(STATE.view===\'alerts\')navigate(\'alerts\');})"); return; }
   if(ALERTS.length===0){
-    el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Alert Command Center</div></div>'+emptyState('No stored scores triggered alerts. This view does not report live hazard coverage.')+'</div>';
+    el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Alerts</div></div>'+emptyState('No stored scores triggered alerts. This view does not report live hazard coverage.')+'</div>';
     return;
   }
   el.innerHTML=ALERTS.map(function(al){
@@ -1313,7 +1298,7 @@ function buildAlerts(el){
       '<div class="dec-sc">'+pct(score)+'</div></div>'+
       '<div class="dec-msg">'+textHTML(al.msg||al.message||al.description||'—')+'</div>'+
       '<div style="margin-bottom:8px"><div class="rb"><div class="rf" style="width:'+Math.round(score*100)+'%;background:'+(sev==='CRITICAL'?'var(--red)':sev==='HIGH'?'var(--amber)':'var(--cobalt)')+'"></div></div></div>'+
-      '<div class="dec-meta"><span>'+textHTML(al.ts||al.timestamp||'—')+'</span><span>'+textHTML(al.src||al.source||'—')+'</span>'+
+      '<div class="dec-meta"><span>'+textHTML(safeDate(al.ts||al.timestamp)||'Time unknown')+'</span><span>'+textHTML(al.src||al.source||'—')+'</span>'+
       '<div style="margin-left:auto;display:flex;gap:5px">'+
       (assetId?'<button class="tool" data-locate="'+textHTML(assetId)+'">View on map</button>':'')+
       '</div></div></div>';
@@ -1321,27 +1306,28 @@ function buildAlerts(el){
 }
 
 function buildPortfolio(el){
-  if (!STATE.assetsLoaded) { el.innerHTML=emptyState('Asset feed unavailable.'); return; }
-  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">Stored Asset Scores \xB7 '+ASSETS.length+' Assets</div><div class="pright"><button class="tool primary" onclick="window.mapWorkspace.add()">+ Add asset</button></div></div>'+
-    (ASSETS.length===0?emptyState('No assets registered yet. Add your assets to build your climate risk portfolio.','+ Add First Asset',"window.mapWorkspace.add()"):
+  if (!STATE.assetsLoaded) { el.innerHTML=emptyState('Asset feed unavailable.','Retry assets',"loadAssets(function(){updateBadges();renderQuickList();if(STATE.view==='portfolio')navigate('portfolio');})"); return; }
+  if(!ASSETS.length){el.innerHTML=emptyState('No assets registered yet. Start with a site name and a point on the map.','Add first asset',"window.mapWorkspace.add()");return;}
+  el.innerHTML='<div class="view-intro"><a class="inline-help" href="review.html?demo='+(window.METEORIUM_DEMO?'1':'0')+'">Compare site forecasts ↗</a></div><div class="panel"><div class="ph"><div class="pt">Saved sites · '+ASSETS.length+'</div><button class="tool primary" onclick="window.mapWorkspace.add()">+ Add asset</button></div>'+
     '<div style="overflow-x:auto"><table class="dt"><thead><tr><th>Asset</th><th>Map</th><th>Type</th><th>Country</th><th>Value</th><th>Composite</th><th>Physical</th><th>Transition</th><th>ID</th></tr></thead><tbody>'+
     [].concat(ASSETS).sort(function(a,b){return b.cr-a.cr;}).map(function(a){
       return '<tr>'+
-        '<td>'+textHTML(a.name)+(a.address?'<br><small>'+textHTML(a.address)+'</small>':'')+'</td>'+
-        '<td><button class="tool" data-locate="'+textHTML(a.id)+'">View on map</button></td>'+
-        '<td style="font-size:9px;color:var(--steel);text-transform:uppercase">'+textHTML(a.type)+'</td>'+
-        '<td style="font-size:10px;color:var(--steel)">'+textHTML(a.cc||a.country||'—')+'</td>'+
-        '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:var(--ice)">'+usd(a.val)+'</td>'+
-        '<td><span style="font-family:\'Bebas Neue\',sans-serif;font-size:16px;color:'+rc(a.cr)+'">'+pct(a.cr)+'</span></td>'+
-        '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:#0EA5E9">'+pct(a.pr)+'</td>'+
-        '<td style="font-family:\'Bebas Neue\',sans-serif;font-size:14px;color:#F59E0B">'+pct(a.tr)+'</td>'+
-        '<td>'+textHTML(a.id)+'</td>'+
+        '<td data-label="Asset"><div>'+textHTML(a.name)+(a.address?'<br><small>'+textHTML(a.address)+'</small>':'')+'</div></td>'+
+        '<td data-label="Map">'+(Number.isFinite(a.lat)&&Number.isFinite(a.lon)?'<button class="tool" data-locate="'+textHTML(a.id)+'">View on map</button>':'No coordinates')+'</td>'+
+        '<td data-label="Type">'+textHTML(a.type)+'</td>'+
+        '<td data-label="Country">'+textHTML(a.cc||a.country||'—')+'</td>'+
+        '<td data-label="Value">'+(a.val>0?usd(a.val):'No valuation')+'</td>'+
+        '<td data-label="Composite"><span style="color:'+rc(a.cr)+'">'+(a.cr==null?'Unassessed':pct(a.cr))+'</span></td>'+
+        '<td data-label="Physical">'+pct(a.pr)+'</td>'+
+        '<td data-label="Transition">'+pct(a.tr)+'</td>'+
+        '<td data-label="ID">'+textHTML(a.id)+'</td>'+
         '</tr>';
-    }).join('')+'</tbody></table></div>')+'</div>';
+    }).join('')+'</tbody></table></div></div>';
 }
 
 function buildSignals(el){
-  el.innerHTML=emptyState(window.METEORIUM_DEMO?'Demonstration mode. No external telemetry is requested.':'Telemetry module unavailable. Reload this page.');
+  if(!window.METEORIUM_DEMO){el.innerHTML=emptyState('Telemetry module unavailable. Reload this page.');return;}
+  el.innerHTML='<div class="empty-state"><h2>Sample workspace</h2><p>Demo mode keeps external climate checks off. Sign in to check a public location or review the guide to learn how each source works.</p><button class="tool" data-guide="'+(STATE.view==='sources'?'sources':'signals')+'">Read the guide</button></div>';
 }
 
 function buildPipeline(el){
@@ -1352,17 +1338,9 @@ function buildPipeline(el){
    ['4','Features','Physical and transition indicators are derived from available records.',['Python']],
    ['5','Scenario analysis','Illustrative losses and stress scenarios require validation against observed outcomes.',['Python','Optional Rust']],
    ['6','Delivery','Authenticated gateway routes dashboard requests to the engine.',['FastAPI','Go']]];
-  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">7-Layer Intelligence Pipeline</div><div class="pright"><span class="tag dim">ARCHITECTURE</span></div></div>'+
-    rows.map(function(row,i){
-      return '<div style="display:flex;align-items:flex-start;padding:12px 20px;border-bottom:'+(i<6?'1px solid var(--wire)':'none')+'">'+
-        '<div style="font-family:\'Bebas Neue\',sans-serif;font-size:28px;color:var(--phantom);width:44px;flex-shrink:0;line-height:1">'+row[0]+'</div>'+
-        '<div style="display:flex;flex-direction:column;align-items:center;margin-right:14px;padding-top:6px">'+
-        '<div style="width:8px;height:8px;border-radius:50%;background:#0EA5E9;box-shadow:0 0 6px #0EA5E9"></div>'+
-        (i<6?'<div style="width:1px;height:40px;background:var(--wire);margin:4px 0"></div>':'')+'</div>'+
-        '<div style="flex:1"><div style="font-family:\'Bebas Neue\',sans-serif;font-size:16px;letter-spacing:.08em;color:white;text-transform:uppercase;margin-bottom:2px">'+row[1]+'</div>'+
-        '<div style="font-size:10px;color:var(--steel);line-height:1.5;margin-bottom:6px">'+row[2]+'</div>'+
-        '<div style="display:flex;flex-wrap:wrap;gap:4px">'+row[3].map(function(p){return '<span style="font-size:8px;letter-spacing:.08em;padding:2px 6px;border-radius:2px;border:1px solid var(--wire);color:var(--ghost);text-transform:uppercase">'+p+'</span>';}).join('')+'</div>'+
-        '</div></div>';
+  el.innerHTML='<div class="panel"><div class="ph"><div class="pt">How the system processes data</div><div class="pright"><span class="tag dim">ARCHITECTURE</span></div></div>'+
+    rows.map(function(row){
+      return '<div class="pipeline-step"><span>'+row[0]+'</span><div><h3>'+row[1]+'</h3><p>'+row[2]+'</p><small>'+row[3].join(' · ')+'</small></div></div>';
     }).join('')+'</div>';
 }
 
@@ -1376,7 +1354,7 @@ function buildSources(el){ buildSignals(el); }
 window.addEventListener('load', function(){
 
   /* Auth guard — must have token from login, else back to landing */
-  if (new URLSearchParams(location.search).get('demo')==='1' && !window.METEORIUM_FIXTURES_READY) {
+  if (window.METEORIUM_DEMO && !window.METEORIUM_FIXTURES_READY) {
     document.body.textContent = 'Illustrative demo unavailable. Reload to try again.';
     return;
   }
@@ -1395,6 +1373,7 @@ window.addEventListener('load', function(){
     return;
   }
 
+  qs('review-entry').href=qs('review-menu').href='review.html?demo='+(window.METEORIUM_DEMO?'1':'0');
   qs('tslider').dispatchEvent(new Event('input'));
   /* 1. Show globe view immediately — don't wait for assets */
   navigate('globe');

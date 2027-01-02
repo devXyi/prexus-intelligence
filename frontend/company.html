@@ -6,17 +6,26 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://prexus-intelligence.onrender.com; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>Company workspace · Meteorium</title>
-<link rel="stylesheet" href="modules/meteorium/company.css?v=1">
+<link rel="stylesheet" href="modules/meteorium/company.css?v=2">
+<link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
+<script src="modules/meteorium/appearance.js?v=1"></script>
+<script defer src="modules/meteorium/guide.js?v=4"></script>
 <script defer src="modules/meteorium/company.js?v=3"></script>
+<link rel="stylesheet" href="modules/meteorium/category.css?v=1">
+<script defer src="modules/meteorium/category.js?v=1"></script>
 </head>
 <body>
-<header><a href="meteorium.html?demo=0" class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><ellipse cx="18" cy="18" rx="7" ry="14" transform="rotate(34 18 18)"/><path d="M5 13C9 24 26 29 31 22M7 9C14 9 27 16 29 26"/></svg>Meteorium</a>
+<header><a href="meteorium.html?demo=0" class="brand">Meteorium</a>
 <a class="back" href="meteorium.html?demo=0">← Map</a>
-<a class="avatar" id="avatar" href="#profile" aria-label="Profile and settings">…</a></header>
+<a class="avatar" id="avatar" href="#profile" aria-label="Profile and settings">…</a>
+<button type="button" class="header-action" data-guide aria-label="Beginner guide" title="Beginner guide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg></button>
+<button type="button" class="header-action" data-appearance aria-label="Appearance settings" title="Appearance settings"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M13 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></svg></button>
+</header>
 <div class="layout">
 <aside>
  <div class="eyebrow">Workspace</div><strong id="company-name">Loading…</strong>
  <nav aria-label="Company workspace">
+  <a href="meteorium.html?demo=0#workspace">Climate workspace ↗</a>
   <a href="#plan"><svg viewBox="0 0 24 24"><path d="M3 19h18M5 16v-3m5 3V6m5 10V3m5 13V9"/></svg>Monte Carlo</a>
   <a href="lab.html"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>Data lab</a>
   <a href="#history"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2"/></svg>Run history</a>
@@ -32,6 +41,8 @@
  <section id="profile" hidden>
   <div class="eyebrow">Account</div><h1>Profile &amp; settings</h1>
   <p>Choose the identity used on new simulation records.</p>
+  <div class="box setting"><div><b>Work category</b><p id="work-current">Checking your profile…</p></div>
+   <button type="button" id="work-change" disabled>Change</button></div>
   <form class="box" id="profile-form">
    <h2>Company profile</h2>
    <div class="grid">
@@ -44,6 +55,7 @@
    <p id="profile-status" role="status"></p>
   </form>
   <div class="box"><h2>Access &amp; data</h2>
+   <div class="setting"><div><b>Appearance</b><p>Change the theme, accent, font and text size in this browser.</p></div><button type="button" data-appearance>Customize</button></div>
    <div class="setting"><div><b>Personal agent</b><p>Set instructions and connect an existing model.</p></div><a href="#agent">Configure</a></div>
    <div class="setting" id="personal-claude"><div><b>Claude API key</b><p>Manage personal Anthropic billing for Meto AI.</p></div><a href="claude.html">Manage key</a></div>
    <div class="setting"><div><b>Account security</b><p>Request a reset by email or close this session.</p></div><div class="actions"><a href="landing.html#forgot">Reset password</a><button id="signout">Sign out</button></div></div>
@@ -73,6 +85,10 @@
    <div class="box">
     <div class="line"><h2>Site exposures</h2><span class="tag" id="count"></span></div>
     <p id="units">Choose the currency above. Use zero for terms that do not apply.</p>
+    <details><summary>What should I enter for a site?</summary>
+     <p>Use today’s cost to replace the site. Enter the minimum, most likely and maximum share damaged, in that order. For example, 5, 15 and 40 mean 5% to 40% damage with a peak at 15%. Use figures supported by your source.</p>
+     <p>Enter the contribution margin lost each day and the number of days closed. The deductible is what you pay before property insurance responds. The property limit is the most it pays. Use No interruption or Uninsured only when they apply.</p>
+    </details>
     <div id="site-rows"></div>
     <div class="actions"><button type="button" id="add-site">＋ Include site</button><a href="meteorium.html?demo=0">Manage map assets</a></div>
     <details><summary>Import site inputs from a spreadsheet</summary>

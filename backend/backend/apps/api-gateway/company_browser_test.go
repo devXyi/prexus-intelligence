@@ -30,10 +30,11 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 		body, _ := io.ReadAll(r.Body)
 		s := string(body)
 		if !strings.Contains(s, "Explain loss drivers") || !strings.Contains(s, "What is P95") ||
-			strings.Contains(s, "Factory North") || strings.Contains(s, "Example Holdings") {
+			strings.Contains(s, "Factory North") || strings.Contains(s, "Example Holdings") ||
+			strings.Contains(s, "1m draws") || strings.Contains(s, "PRECTOTCORR") || strings.Contains(s, "Monte Carlo result") {
 			t.Error("unexpected agent context")
 		}
-		io.WriteString(w, `{"model":"local-fixture","choices":[{"message":{"content":"Browser test response"}}]}`)
+		io.WriteString(w, `{"model":"local-fixture","choices":[{"message":{"content":"### Browser test response\n**Safe text** <img src=bad>"}}]}`)
 	}))
 	defer model.Close()
 	t.Setenv("METEORIUM_AI_MODE", "local")
@@ -48,18 +49,72 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 			return
 		}
 		raw, _ := io.ReadAll(r.Body)
+		if r.URL.Path == "/api/v1/lab/series" {
+			var params map[string]any
+			if json.Unmarshal(raw, &params) != nil || len(params) != 5 || params["dataset"] != "power" ||
+				params["lat"] != 19.076 || params["lon"] != 72.878 || params["start"] != "2024-06-01" || params["end"] != "2024-08-31" {
+				t.Error("unexpected historical weather request")
+			}
+			first := time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)
+			rows := make([]map[string]any, 92)
+			for i := range rows {
+				rows[i] = map[string]any{"date": first.AddDate(0, 0, i).Format(time.DateOnly), "PRECTOTCORR": 40}
+			}
+			json.NewEncoder(w).Encode(map[string]any{
+				"schema_version": "1.0", "dataset": "power", "requested": params, "data_class": "REANALYSIS",
+				"rows": rows, "units": map[string]string{"PRECTOTCORR": "mm/day"}, "cadence_hours": 24,
+				"snapshot_sha256": strings.Repeat("a", 64),
+				"attribution": "Test only", "source": "fixture", "retrieved_at": time.Now().UTC(),
+			})
+			return
+		}
+		if r.URL.Path == "/api/v1/lab/review" {
+			var params map[string]any
+			if json.Unmarshal(raw, &params) != nil || len(params) != 4 ||
+				params["lat"] != 19.076 || params["lon"] != 72.878 ||
+				params["metric"] != "precipitation" || params["threshold"] != float64(10) {
+				t.Error("unexpected site review request")
+			}
+			w.WriteHeader(http.StatusFailedDependency)
+			io.WriteString(w, `{"detail":"no verified forecasts"}`)
+			return
+		}
 		var q struct {
 			Rows     int
 			Seed     int64
 			Manifest string `json:"manifest_sha256"`
 			Points   [][]any
+			Budget   int
+			Periods  int
+			Stopping string
+			Primary  map[string]any
 		}
-		if r.URL.Path != "/api/v1/lab/runs" || json.Unmarshal(raw, &q) != nil ||
-			len(q.Manifest) != 64 || q.Rows != 4 || len(q.Points) != 3 ||
+		if r.URL.Path != "/api/v1/lab/runs" || json.Unmarshal(raw, &q) != nil || len(q.Manifest) != 64 ||
 			strings.Contains(string(raw), "private-marker") || strings.Contains(string(raw), "rain_amount") {
 			t.Error("unexpected simulation request")
 			w.WriteHeader(422)
 			return
+		}
+		if q.Stopping == "fixed" {
+			if q.Rows != 92 || q.Budget != 1000000 || q.Periods != 3 || len(q.Points) != 1 ||
+				len(q.Points[0]) != 3 || q.Points[0][0] != float64(40) || q.Points[0][2] != float64(92) ||
+				q.Primary["threshold"] != float64(100) || q.Primary["reducer"] != "sum" ||
+				q.Primary["unit"] != "mm" || q.Primary["comparison"] != "gt" {
+				t.Error("unexpected fixed simulation inputs")
+			}
+			json.NewEncoder(w).Encode(map[string]any{
+				"schema_version": "1.0", "simulation_id": strings.Repeat("b", 64), "data_class": "MODELLED",
+				"status": "CONVERGED", "calibrated": false, "probability": 1,
+				"provenance": map[string]any{"client_manifest_sha256": q.Manifest, "rows": 92, "random_seed": q.Seed,
+					"model": "joint-empirical-v1", "input_snapshot_id": strings.Repeat("c", 64)},
+				"sampling": map[string]any{"mc_ci_95": []float64{.99999, 1}, "draws": q.Budget, "budget": q.Budget,
+					"event_count": q.Budget, "stopping": "fixed", "trace": []map[string]any{{"draws": q.Budget, "hits": q.Budget, "probability": 1}}},
+				"primary_quantiles": map[string]any{"p05": 120, "p50": 120, "p95": 120},
+			})
+			return
+		}
+		if q.Rows != 4 || len(q.Points) != 3 {
+			t.Error("unexpected Data lab records")
 		}
 		json.NewEncoder(w).Encode(map[string]any{
 			"simulation_id": "fixture", "status": "PRECISION_TARGET_NOT_MET",
@@ -96,8 +151,8 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 		http.ServeFile(w, req, "testdata/company-flow.js")
 	})
 	root := repoRoot(t)
-	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html lab.html")
-	for _, name := range strings.Fields("controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
+	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html lab.html review.html")
+	for _, name := range strings.Fields("category.css category.js desk.css desk-core.js desk-map.js desk-report.js desk.js layers.js appearance.css appearance.js guide.js meto-tools.js meto-run.js review.css review.js review-core.js review-sample.js controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
 		files = append(files, "modules/meteorium/"+name)
 	}
 	for _, file := range files {

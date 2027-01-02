@@ -1,5 +1,5 @@
 /* Orthographic 3D map. The same camera projects pins and inverts pointer events.
-   Natural Earth land mask, decorative lighting only. No hazard texture or tile service. */
+   The relief image and coastline are basemaps, never measurements of risk. */
 (function () {
   'use strict';
   const rad = Math.PI / 180;
@@ -41,64 +41,97 @@
         ctx.closePath();
       }
       ctx.fillStyle='#fff';ctx.fill('evenodd');
-      // Red = land, green = edge. Deterministic grain provides subtle print-like relief.
+      // Red = land, green = coast.
       ctx.strokeStyle='#0f0';ctx.lineWidth=.19;ctx.stroke();
       const pixels=ctx.getImageData(0,0,c.width,c.height).data;
       const mask=new Uint8Array(c.width*c.height);
       for(let i=0;i<mask.length;i++)mask[i]=pixels[i*4+1]-pixels[i*4]>25?2:pixels[i*4]>100?1:0;
       return mask;
     }
-    paint(ctx,mask,fast) {
+    static async relief() {
+      const image=new Image();
+      image.src='modules/meteorium/etopo1.jpg';
+      await image.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=4096; canvas.height=2048;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(image,0,0,canvas.width,canvas.height);
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      // Normalize the shaded relief into one channel. Keep a clear shoreline
+      // even in low-lying areas and separate depth from land by tone.
+      const tone=new Uint8ClampedArray(canvas.width*canvas.height);
+      for(let i=0;i<tone.length;i++){
+        const r=pixels[4*i],g=pixels[4*i+1],b=pixels[4*i+2];
+        const water=b>r+22 && b>g-12;
+        tone[i]=water ? clamp(12+.23*g+.08*r,14,75) :
+          clamp((.45*r+.44*g+.11*b)*.92+5,85,226);
+      }
+      canvas.width=canvas.height=1;
+      return tone;
+    }
+    paint(ctx,mask,fast,relief,overlay) {
       const {x,y,radius:r,c,s,lon}=this;
-      const gradient=(stops,outer)=>{
-        const g=ctx.createRadialGradient(x,y,0,x,y,r*outer);
-        for(const [offset,color] of stops)g.addColorStop(offset,color);
-        return g;
-      };
       ctx.save();
-      ctx.fillStyle=gradient([[0,'#095d7020'],[.66,'#126b9036'],[.72,'#1888ac55'],[.77,'#09518224'],[1,'#04243e00']],1.38);
-      ctx.fillRect(0,0,x*2,y*2);
-      ctx.strokeStyle='#7dbed02c';ctx.lineWidth=.75;
-      for(const k of [1.065,1.13]){
-        ctx.setLineDash(k<1.1?[1,5]:[18,18,1,18]);
-        ctx.beginPath();ctx.arc(x,y,k*r,0,Math.PI*2);ctx.stroke();
-      }
-      ctx.setLineDash([]);
-      const left=Math.max(0,Math.floor(x-r)), top=Math.max(0,Math.floor(y-r));
+      const left=Math.max(0,Math.floor(x-r)),top=Math.max(0,Math.floor(y-r));
       const width=2*(x-left),height=2*(y-top);
-      const scale=Math.min(fast ? .72 : (window.devicePixelRatio||1),(fast?390:1350)/Math.max(width,height));
-      const surface=document.createElement('canvas');
-      const w=surface.width=Math.max(1,Math.round(width*scale)),h=surface.height=Math.max(1,Math.round(height*scale));
-      const layer=surface.getContext('2d'),frame=layer.createImageData(w,h),pixels=frame.data;
-      const dx=width/(w*r),dy=height/(h*r);
-      for(let j=0;j<h;j++){
-        const b=(h/2-j-.5)*dy;
-        for(let i=0;i<w;i++){
-          const a=(i+.5-w/2)*dx;
-          const zz=1-a*a-b*b;
-          if(zz<0)continue;
-          const z=Math.sqrt(zz),phi=Math.asin(clamp(b*c+z*s,-1,1))/rad;
-          const lambda=lon+Math.atan2(a,z*c-b*s)/rad;
-          const u=Math.floor((lambda+180)*4096/360)&4095;
-          const v=clamp(Math.floor((90-phi)*2048/180),0,2047);
-          const land=mask?mask[v*4096+u]:0;
-          const sun=clamp(-.58*a+.53*b+.62*z,0,1);
-          const light=.36+.64*sun, rim=(1-z)**3*(.45+sun*.85);
-          const noise=(((u*15731 ^ v*789221 ^ u*v*71)&255)/255-.5);
-          const grain=noise*(land?12:3);
-          const grid=Math.min(Math.abs(phi-Math.round(phi/15)*15),Math.abs(lambda-Math.round(lambda/15)*15)*Math.cos(phi*rad));
-          const line=Math.max(0,1-grid*r*rad/1.15)*13;
-          const at=(j*w+i)*4;
-          pixels[at]=light*(land===2?118:land?42:8)+rim*42+grain+line*.6;
-          pixels[at+1]=light*(land===2?204:land?108:43)+rim*164+grain+line;
-          pixels[at+2]=light*(land===2?219:land?124:69)+rim*215+grain+line;
-          pixels[at+3]=255;
-        }
+      // Limit per-frame work on integrated graphics. The final frame always
+      // uses the full camera transform and a higher resolution.
+      const scale=Math.min(fast ? .84 : (window.devicePixelRatio||1)*1.35,(fast?490:1550)/Math.max(width,height));
+      const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+      const surface=ctx.earthBuffer || (ctx.earthBuffer=document.createElement('canvas'));
+      if(surface.width!==w||surface.height!==h){
+        surface.width=w;surface.height=h;surface.frame=null;
       }
-      layer.putImageData(frame,0,0);
+      // Reuse the projected surface for pin, preference and panel updates.
+      // A moving camera or a newly loaded texture invalidates the cached frame.
+      const key=[w,h,width,height,r,this.lat,lon,fast].join('/');
+      if(surface.key!==key || surface.overlay!==overlay || surface.source!==(relief||mask) || !surface.frame){
+        const color=overlay && window.MeteoriumLayers.colors(overlay);
+        const layer=surface.getContext('2d');
+        const frame=surface.frame || (surface.frame=layer.createImageData(w,h)),pixels=frame.data;
+        const dx=width/(w*r),dy=height/(h*r);
+        const step=r>2400?2:r>740?5:15;
+        for(let j=0;j<h;j++){
+          const b=(h/2-j-.5)*dy;
+          for(let i=0;i<w;i++){
+            const a=(i+.5-w/2)*dx, zz=1-a*a-b*b, at=(j*w+i)*4;
+            if(zz<0){pixels[at+3]=0;continue;}
+            const z=Math.sqrt(zz),phi=Math.asin(clamp(b*c+z*s,-1,1))/rad;
+            const lambda=lon+Math.atan2(a,z*c-b*s)/rad;
+            const tx=(lambda+180)*4096/360-.5,ty=clamp((90-phi)*2048/180-.5,0,2047);
+            const col=Math.floor(tx),u=col&4095,v=Math.floor(ty),k=v*4096+u;
+            const land=mask?.[k];
+            let sample=relief?relief[k]:land?157:41;
+            if(relief && !fast){
+              // Bilinear texture sampling wraps at 180° and clamps at the poles.
+              const fx=tx-col,fy=ty-v,east=v*4096+((u+1)&4095),rowOffset=v<2047?4096:0;
+              const north=sample+(relief[east]-sample)*fx;
+              const south=relief[k+rowOffset]+(relief[east+rowOffset]-relief[k+rowOffset])*fx;
+              sample=north+(south-north)*fy;
+            }
+            const light=clamp(-.53*a+.58*b+.69*z,0,1);
+            const edge=1-z, rim=edge*edge*edge*(28+light*80);
+            const grid=Math.min(Math.abs(phi-Math.round(phi/step)*step),Math.abs(lambda-Math.round(lambda/step)*step)*Math.cos(phi*rad));
+            const line=Math.max(0,1-grid*r*rad/1.05)*(sample>80?16:25);
+            const gray=(sample+(land===2&&!relief?55:0))*(.27+.76*light)+rim+line;
+            pixels[at]=gray*(sample>80?1.03:.88);
+            pixels[at+1]=gray;
+            pixels[at+2]=gray*(sample>80?.93:1.06);
+            if(color){
+              const ink=color(phi,lambda);
+              if(ink)for(let channel=0;channel<3;channel++)
+                pixels[at+channel]=pixels[at+channel]*.31+ink[channel]*.69;
+            }
+            pixels[at+3]=255;
+          }
+        }
+        layer.putImageData(frame,0,0);
+        surface.key=key;surface.overlay=overlay;
+        surface.source=relief||mask;
+      }
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.clip();
       ctx.drawImage(surface,left,top,width,height);
-      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-      ctx.strokeStyle='#87edff99';ctx.shadowColor='#30c8ff';ctx.shadowBlur=10;ctx.lineWidth=1.4;ctx.stroke();
+      ctx.strokeStyle='rgba(222,223,216,.56)';ctx.lineWidth=1.8;ctx.stroke();
       ctx.restore();
     }
   }

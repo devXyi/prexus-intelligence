@@ -3,7 +3,7 @@ import asyncio
 import logging
 import time
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 from collections import OrderedDict
 
 import httpx
@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from adapters import discovery
 from adapters import public_series as public
 from predictive.empirical import Scenario, simulate
+from predictive.site_review import MODELS, ReviewRequest, evaluate
 
 api = APIRouter(prefix="/api/v1/lab")
 log = logging.getLogger("meteorium.lab")
@@ -72,6 +73,10 @@ async def series(request: Request):
         req = public.SeriesRequest.model_validate_json(raw)
     except ValidationError:
         return failure(422, "Check the dataset, coordinates and date range of up to 366 complete UTC days.")
+    return await read_series(req)
+
+
+async def read_series(req):
     key = req.dataset, req.lat, req.lon, req.start, req.end
     cached = _series.get(key)
     if cached and cached[0] > time.monotonic():
@@ -91,12 +96,45 @@ async def series(request: Request):
         if req.dataset in public.HISTORY:
             ttl = 1800
         else:
-            ttl = min(300, datetime.fromisoformat(result["expires_at"]).timestamp()-time.time())
+            now = time.time()
+            boundary = datetime.fromisoformat(result["window_start"]).timestamp()+21600
+            ttl = min(300, datetime.fromisoformat(result["expires_at"]).timestamp()-now, boundary-now)
             if ttl <= 0:
                 return failure(424, "Forecast expired during retrieval.")
         _series[key] = (time.monotonic()+ttl, result)
         if len(_series) > 48:
             _series.popitem(last=False)
+    return result
+
+
+@api.post("/review")
+async def review(request: Request):
+    if not public.enabled():
+        return failure(403, "Public data access is disabled.")
+    raw = await request.body()
+    if len(raw) > 1024:
+        return failure(413, "Send just one point, metric and threshold.")
+    try:
+        rule = ReviewRequest.model_validate_json(raw)
+    except ValidationError:
+        return failure(422, "Check the coordinates, metric and threshold.")
+
+    async def obtain(model):
+        result = await read_series(public.SeriesRequest(dataset=model, lat=rule.lat, lon=rule.lon))
+        if isinstance(result, dict):
+            return result
+        if result.status_code == 429:
+            return "busy"
+        return "stale" if b"expired" in result.body else "unavailable"
+
+    # Both calls use the same bounded reader pool. Only raw public series
+    # are cached. No rule or report is shared between users.
+    pair = await asyncio.gather(*(obtain(m) for m in MODELS))
+    result = evaluate(rule, dict(zip(MODELS, pair)), datetime.now(timezone.utc))
+    if result is None:
+        if "busy" in pair:
+            return failure(429, "Forecast sources busy. Retry shortly.")
+        return failure(424, "No fresh aligned readings. Check coverage or retry.")
     return result
 
 

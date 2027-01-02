@@ -44,6 +44,7 @@ class Scenario(Strict):
     secondary: Metric | None
     periods: int = Field(ge=1, le=31)
     budget: Literal[10000, 100000, 1000000]
+    stopping: Literal["adaptive", "fixed"] = "adaptive"
     seed: int = Field(ge=0, le=2**32-1)
 
     @model_validator(mode="after")
@@ -82,6 +83,9 @@ def _aggregate(values, spec):
 def simulate(spec: Scenario, cancelled=lambda: False):
     """Budgeted i.i.d. empirical bootstrap. Store only one aggregate per path."""
     request = spec.model_dump(mode="json")
+    # Existing adaptive receipts must replay with their original identifier.
+    if spec.stopping == "adaptive":
+        request.pop("stopping")
     snapshot = digest({k: request[k] for k in ("manifest_sha256", "rows", "points")})
     software = {"model": VERSION, "numpy": np.__version__, "scipy": scipy.__version__, "rng": "PCG64"}
     run_id = digest({"request": request, "software": software})
@@ -116,7 +120,8 @@ def simulate(spec: Scenario, cancelled=lambda: False):
         rank_error = math.sqrt(math.log(2 * len(looks) / .05) / (2 * n))
         met = radius <= .003 and rare_ok and rank_error <= .01
         trace.append({"draws": n, "hits": hits, "probability": p, "bounds": [low, high]})
-        if met:
+        # Retain simultaneous bounds at every checkpoint in either mode.
+        if met and spec.stopping == "adaptive":
             break
     quantiles = np.quantile(results[:n], [.05, .5, .95], method="inverted_cdf")
     flags = ["uncalibrated", "independent_periods", "input_population_not_independently_verified"]
@@ -135,7 +140,7 @@ def simulate(spec: Scenario, cancelled=lambda: False):
             "effective_sample_size": n, "mc_standard_error": math.sqrt(p*(1-p)/n),
             "mc_ci_95": [low, high], "max_error": radius, "target": .003,
             "relative_target_met": rare_ok, "confidence_method": "bonferroni_clopper_pearson",
-            "looks": looks, "trace": trace, "budget": spec.budget,
+            "looks": looks, "trace": trace, "budget": spec.budget, "stopping": spec.stopping,
         },
         "primary_quantiles": {"p05": float(quantiles[0]), "p50": float(quantiles[1]),
                               "p95": float(quantiles[2]), "rank_error_95": rank_error},

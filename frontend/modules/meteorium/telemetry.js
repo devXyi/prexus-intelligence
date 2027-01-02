@@ -248,8 +248,9 @@
   function draw() {
     try {
       var cards = $('tm-cards'), sources = $('tm-sources'), chip = $('tm-chip'), list = ordered();
-      if (cards) cards.innerHTML = list.length ? list.map(card).join('') : '<div class="panel" style="margin-top:10px"><div style="padding:14px;font-size:10px;color:var(--steel)">Choose an asset or enter coordinates to check a location.</div></div>';
+      if (cards) cards.innerHTML = list.length ? list.map(card).join('') : '<div class="panel" style="margin-top:10px"><div style="padding:14px;font-size:10px;color:var(--steel)">No checks running. Review the coordinates and choose Check location when ready.</div></div>';
       if (sources) sources.innerHTML = sourceRows();
+      if ($('tm-refresh')) $('tm-refresh').hidden = !list.length;
       if (chip) {
         var ready = list.filter(function(p){ return p.data && !stale(p) && p.data.firms.status === 'live'; }).length;
         chip.textContent = !list.length ? 'Check climate signals' : 'FIRMS coverage · ' + ready + '/' + list.length + ' locations';
@@ -258,10 +259,11 @@
   }
 
   function buildSignals(el) {
-    el.innerHTML = '<section class="panel"><div class="ph"><div class="pt">Climate signals</div><button type="button" id="tm-refresh" class="tm-action">Refresh</button></div>' +
+    el.innerHTML = '<section class="panel"><div class="ph"><div class="pt">Check a location</div><button type="button" id="tm-refresh" class="tm-action">Refresh</button></div>' +
       '<form id="tm-form" class="tm-entry"><label class="tm-wide">Portfolio location<select id="tm-asset"><option value="">Enter coordinates</option></select></label>' +
       '<label>Latitude<input id="tm-lat" type="number" step="any" min="-90" max="90" required placeholder="19.076"></label>' +
       '<label>Longitude<input id="tm-lon" type="number" step="any" min="-180" max="180" required placeholder="72.878"></label>' +
+      '<div class="tm-actions tm-wide"><button type="button" class="inline-help" id="tm-pick">Choose on map</button><button type="button" class="inline-help" id="tm-example">Use Mumbai coordinates</button></div>' +
       '<p class="tm-note tm-wide">Checking shares coordinates with external data providers. Use public sites only. Checks refresh every 10 minutes while this page is visible, until you remove the location.</p>' +
       '<button type="submit" id="tm-check" class="tm-action tm-wide">Check location</button>' +
       '<div id="tm-msg" role="status" class="tm-wide"></div></form></section><div id="tm-cards" aria-live="polite"></div>';
@@ -273,6 +275,10 @@
     }
     fillOptions();
     if (!STATE.assetsLoaded) document.addEventListener('meteorium-assets', fillOptions, {once:true});
+    $('tm-example').onclick=function(){
+      select.value='';latEl.value='19.076';lonEl.value='72.8777';$('tm-check').focus();
+    };
+    $('tm-pick').onclick=function(){navigate('globe');};
     select.onchange = function(){
       var a = ASSETS[select.value];
       latEl.value = a ? a.lat : '';
@@ -317,8 +323,8 @@
         setTimeout(function(){URL.revokeObjectURL(link.href);}, 1000);
         return;
       }
-      navigate('globe');
-      if (STATE.globe && STATE.globe.flyToAsset) STATE.globe.flyToAsset(p, 500000);
+      if (window.mapWorkspace?.inspect) window.mapWorkspace.inspect({lat:p.lat,lon:p.lon,description:p.name});
+      else { navigate('globe'); if (STATE.globe && STATE.globe.flyToAsset) STATE.globe.flyToAsset(p, 500000); }
       setTimeout(plot, 500);
     };
     draw();

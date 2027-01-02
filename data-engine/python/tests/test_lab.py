@@ -43,6 +43,28 @@ def test_adaptive_precision_seed_and_multiplicity():
         simulate(model(d), lambda: True)
 
 
+def test_exact_million_keeps_going_after_precision_target():
+    d = dict(example(), budget=1_000_000)
+    adaptive = simulate(model(d))
+    assert adaptive["sampling"]["draws"] < d["budget"]
+    assert simulate(model(dict(d, stopping="adaptive"))) == adaptive
+    fixed = simulate(model(dict(d, stopping="fixed")))
+    s = fixed["sampling"]
+    assert s["stopping"] == "fixed"
+    assert s["draws"] == s["budget"] == s["trace"][-1]["draws"] == 1_000_000
+    assert s["trace"][:len(adaptive["sampling"]["trace"])] == adaptive["sampling"]["trace"]
+    assert s["event_count"] == s["trace"][-1]["hits"]
+    assert fixed["probability"] == s["event_count"] / 1_000_000
+    assert fixed["simulation_id"] != adaptive["simulation_id"]
+    assert fixed == simulate(model(dict(d, stopping="fixed")))
+    assert fixed["provenance"]["input_snapshot_id"] == adaptive["provenance"]["input_snapshot_id"]
+    calls = iter(range(1, 101))
+    with pytest.raises(InterruptedError):
+        simulate(model(dict(d, stopping="fixed")), lambda: next(calls) == 95)
+    with pytest.raises(ValueError):
+        model(dict(d, stopping="auto"))
+
+
 def test_dependence_and_tail():
     d = example()
     d.update(secondary=d["primary"], points=[[0,1,50],[1,0,50]],budget=10000)
@@ -120,4 +142,45 @@ def test_authenticated_lab_does_not_echo_payloads(monkeypatch):
         monkeypatch.delenv("METEORIUM_OPEN_DATA")
         assert c.post(path+"series",json=point,headers=auth).status_code == 403
         assert len(calls)==1
+    lab._series.clear()
+
+
+def test_review_auth_point_only_and_separate_rules(monkeypatch):
+    from datetime import timedelta
+    from predictive.site_review import digest, MODELS
+
+    monkeypatch.setenv("ENGINE_SECRET", "s"*40)
+    monkeypatch.setenv("METEORIUM_OPEN_DATA", "1")
+    auth = {"Authorization":"Bearer "+"s"*40}
+    lab._series.clear()
+    calls = []
+
+    def fake(req):
+        assert not hasattr(req, "threshold")
+        calls.append(req.dataset)
+        now = datetime.now(timezone.utc)
+        start = now.replace(hour=now.hour//6*6, minute=0, second=0, microsecond=0)
+        out = dict(schema_version="1.0", dataset=req.dataset, label=req.dataset, data_class="FORECAST",
+                   quality="complete", requested=req.model_dump(), units={"precipitation":"mm"},
+                   grid={"lat":0., "lon":0., "dx":.25, "dy":.25}, cadence_hours=6,
+                   window_start=start.isoformat(), model_run=start.isoformat(), retrieved_at=now.isoformat(),
+                   expires_at=(now+timedelta(minutes=10)).isoformat(), source="test", licence="test",
+                   run_url="test", attribution="test",
+                   rows=[{"valid_at":(start+timedelta(hours=i*6)).isoformat(), "precipitation":i}
+                         for i in range(1,5)])
+        out["snapshot_sha256"] = digest(out)
+        return out
+
+    monkeypatch.setattr(sources, "fetch_series", fake)
+    url = "/api/v1/lab/review"
+    q = {"lat":0., "lon":0., "metric":"precipitation", "threshold":3}
+    with TestClient(app) as c:
+        assert c.post(url, json=q).status_code == 401
+        assert c.post(url, json=dict(q, client="private"), headers=auth).status_code == 422
+        assert not calls
+        assert c.post(url, json=q, headers=auth).json()["paired"] == 3
+        assert c.post(url, json=dict(q, threshold=6), headers=auth).json()["first_crossing"] is None
+        assert sorted(calls) == sorted(MODELS)
+        monkeypatch.delenv("METEORIUM_OPEN_DATA")
+        assert c.post(url, json=q, headers=auth).status_code == 403
     lab._series.clear()

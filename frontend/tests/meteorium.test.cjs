@@ -21,7 +21,7 @@ function harness(demo = false) {
   const get = id => elements[id] ||= {id, style:{},dataset:{},appendChild(){},add(){},value:'',innerHTML:''};
   const context = {
     console, AbortSignal, Date, API_BASE:'https://gateway.invalid',
-    METEORIUM_DEMO:demo, localStorage:{getItem:()=>null},
+    METEORIUM_DEMO:demo, MetoTools:tools, localStorage:{getItem:()=>null},
     ASSETS:[], STATE:{assetsLoaded:true}, authH:()=>({}), qs:get,
     document:{readyState:'interactive',getElementById:get,createElement:get,addEventListener(){}},
     setInterval(){}, setTimeout(){}, clearTimeout(){}, Option:class {},
@@ -33,7 +33,8 @@ function harness(demo = false) {
 
 test('all inline and workspace scripts parse', () => {
   assert.ok(app);
-  for (const code of [app, telemetry,read('modules/meteorium/globe.js'),read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
+  for (const code of [app, telemetry,read('modules/meteorium/controls.js'),read('modules/meteorium/guide.js'),
+    read('modules/meteorium/appearance.js'),read('modules/meteorium/globe.js'),read('modules/meteorium/workspace.js'),read('modules/meteorium/demo-mode.js')]) {
     new vm.Script(code);
   }
 });
@@ -249,14 +250,28 @@ test('a freshly received response cannot renew expired evidence or enable its ex
   assert.doesNotMatch(get('tm-cards').innerHTML,/Save JSON|>AVAILABLE</);
 });
 
-test('only an explicit demo URL loads fixtures and the live entry excludes legacy scripts',()=>{
-  for (const search of ['','?demo=0','?demo=true','?demo=1']) {
-    const scripts=[],window={};
-    vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location:{search},URLSearchParams,
-      localStorage:{getItem:()=>'1'},document:{createElement:()=>({}),head:{appendChild:x=>scripts.push(x.src)}}});
-    assert.equal(window.METEORIUM_DEMO,search==='?demo=1');
-    assert.deepEqual(scripts,search==='?demo=1'?['modules/meteorium/demo-mode.js?v=5']:[]);
+test('signed-in loads and cross-tab logins always exclude demo mode',()=>{
+  for(const review of [true,false])for(const login of [false,true])for(const search of ['','?demo=0','?demo=1','?demo=true']){
+    const scripts=[],events={},redirects=[],documentElement={};
+    let token=login?'session':null;
+    const window={addEventListener:(k,f)=>events[k]=f};
+    const location={search,replace:p=>redirects.push(p)};
+    vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location,URLSearchParams,
+      history:{replaceState:(a,b,p)=>redirects.push(p)},localStorage:{getItem:k=>k==='prx_token'?token:'1'},
+      document:{documentElement,addEventListener:(k,f)=>events[k]=f,getElementById:id=>id==='review'?review:id==='desk'&&!review,
+        createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}}});
+    const demo=search==='?demo=1'&&!login;
+    const prod=review?'review.html?demo=0':'meteorium.html?demo=0';
+    assert.equal(window.METEORIUM_DEMO,demo);
+    assert.deepEqual(scripts,demo?[...(review?[]:['modules/meteorium/demo-mode.js?v=7']),'modules/meteorium/review-sample.js?v=2']:[]);
+    assert.deepEqual(redirects,login && search==='?demo=1'?[prod]:[]);
+    if(demo){
+      events.storage();assert.equal(redirects.length,0);
+      token='signed-in';events.storage();events.pageshow();events.focus();events.visibilitychange();
+      assert.equal(documentElement.hidden,true);assert.deepEqual(redirects,[prod]);
+    }
   }
+  assert.doesNotMatch(read('landing.html'),/meteorium[.]html[?]demo=1/);
   assert.doesNotMatch(html,/<script[^>]+(?:demo-mode|dashboard|signals|analysis|ai|predict)\.js/);
   assert.doesNotMatch(read('modules/meteorium/globe.js'),/RISK_ZONES|HEATWAVE_SOURCES|Math\.random/);
 });
@@ -421,3 +436,158 @@ test('small model picker defaults to OpenRouter, hides shared Claude and require
   }
 });
 require('./map-flow.cjs');
+
+const tools=require('../modules/meteorium/meto-tools.js').MetoTools;
+test('Monte Carlo commands retain explicit supported counts and leave uncertain choices open',()=>{
+  for(const query of ['Run the simulation of 1m draws','run 1M draws','Please run a 1,000,000-draw simulation',
+    'simulate 10 lakh draws','Can you run one million trials?', '/simulate 1000000','Run 10,00,000 simulations']){
+    assert.equal(tools.intent(query)?.draws,1000000,query);
+  }
+  assert.equal(tools.intent('simulate 100k draws').draws,100000);
+  assert.equal(tools.intent('run 10,000 trials').draws,10000);
+  for(const text of ['Run a simulation','run Monte Carlo with 1.2m draws','run 50000 trials','run 1m draws or 100k draws'])
+    assert.equal(tools.intent(text).draws,null,text);
+  for(const text of ['What is 1m draws?','How do I run a simulation?','Do not run 1m draws','Explain Monte Carlo','run a report'])
+    assert.equal(tools.intent(text),null,text);
+});
+test('chat command stays local and the next model call excludes all tool data',()=>{
+  const {context:c,get}=harness();
+  const sent=[],opened=[];
+  c.MetoTools=tools;c.MetoRun={open:(n,t)=>opened.push([n,t]),summary:()=>''};
+  c.AI_MODEL='helium';
+  c.CHAT={helium:[{r:'b',t:'Welcome'}]};
+  c.MODEL_CFG={helium:{endpoint:'/gemini',label:'Helium',buildPayload:messages=>messages}};
+  c.XMLHttpRequest=class {open(){} setRequestHeader(){} send(raw){sent.push(JSON.parse(raw));}};
+  vm.runInContext(section('function textHTML','function pct')+section('function buildCtx','function getWelcome')+
+    section('function renderChat',"qs('ai-send').addEventListener"),c);
+  const cmd='Run the simulation of 1m draws';
+  c.MetoTools=null;get('ai-input').value=cmd;c.sendAI();
+  assert.equal(opened.length,0);assert.equal(sent.length,0);
+  c.MetoTools=tools;
+  get('ai-input').value=cmd;c.sendAI();
+  assert.deepEqual(opened,[[1000000,cmd]]);assert.equal(sent.length,0);
+  c.CHAT.helium.push({r:'u',t:cmd,local:true},{r:'b',t:'private',local:true,receipt:{private:'internal'}});
+  get('ai-input').value='Explain sampling';c.sendAI();
+  assert.deepEqual(sent,[[{role:'user',content:'Explain sampling'}]]);
+  c.METEORIUM_DEMO=true;get('ai-send').disabled=false;get('ai-input').value=cmd;c.sendAI();
+  assert.equal(opened.length,1);assert.equal(sent.length,1);
+});
+test('chat formatting only emits safe local text markup',()=>{
+  const reply=tools.format('### Core fields\n**Time**\n1. Zero\n2. Next\n- *note*\n\n<img src=x onerror=alert(1)>\n[bad](javascript:alert(1))');
+  assert.match(reply,/<h4>Core fields<\/h4>/);assert.match(reply,/<strong>Time<\/strong>/);
+  assert.match(reply,/<ol start="1"><li>Zero<\/li><li>Next<\/li><\/ol>/);
+  assert.match(reply,/<li><em>note<\/em><\/li>/);
+  assert.doesNotMatch(reply,/<img|<a |<script|<button|<iframe|###|\*\*/);
+});
+test('only matching daily UTC series can supply POWER records, zero is preserved',()=>{
+  const q={dataset:'power',lat:0,lon:0,start:'2024-02-28',end:'2024-03-01'};
+  const d={dataset:'power',requested:q,schema_version:'1.0',data_class:'REANALYSIS',snapshot_sha256:'a'.repeat(64),
+    units:{PRECTOTCORR:'mm/day'},cadence_hours:24,rows:[{date:q.start,PRECTOTCORR:0},{date:'2024-02-29',PRECTOTCORR:null},{date:q.end,PRECTOTCORR:30}]};
+  assert.deepEqual(tools.series(d,q,'PRECTOTCORR').map(r=>r.PRECTOTCORR),[0,null,30]);
+  for(const changes of [{rows:d.rows.slice(1)},{units:{PRECTOTCORR:'mm'}},{data_class:'FORECAST'},
+    {requested:{...q,lat:1}},{rows:[d.rows[0],d.rows[0],d.rows[2]]},{rows:[d.rows[0],d.rows[1],{date:q.end,PRECTOTCORR:-999}]}])
+    assert.throws(()=>tools.series({...d,...changes},q,'PRECTOTCORR'));
+});
+test('fixed runs reject a truncated run, mismatched data or inconsistent count',()=>{
+  const hash='a'.repeat(64),q={version:'joint-empirical-v1',manifest_sha256:hash,seed:82,stopping:'fixed',budget:1000000,rows:100};
+  const r={data_class:'MODELLED',schema_version:'1.0',simulation_id:hash,status:'CONVERGED',calibrated:false,probability:.5,
+    sampling:{draws:1e6,budget:1e6,event_count:500000,stopping:'fixed',mc_ci_95:[.49,.51],trace:[{draws:1e6,hits:500000,probability:.5}]},
+    provenance:{rows:100,model:q.version,input_snapshot_id:hash,client_manifest_sha256:hash,random_seed:82},
+    primary_quantiles:{p05:1,p50:2,p95:3}};
+  assert.equal(tools.checkFixed(q,r),r);
+  for(const changes of [{draws:5e5},{stopping:'adaptive'},{event_count:501000},{trace:[]},{mc_ci_95:[.61,.7]}])
+    assert.throws(()=>tools.checkFixed(q,{...r,sampling:{...r.sampling,...changes}}));
+  for(const changes of [{seed:42},{rows:5},{manifest_sha256:'b'.repeat(64)}])
+    assert.throws(()=>tools.checkFixed({...q,...changes},r));
+});
+
+
+test('complete public history command reuses every Tokyo input, including duplicate count',()=>{
+  const text='Run 1 million Monte Carlo draws using NASA POWER historical precipitation at latitude 35.6762 and longitude 139.6503, from 2023-12-20 to 2024-12-19. Use one daily record per trial, rainfall greater than 50 mm, and exactly 1,000,000 draws. Exclude all subsequent data.';
+  const p=tools.parameters(text,'2026-12-31');
+  assert.equal(p.complete,true,JSON.stringify(p));
+  assert.deepEqual(p.values,{lat:35.6762,lon:139.6503,from:'2023-12-20',to:'2024-12-19',source:'power',metric:'PRECTOTCORR',comparison:'gt',limit:50,unit:'mm',periods:1,budget:1000000,reducer:'mean'});
+});
+test('partial command retains supplied fields, including zero coordinates and threshold',()=>{
+  const p=tools.parameters('Run 100k draws using NASA POWER rainfall lat 0 lon -120.5 below 0 mm','2026-12-31');
+  assert.equal(p.complete,false);assert.equal(p.values.lat,0);assert.equal(p.values.lon,-120.5);
+  assert.equal(p.values.limit,0);assert.equal(p.values.comparison,'lt');assert.ok(p.missing.includes('from'));
+});
+test('automatic commands fail closed on conflicting counts, coordinates, unsupported events and units',()=>{
+  const base='Run 1m draws using NASA POWER rainfall lat 35.6762 lon 139.6503 from 2023-12-20 to 2024-12-19 one daily record per trial above 50 mm';
+  assert.equal(tools.parameters(base,'2026-12-31').complete,true);
+  for(const suffix of [' or 100k draws',' lat 0',' or below 2 mm',' and predict thunderstorms',' and forecast flooding',' but do not run',' except weekends',' threshold 30 mm',' in inches',' with private data']){
+    assert.equal(tools.parameters(base+suffix,'2026-12-31').complete,false,suffix);
+  }
+  for(const text of [base.replace('50 mm','50 m/s'),base.replace('35.6762','91'),base.replace('2024-12-19','2024-02-30'),base.replace('2023-12-20','2022-12-20'),base.replace('above','at least'),base.replace('NASA POWER','ERA5'),base.replace('one daily record','three daily records')]){
+    assert.equal(tools.parameters(text,'2026-12-31').complete,false,text);
+  }
+  assert.equal(tools.parameters('Do not run 1m draws'),null);
+});
+
+
+function metoActionHarness({failSeries=false}={}){
+  const elements={},calls=[],accepted=[];
+  const get=id=>elements[id]??=( {
+    value:'',hidden:false,disabled:false,checked:false,open:false,
+    get valueAsNumber(){return this.value===''?NaN:Number(this.value);},
+    replaceChildren(){},add(){},addEventListener(){},querySelector(){return {disabled:false};},
+    scrollIntoView(){},focus(){},reset(){},reportValidity(){return true;},
+    showModal(){this.open=true;},close(){this.open=false;}
+  });
+  let session='test-session';
+  const controller=class{
+    constructor(){this.signal={aborted:false,addEventListener(){},removeEventListener(){}};}
+    abort(){this.signal.aborted=true;}
+  };
+  const ctx={
+    tok:()=>session,qs:get,API_BASE:'https://gateway.invalid',authH:()=>({}),
+    METEORIUM_DEMO:false,STATE:{assetsLoaded:true},ASSETS:[],
+    document:{getElementById:get,addEventListener(){}},addEventListener(){},Option:class {},
+    Date,AbortController:controller,AbortSignal:{any(){},timeout(){}},
+    File:class {},Worker:class{
+      terminate(){}
+      postMessage(){Promise.resolve().then(()=>this.onmessage({data:{result:{
+        points:[[1,null,1],[2,null,1]],manifest_sha256:'a'.repeat(64),
+        manifest:{stats:{accepted:2,read:2},min:1,max:2,metadata:{x:{key:'PRECTOTCORR'}}}
+      }}}));}
+    },
+    crypto:{getRandomValues:a=>{a[0]=123;return a;}},
+    CHAT:{test:[]},AI_MODEL:'test',getWelcome:()=> 'welcome',renderChat(){},handleExpired(){},
+    MetoTools:{...tools,checkFixed(q,result){accepted.push([q,result]);}},
+    fetch:async(url,options)=>{
+      const q=JSON.parse(options.body);calls.push([url.split('/').at(-1),q]);
+      if(url.endsWith('/series')){
+        if(failSeries)return {ok:false,status:424};
+        return {ok:true,json:async()=>({
+          dataset:'power',schema_version:'1.0',data_class:'REANALYSIS',snapshot_sha256:'b'.repeat(64),
+          cadence_hours:24,requested:q,units:{PRECTOTCORR:'mm/day'},
+          rows:[{date:q.start,PRECTOTCORR:1},{date:q.end,PRECTOTCORR:2}]
+        })};
+      }
+      return {ok:true,json:async()=>({simulation_id:'test'})};
+    }
+  };
+  ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('modules/meteorium/meto-run.js'),ctx);
+  return {ctx,calls,accepted,get,changeSession:()=>{session='new-session';}};
+}
+const directCommand='Run 1m draws using NASA POWER daily rainfall lat 0 lon -120 from 2024-12-18 to 2024-12-19 one daily record per trial above 50 mm';
+test('complete chat command fetches history then runs once without a preview click',async()=>{
+  const h=metoActionHarness();
+  h.ctx.MetoRun.open(1000000,directCommand);await settle();
+  assert.deepEqual(h.calls.map(([name])=>name),['series','runs']);
+  assert.deepEqual(h.calls[0][1],{dataset:'power',lat:0,lon:-120,start:'2024-12-18',end:'2024-12-19'});
+  assert.equal(h.calls[1][1].budget,1000000);assert.equal(h.calls[1][1].stopping,'fixed');
+  assert.equal(h.calls[1][1].primary.threshold,50);assert.equal(h.accepted.length,1);
+  assert.equal(h.get('mc-dialog').open,false);assert.equal(h.ctx.CHAT.test.at(-1).receipt.result.simulation_id,'test');
+});
+test('partial prompt preserves fields without network calls; provider errors do not run simulations',async()=>{
+  const h=metoActionHarness();
+  h.ctx.MetoRun.open(1000000,'Run 1m draws using NASA POWER rainfall latitude 0 longitude -120');await settle();
+  assert.equal(h.get('mc-lat').value,0);assert.equal(h.get('mc-lon').value,-120);
+  assert.equal(h.get('mc-from').value,'');assert.equal(h.calls.length,0);assert.equal(h.get('mc-dialog').open,true);
+  const failed=metoActionHarness({failSeries:true});
+  failed.ctx.MetoRun.open(1000000,directCommand);await settle();
+  assert.deepEqual(failed.calls.map(([name])=>name),['series']);assert.equal(failed.accepted.length,0);
+  assert.match(failed.get('mc-status').textContent,/No verified history/);
+});
