@@ -1,18 +1,61 @@
+"""Offline contract tests. Set METEORIUM_TEST_DISCOVERY=1 to also require live results."""
 import asyncio
 import os
 import warnings
+
 import httpx
 import pytest
+
 from adapters.discovery import Search, discover
 
 
-@pytest.mark.skipif(os.getenv("GITHUB_ACTIONS") != "true",
-                    reason="external metadata check")
+@pytest.mark.skipif(os.getenv("METEORIUM_TEST_DISCOVERY") != "1",
+                    reason="set METEORIUM_TEST_DISCOVERY=1 to check live catalogues")
 def test_public_catalogues():
     results = asyncio.run(discover(Search(query="rainfall")))["results"]
     for item in results:
         warnings.warn(f"Source check {item['catalogue']} {item['status']} {len(item['records'])}")
-    assert all(item["records"] for item in results)
+    assert len(results) == 3
+    assert all(item["status"] == "available" and item["records"] for item in results)
+
+
+@pytest.mark.parametrize("timeouts", [
+    (), ("DataCite",), ("NASA Earthdata",), ("HDX",), ("DataCite", "NASA Earthdata", "HDX"),
+])
+def test_catalogue_timeout_preserves_other_results(timeouts):
+    # Exercise all three response formats without depending on provider uptime.
+    providers = {
+        "api.datacite.org": ("DataCite", "10.5555/rain", {"data": [{
+            "id": "10.5555/rain", "attributes": {
+                "types": {"resourceTypeGeneral": "Dataset"},
+                "titles": [{"title": "Gauge rainfall"}],
+            },
+        }]}),
+        "cmr.earthdata.nasa.gov": ("NASA Earthdata", "C123-TEST", {"feed": {
+            "entry": [{"id": "C123-TEST", "title": "Satellite rainfall"}],
+        }}),
+        "data.humdata.org": ("HDX", "rain-by-district", {"success": True, "result": {
+            "results": [{"name": "rain-by-district", "title": "District rainfall"}],
+        }}),
+    }
+
+    def handle(request):
+        source, _, payload = providers[request.url.host]
+        if source in timeouts:
+            raise httpx.ReadTimeout("Catalogue timed out", request=request)
+        return httpx.Response(200, json=payload)
+
+    response = asyncio.run(discover(Search(query="rainfall"), httpx.MockTransport(handle)))
+    results = {item["catalogue"]: item for item in response["results"]}
+    assert len(response["results"]) == len(results) == len(providers)
+    for source, identifier, _ in providers.values():
+        item = results[source]
+        if source in timeouts:
+            assert item["status"] == "unavailable"
+            assert item["records"] == []
+        else:
+            assert item["status"] == "available"
+            assert [record["identifier"] for record in item["records"]] == [identifier]
 
 
 @pytest.mark.parametrize("term", ["", "42", "a", "  ", "https://example.org", "q=facets", "A"*81])
@@ -28,6 +71,12 @@ def test_only_metadata_no_result_fetch_or_redirect():
         assert not req.headers.get("authorization") and req.method == "GET"
         if req.url.host == "api.datacite.org":
             assert req.url.params["resource-type-id"] == "dataset"
+            assert req.url.params["query"] == "India rainfall"
+            assert set(req.url.params["fields[dois]"].split(",")) == {
+                "types", "titles", "publisher", "rightsList",
+            }
+            assert req.url.params["disable-facets"] == "true"
+            assert req.url.params["page[size]"] == "8"
             item = {"id":"10.5555/records", "attributes":{
                 "types":{"resourceTypeGeneral":"Dataset"}, "titles":[{"title":"Rainfall"}],
                 "rightsList":[{"rightsIdentifier":"cc-by-4.0"}], "url":"https://example.invalid"}}
