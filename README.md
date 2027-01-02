@@ -1,10 +1,12 @@
 # Prexus Intelligence
 
-**Meteorium** helps teams decide which sites need attention when weather forecasts change. Analysts can compare forecasts for the same location, identify gaps in coverage and check each model against later measurements.
+**Meteorium** helps operations teams turn weather information into a list of sites to verify. **Branch watch** connects recent Indian district bulletins and site forecasts to local follow-up records. An analyst can reconcile known balances, record a call and hand unfinished work to the next shift.
 
-[Open Meteorium](https://prexus.in/frontend/meteorium.html?demo=0) · [Try the demo](https://prexus.in/frontend/meteorium.html?demo=1) · [Workspace guide](docs/METEORIUM_WORKSPACE.md) · [API reference](#api-reference) · [Build and test](#development)
+[Open Meteorium](https://prexus.in/frontend/meteorium.html?demo=0) · [Branch watch pilot](docs/METEORIUM_BRANCH_WATCH.md) · [Workspace guide](docs/METEORIUM_WORKSPACE.md) · [API reference](#api-reference) · [Build and test](#development)
 
-Prexus offers Meteorium free during **production testing with public locations and non-sensitive data**. Early customers will receive a discount when paid plans or contracts start. Signing in opens production, even when the URL contains `?demo=1`. The signed-out demo uses synthetic examples and clears changes on reload.
+Prexus offers Meteorium free during **production testing with public locations and non-sensitive data**. Early customers will receive a discount when paid plans or contracts start. Synthetic examples are limited to a signed-out loopback developer preview. Hosted users sign in to production.
+
+In **Map → Branch watch**, import a local `site,lgd,inr` register of up to 1,000 branches. Use **Check districts** to request a partial snapshot of NDMA Sachet. In **Workspace → Branch exposure**, compare up to five sites, then open Branch watch from the result. Save a handover before leaving. Always check official bulletins and local conditions directly.
 
 ## Run a climate workflow
 
@@ -19,7 +21,7 @@ See [input formats and limits](docs/METEORIUM_CLIMATE_WORKFLOWS.md). Use only pu
 
 ## Review a forecast
 
-Open [Forecast review in the demo](https://prexus.in/frontend/review.html?demo=1) while signed out. Select all three sites, choose **6-hour rainfall**, enter **10 mm**, confirm the use of sample data and select **Compare sample forecasts**.
+For a developer exercise, [serve the frontend locally](#development) and open [Forecast review](http://127.0.0.1:8000/review.html?demo=1) while signed out. Select all three sites, choose **6-hour rainfall**, enter **10 mm**, confirm the use of sample data and select **Compare sample forecasts**.
 
 Compare the three sites in the same [sample forecast window](frontend/modules/meteorium/review-sample.js).
 
@@ -69,6 +71,7 @@ Use `Authorization: Bearer <session-token>` for protected routes. The [gateway r
 | `POST /login` | Public | Start a session. |
 | `GET /assets` | `assets:read` | List the caller's sites. |
 | `POST /api/v1/observations` | `risk:run` | Check [signals at a point](contracts/meteorium-v1.openapi.yaml). |
+| `GET /api/v1/lab/sachet` | `risk:run` | Request the recent national bulletin sample. Matching runs locally. |
 | `GET /api/v1/lab/sources` | `risk:run` | List datasets and their availability. |
 | `POST /api/v1/lab/series` | `risk:run` | Retrieve a time series for one location. |
 | `POST /api/v1/lab/review` | `risk:run` | Compare two models against one threshold. |

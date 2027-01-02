@@ -184,3 +184,20 @@ def test_review_auth_point_only_and_separate_rules(monkeypatch):
         monkeypatch.delenv("METEORIUM_OPEN_DATA")
         assert c.post(url, json=q, headers=auth).status_code == 403
     lab._series.clear()
+
+
+def test_sachet_permission_and_failure(monkeypatch):
+    monkeypatch.setenv("ENGINE_SECRET", "s"*40)
+    monkeypatch.delenv("METEORIUM_OPEN_DATA", raising=False)
+    auth = {"Authorization": "Bearer "+"s"*40}
+    url = "/api/v1/lab/sachet"
+
+    async def offline():
+        raise ValueError("no access")
+
+    monkeypatch.setattr(lab.sachet.feed, "current", offline)
+    with TestClient(app) as c:
+        assert c.get(url).status_code == 401
+        assert c.get(url, headers=auth).status_code == 403
+        monkeypatch.setenv("METEORIUM_OPEN_DATA", "1")
+        assert c.get(url, headers=auth).status_code == 424

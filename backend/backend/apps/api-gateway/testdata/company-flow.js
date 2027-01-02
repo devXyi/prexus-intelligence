@@ -60,11 +60,25 @@
       el(id).files=transfer.files;
       el(id).dispatchEvent(new Event('change'));
     }
-    attach('desk-csv','site,lat,lon,inr\nPrivate label,19.076,72.878,55000','points.csv');
+    attach('desk-csv','site,lat,lon,inr,lgd\nPrivate label,19.076,72.878,55000,123','points.csv');
     await wait('public point list',()=>el('desk-sites').textContent.includes('Private label'));
     enter('desk-threshold',10);click('desk-consent');click('desk-run');
     await wait('no silent forecast fallback',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('Unavailable'));
     if(!el('desk-data').disabled||!el('desk-totals').textContent.includes('55,000'))throw Error('unavailable INR');
+    click('desk-follow');
+    await wait('branch watch',()=>el('watch').open&&el('watch-list').textContent.includes('Unavailable'));
+    click('watch-refresh');
+    await wait('district and missing forecast',()=>el('watch-evidence').textContent.includes('Synthetic test')&&
+      el('watch-summary').textContent.includes('55,000')&&el('watch-coverage').textContent.includes('1 unreadable'));
+    frame.width='390';
+    await wait('watch narrow layout',()=>doc().documentElement.clientWidth<=390);
+    if(el('watch-body').scrollWidth>el('watch-body').clientWidth+1)throw Error('watch overflow');
+    enter('watch-owner','Desk A');enter('watch-status','Reviewed');enter('watch-note','Confirmed test entry');
+    click('watch-record');
+    await wait('recorded review',()=>el('watch-history').textContent.includes('Confirmed test entry'));
+    click('watch-save');
+    await wait('local handover',()=>el('watch-message').textContent.includes('Download requested'));
+    click('watch-close');frame.width='1250';
     enter('desk-task','research');enter('desk-start','2024-06-01');enter('desk-end','2024-08-31');
     click('desk-consent');click('desk-run');
     await wait('study from lab',()=>!el('desk-results').hidden&&el('desk-rows').textContent.includes('200 mm'));

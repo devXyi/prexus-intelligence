@@ -49,6 +49,23 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 			return
 		}
 		raw, _ := io.ReadAll(r.Body)
+		if r.URL.Path == "/api/v1/lab/sachet" {
+			if len(raw) != 0 || r.URL.RawQuery != "" || r.Method != http.MethodGet {
+				t.Error("district feed must not carry user data")
+			}
+			now := time.Now().UTC().Truncate(time.Second)
+			json.NewEncoder(w).Encode(map[string]any{
+				"version": "sachet-district-v1", "source": "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml",
+				"checked_at": now, "refresh_by": now.Add(3 * time.Minute), "listed": 2, "attempted": 2,
+				"invalid_links": 0, "unreadable": 1, "unmapped": 0, "ignored": 0, "superseded": 0,
+				"records": []map[string]any{{
+					"identifier": "test", "sender": "fixture", "sent": now, "link_id": "1", "kind": "Alert",
+					"sha256": strings.Repeat("a", 64), "event": "Synthetic test", "severity": "Moderate",
+					"language": "en-IN", "effective": now, "expires": now.Add(time.Hour), "districts": []string{"123"},
+				}},
+			})
+			return
+		}
 		if r.URL.Path == "/api/v1/lab/series" {
 			var params map[string]any
 			if json.Unmarshal(raw, &params) != nil || len(params) != 5 || params["dataset"] != "power" ||
@@ -152,7 +169,7 @@ func TestPG_MeteoriumBrowser(t *testing.T) {
 	})
 	root := repoRoot(t)
 	files := strings.Fields("landing.html account.js access.js account.css meteorium.html company.html lab.html review.html")
-	for _, name := range strings.Fields("category.css category.js desk.css desk-core.js desk-map.js desk-report.js desk.js layers.js appearance.css appearance.js guide.js meto-tools.js meto-run.js review.css review.js review-core.js review-sample.js controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
+	for _, name := range strings.Fields("category.css category.js desk.css watch.css watch-core.js watch.js desk-core.js desk-map.js desk-report.js desk.js layers.js appearance.css appearance.js guide.js meto-tools.js meto-run.js review.css review.js review-core.js review-sample.js controls.js earth.js globe.js map2d.js mode.js telemetry.js workspace.js workspace.css company.js company.css lab.js lab-reader.js lab.css land-110m.json") {
 		files = append(files, "modules/meteorium/"+name)
 	}
 	for _, file := range files {

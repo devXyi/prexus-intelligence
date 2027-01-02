@@ -28,6 +28,12 @@
        'For a branch or shift brief, set your own threshold and confirm the points. For a rainfall study, use NASA POWER or upload one station record. For a local raster, confirm the grid coordinates and units.',
        'Select a layer to inspect values. Forecast cells represent samples only. Save the plan to rerun it and save the evidence to preserve this run.'],
       'A blank part of a weather layer has no mapped value. The solar layer models the angle of the Sun, independent of cloud and air temperature.'],
+    ['watch','Branch watch','Which branches still need a call?',
+      'In the map menu, open Branch watch. Use a register of public test sites, or open it directly from a forecast brief.',
+      ['Import site,lgd,inr with distinct labels and official LGD district codes. Leave unknown amounts blank.',
+       'Check districts to request recent NDMA Sachet bulletins. Read the original and check for changes. A partial batch cannot rule out other warnings.',
+       'Select a branch, add an owner, due time in IST and a note. Save the handover before leaving. Open that file on the next shift and refresh the evidence.'],
+      'Only recorded notes travel with the file. Assignments are local and do not notify anyone. A balance is not a loss estimate.'],
     ['review','Forecast review','Compare two forecast models',
       'A crossing means a model reached your threshold. It is a reason to look at the site. It does not measure damage or event probability.',
       ['Choose up to five public sites or enter a point. Verify coordinates. Your rule applies to every site selected.',
@@ -138,6 +144,7 @@
     $('dismiss-intro').onclick=hideIntro;
   }
   const shortcuts={
+    watch:['Open Branch watch',()=>window.MeteoriumWatch.open()],
     desk:['Open workspace',()=>$('desk-open').click()],
     start:['Try Mumbai',()=>window.mapWorkspace.inspect({lat:19.076,lon:72.8777,city:'Mumbai',country:'India',cc:'IND',description:'India · Verify the exact site before saving.'})],
     sim:['Open simulator',()=>$('open-sim').click()],

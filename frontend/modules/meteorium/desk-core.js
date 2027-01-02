@@ -18,22 +18,28 @@
   function sites(rows,limit){
     check(Array.isArray(rows)&&rows.length>0&&rows.length<=limit,'Select 1–'+limit+' distinct locations.');
     const seen=new Set();
-    return rows.map(({name,lat,lon,inr})=>{
+    return rows.map(({name,lat,lon,inr,lgd})=>{
       check(Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180,'Check latitude and longitude.');
       const key=[lat,Math.abs(lat)===90?0:lon===180?-180:lon].join('/');
       check(!seen.has(key),'Use each location once. Consolidate duplicate coordinates.');seen.add(key);
       check(inr===null||Number.isSafeInteger(inr)&&inr>=0&&inr<=9e12,'Use whole rupees up to 9 trillion or leave the amount blank.');
-      return {name:text(name,160),lat,lon,inr};
+      const site={name:text(name,160),lat,lon,inr};
+      if(lgd!=null&&lgd!==''){
+        check(typeof lgd==='string'&&/^[1-9][0-9]{0,5}$/.test(lgd),'Check the LGD district code.');
+        site.lgd=lgd;
+      }
+      return site;
     });
   }
   function csv(raw,limit){
     const lines=raw.trim().split(/\r\n?|\n/);
-    check(lines.shift()?.trim()==='site,lat,lon,inr','Use the header site,lat,lon,inr and plain fields without commas.');
+    const header=lines.shift()?.trim(),withDistrict=header==='site,lat,lon,inr,lgd';
+    check(withDistrict||header==='site,lat,lon,inr','Use site,lat,lon,inr with an optional final lgd column.');
     const decimal=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
     return sites(lines.map((line,i)=>{
       const p=line.split(',').map(v=>v.trim());
-      check(p.length===4&&!line.includes('"')&&decimal.test(p[1])&&decimal.test(p[2])&&/^\d*$/.test(p[3]),'Check line '+(i+2)+'. Use plain fields and integer INR.');
-      return {name:p[0],lat:Number(p[1]),lon:Number(p[2]),inr:p[3]?Number(p[3]):null};
+      check(p.length===(withDistrict?5:4)&&!line.includes('"')&&decimal.test(p[1])&&decimal.test(p[2])&&/^\d*$/.test(p[3]),'Check line '+(i+2)+'. Use plain fields and integer INR.');
+      return {name:p[0],lat:Number(p[1]),lon:Number(p[2]),inr:p[3]?Number(p[3]):null,lgd:p[4]};
     }),limit);
   }
   function plan(input,demo,now=Date.now()){

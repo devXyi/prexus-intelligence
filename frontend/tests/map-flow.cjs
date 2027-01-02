@@ -42,7 +42,7 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
     .join('\n').replace('<body>','<body><script src="verify.js"></script>');
   files.set('/meteorium.html',['text/html',html]);
   files.set('/verify.js',['text/javascript','('+verify.toString()+')()']);
-  for(const name of ['category.js','category.css','desk.css','desk-core.js','desk-map.js','desk-report.js','desk.js','layers.js','review-core.js','review-sample.js','appearance.js','appearance.css','guide.js','meto-tools.js','meto-run.js','earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','etopo1.jpg','workspace.css']){
+  for(const name of ['category.js','category.css','desk.css','desk-core.js','watch.js','watch-core.js','watch.css','desk-map.js','desk-report.js','desk.js','layers.js','review-core.js','review-sample.js','appearance.js','appearance.css','guide.js','meto-tools.js','meto-run.js','earth.js','mode.js','demo-mode.js','globe.js','map2d.js','controls.js','workspace.js','telemetry.js','land-110m.json','etopo1.jpg','workspace.css']){
     const type={'js':'text/javascript','css':'text/css','json':'application/json','jpg':'image/jpeg'}[name.split('.').at(-1)];
     files.set('/modules/meteorium/'+name,[type,fs.readFileSync(path.join(__dirname,'../modules/meteorium',name))]);
   }
@@ -144,6 +144,11 @@ test('rendered workspace supports pick, save, existing pin, navigation and drawe
           !$('desk-rows').textContent.includes('Models disagree')||$('desk-surface').value!=='0')return;
       if(!$('layer-key').textContent.includes('IFS')||$('desk-data').disabled)return;
       if($('desk').scrollWidth>$('desk').clientWidth+1)return;
+      mark('handover');
+      click('desk-follow');
+      if(!$('watch').open||!$('watch-refresh').hidden||!$('watch-summary').textContent.includes('45,00,000')||
+        $('watch-body').scrollWidth>$('watch-body').clientWidth+1)return;
+      click('watch-close');
       mark('rainfall study');
       $('desk-task').value='research';$('desk-task').dispatchEvent(new Event('change'));
       if(!$('desk-results').hidden||$('desk-consent').checked)return;

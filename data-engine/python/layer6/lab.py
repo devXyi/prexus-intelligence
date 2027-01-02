@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from adapters import discovery
+from adapters import discovery, sachet
 from adapters import public_series as public
 from predictive.empirical import Scenario, simulate
 from predictive.site_review import MODELS, ReviewRequest, evaluate
@@ -40,6 +40,17 @@ def bounded(slot, fn, *args):
 @api.get("/sources")
 async def sources():
     return public.catalogue()
+
+
+@api.get("/sachet")
+async def district_bulletins():
+    if not public.enabled():
+        return failure(403, "Public data access is disabled.")
+    try:
+        return await sachet.feed.current()
+    except Exception as exc:
+        log.warning("[lab] Sachet unavailable (%s)", type(exc).__name__)
+        return failure(424, "No fresh district snapshot. Check NDMA Sachet directly.")
 
 
 _search_slots = asyncio.Semaphore(2)
