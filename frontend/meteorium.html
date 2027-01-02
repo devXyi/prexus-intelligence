@@ -418,7 +418,7 @@ function markUnassessed(a) {
 function pct(v){return Number.isFinite(v)?(v*100).toFixed(1)+'%':'—';}
 function usd(v){
   if (!Number.isFinite(v)) return '—';
-  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(v*1e6);
+  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',minimumFractionDigits:0,maximumFractionDigits:2}).format(v*1e6);
 }
 function rc(s){if(!Number.isFinite(s))return'#90a8bf';if(s>=.85)return'#EF4444';if(s>=.65)return'#F59E0B';if(s>=.45)return'#F97316';if(s>=.25)return'var(--accent)';return'#10B981';}
 function rl(s){if(!Number.isFinite(s))return'UNASSESSED';if(s>=.85)return'CRITICAL';if(s>=.65)return'HIGH';if(s>=.45)return'ELEVATED';if(s>=.25)return'MODERATE';return'LOW';}
