@@ -7,6 +7,15 @@
 <link rel="stylesheet" href="modules/meteorium/workspace.css?v=13">
 <link rel="stylesheet" href="modules/meteorium/appearance.css?v=1">
 <script src="modules/meteorium/appearance.js?v=1"></script>
+<link rel="stylesheet" href="modules/meteorium/category.css?v=1">
+<script defer src="modules/meteorium/category.js?v=1"></script>
+<link rel="stylesheet" href="modules/meteorium/desk.css?v=1">
+<script defer src="modules/meteorium/layers.js?v=1"></script>
+<script defer src="modules/meteorium/review-core.js?v=1"></script>
+<script defer src="modules/meteorium/desk-core.js?v=1"></script>
+<script defer src="modules/meteorium/desk-map.js?v=1"></script>
+<script defer src="modules/meteorium/desk-report.js?v=1"></script>
+<script defer src="modules/meteorium/desk.js?v=1"></script>
 </head>
 <body>
 <div id="shell">
@@ -29,6 +38,7 @@
     </div>
     <section id="tools" class="float" hidden aria-label="More tools">
       <div class="caption">Workspace</div>
+      <button id="desk-menu">Climate workspace</button>
       <a id="review-menu" href="review.html?demo=0">Forecast review</a>
       <a href="company.html#plan" data-company hidden>Company Monte Carlo</a>
       <a href="lab.html" data-company hidden>Data lab · Import &amp; simulate</a>
@@ -77,6 +87,110 @@
         </div>
         <button id="alert-lbl" data-view="alerts">Loading alerts</button>
       </section>
+      <section id="desk" aria-label="Climate workspace" hidden>
+        <div class="desk-head">
+          <div><div class="caption" id="desk-role">Public sites</div><h1>Climate workspace</h1></div>
+          <button class="close" id="desk-close" aria-label="Close workspace">×</button>
+        </div>
+        <div id="desk-body">
+          <p id="desk-demo" hidden>Training only · Sample forecasts and rainfall are synthetic. Imported grids stay on this device.</p>
+          <section id="desk-layer">
+            <div class="desk-pair"><label>Globe surface<select id="desk-surface">
+              <option value="base">Relief only</option>
+              <option value="sun">Solar elevation</option>
+              <option value="grid" disabled>My raster</option>
+              <option value="0" disabled>IFS forecast</option>
+              <option value="1" disabled>GFS forecast</option>
+            </select></label>
+            <label id="desk-day-box">Date · UTC<input type="date" id="desk-day" min="1900-01-01" max="2100-12-31"></label>
+            </div>
+            <label id="desk-hour-box"><output id="desk-hour-label" for="desk-hour"></output>
+              <input type="range" min="0" max="1439" step="1" id="desk-hour" aria-label="Minute of UTC day">
+            </label>
+            <label id="desk-window-box" hidden>Valid time · UTC<select id="desk-window"></select></label>
+            <p id="desk-surface-note"></p>
+          </section>
+          <form id="desk-form">
+            <fieldset id="desk-fields">
+              <label>Workflow<select id="desk-task">
+                <option value="other">Forecast brief</option>
+                <option value="finance">Branch exposure · INR</option>
+                <option value="government">Government shift brief</option>
+                <option value="research">Rainfall study · NASA POWER</option>
+                <option value="station">Rainfall study · Station CSV</option>
+                <option value="grid">Local raster screen</option>
+              </select></label>
+              <p id="desk-description"></p>
+              <details id="desk-inputs" open>
+                <summary id="desk-site-count">Locations</summary>
+                <div class="desk-add"><select id="desk-asset" aria-label="Available sites"></select><button type="button" class="tool" id="desk-add">Add</button></div>
+                <p>Or select a point on the map and choose Add to workspace.</p>
+                <div id="desk-sites"></div>
+                <details><summary>Import sites or reopen a plan</summary>
+                  <p>CSV header <code>site,lat,lon,inr</code>. Use public labels without commas. Leave unknown amounts blank. Import replaces the list.</p>
+                  <label>Site list · CSV<input type="file" accept=".csv" id="desk-csv"></label>
+                  <label>Saved plan · JSON<input type="file" accept=".json" id="desk-plan"></label>
+                  <button class="text-btn" id="desk-clear" type="button">Clear sites</button>
+                </details>
+              </details>
+              <div id="desk-dates" class="desk-pair" hidden>
+                <label>First UTC day<input type="date" id="desk-start" min="1981-01-01"></label>
+                <label>Last UTC day<input type="date" id="desk-end" min="1981-01-05"></label>
+              </div>
+              <div id="desk-station" hidden>
+                <label>Station reporting day<select id="desk-basis">
+                  <option value="reported">As supplied by the source</option>
+                  <option value="india0830">India · 24 h ending 08:30 IST</option>
+                </select></label>
+                <div class="desk-pair">
+                  <label>Expected first date<input type="date" id="desk-first" min="1800-01-01"></label>
+                  <label>Expected last date<input type="date" id="desk-last" min="1800-01-01"></label>
+                </div>
+                <p>Enter both dates to detect gaps at the edges, or leave both blank to use the file dates. Select India only for totals ending at 08:30 IST on the stated date.</p>
+                <label>Station data · CSV<input type="file" id="desk-gauge" accept=".csv"></label>
+                <p id="desk-gauge-info">Use date,rain_mm with YYYY-MM-DD dates and daily totals. Leave missing values blank.</p>
+                <label>Source, station and reporting day<input id="desk-origin" maxlength="150" placeholder="Station name · local day and time zone"></label>
+              </div>
+              <div id="desk-grid" hidden>
+                <label>Esri ASCII raster · up to 8 MiB<input type="file" id="desk-file" accept=".asc,.txt"></label>
+                <p id="desk-file-info">Use corner coordinates, square cells and an explicit NoData value.</p>
+                <label>Source, measure and valid time<input id="desk-source" maxlength="150" placeholder="Source · rainfall · date and interval"></label>
+                <label class="desk-check"><input type="checkbox" id="desk-crs">I verified the grid uses WGS84 longitude and latitude in degrees.</label>
+              </div>
+              <div class="desk-pair" id="desk-rule">
+                <label id="desk-measure">Measure<select id="desk-metric"><option value="precipitation">6 h rain · mm</option><option value="temperature_2m">2 m air temp · °C</option></select></label>
+                <label id="desk-unit-box" hidden>Raster unit<input id="desk-unit" maxlength="20" placeholder="e.g. mm"></label>
+                <label>Flag at or above<input type="number" step="any" id="desk-threshold" placeholder="Your threshold"></label>
+              </div>
+              <label class="desk-check" id="desk-watch-box"><input type="checkbox" id="desk-watch">Repeat twice at 10-minute intervals while this workspace stays visible.</label>
+              <label class="desk-check"><input type="checkbox" required id="desk-consent"><span id="desk-consent-note"></span></label>
+              <div class="desk-actions"><button class="tool primary" id="desk-run">Run workflow</button>
+                <button type="button" class="tool" id="desk-save-plan">Save plan</button>
+                <button type="button" class="text-btn" id="desk-example" hidden>Fill sample</button>
+              </div>
+            </fieldset>
+          </form>
+          <p id="desk-error" role="alert"></p>
+          <div class="desk-actions"><output role="status" id="desk-status"></output><button id="desk-stop" class="tool" hidden>Stop</button></div>
+          <section id="desk-results" hidden>
+            <h2 id="desk-title"></h2>
+            <p id="desk-meta"></p>
+            <div id="desk-totals"></div>
+            <div class="desk-actions">
+              <button id="desk-brief" class="tool primary">Save brief</button>
+              <button id="desk-data" class="tool">Evidence JSON</button>
+            </div>
+            <p id="desk-warning"></p>
+            <div id="desk-rows"></div>
+            <button class="text-btn" id="desk-more" hidden>Show more</button>
+          </section>
+          <div class="desk-foot">Use public, non-sensitive data only. Keep exports private.
+            <a id="desk-verify" href="review.html?demo=0">Verify past forecasts ↗</a>
+            <a href="https://sachet.ndma.gov.in/" target="_blank" rel="noreferrer">Official warnings in India ↗</a>
+            <a href="mailto:dev@prexus.in?subject=Meteorium%20feedback">Share feedback ↗</a>
+          </div>
+        </div>
+      </section>
       <div id="map-stage">
       <div id="globe-container"></div>
       <button id="mobile-guide" data-guide="start" hidden>New here? Open the guide →</button>
@@ -89,6 +203,8 @@
       <div id="map-modes" class="float" role="group" aria-label="Map style">
         <button data-map="globe" aria-pressed="true">3D</button><button data-map="flat" aria-pressed="false">2D</button><button data-map="satellite" aria-pressed="false">Satellite</button>
       </div>
+      <button id="desk-open" class="tool float" aria-controls="desk" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Workspace</button>
+      <div id="layer-key" class="float" hidden></div>
       <div id="map-coordinates" aria-label="Map center"></div>
       <div id="map-hint">Drag to rotate · Scroll to zoom · Select a point</div>
       <button id="drop-marker" hidden aria-label="Add asset at selected point" title="Add asset at this point">+</button>
@@ -98,8 +214,9 @@
         <div id="selection-title" aria-live="polite"></div>
         <button id="copy-point" title="Copy coordinates"></button>
         <div id="where"></div>
-        <div id="selected-score" hidden></div>
+        <div id="selected-score" hidden></div><div id="field-reading" hidden></div>
         <div class="actions"><button id="pin-add" class="tool primary">+ Add asset</button><button id="point-signals" class="tool">Signals</button><button id="point-zoom" class="tool">Zoom</button></div>
+        <div class="actions"><button class="text-btn" id="point-desk">Add to workspace →</button></div>
         <button id="resolve-location" class="text-btn">Look up address via OpenStreetMap</button>
       </section>
       <output id="map-toast" hidden></output>
@@ -250,14 +367,14 @@
   </form>
   <div id="mc-foot"><p id="mc-status" role="status"></p><button type="button" id="mc-cancel" class="inline-help" hidden>Cancel</button></div>
 </dialog>
-<script src="modules/meteorium/earth.js?v=2"></script>
-<script src="modules/meteorium/mode.js?v=7"></script>
+<script src="modules/meteorium/earth.js?v=3"></script>
+<script src="modules/meteorium/mode.js?v=8"></script>
 <script src="modules/meteorium/globe.js?v=6"></script>
-<script src="modules/meteorium/map2d.js?v=4"></script>
+<script src="modules/meteorium/map2d.js?v=5"></script>
 <script src="modules/meteorium/meto-tools.js?v=2"></script>
 <script defer src="modules/meteorium/meto-run.js?v=2"></script>
-<script defer src="modules/meteorium/guide.js?v=3"></script>
-<script defer src="modules/meteorium/controls.js?v=5"></script>
+<script defer src="modules/meteorium/guide.js?v=4"></script>
+<script defer src="modules/meteorium/controls.js?v=6"></script>
 <script defer src="modules/meteorium/workspace.js?v=10"></script>
 <script defer src="modules/meteorium/telemetry.js?v=8"></script>
 <script>

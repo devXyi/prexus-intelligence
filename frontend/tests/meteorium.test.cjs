@@ -258,12 +258,12 @@ test('signed-in loads and cross-tab logins always exclude demo mode',()=>{
     const location={search,replace:p=>redirects.push(p)};
     vm.runInNewContext(read('modules/meteorium/mode.js'),{window,location,URLSearchParams,
       history:{replaceState:(a,b,p)=>redirects.push(p)},localStorage:{getItem:k=>k==='prx_token'?token:'1'},
-      document:{documentElement,addEventListener:(k,f)=>events[k]=f,getElementById:id=>id==='review'&&review,
+      document:{documentElement,addEventListener:(k,f)=>events[k]=f,getElementById:id=>id==='review'?review:id==='desk'&&!review,
         createElement:()=>({}),head:{appendChild:s=>scripts.push(s.src)}}});
     const demo=search==='?demo=1'&&!login;
     const prod=review?'review.html?demo=0':'meteorium.html?demo=0';
     assert.equal(window.METEORIUM_DEMO,demo);
-    assert.deepEqual(scripts,demo?[review?'modules/meteorium/review-sample.js?v=1':'modules/meteorium/demo-mode.js?v=7']:[]);
+    assert.deepEqual(scripts,demo?[...(review?[]:['modules/meteorium/demo-mode.js?v=7']),'modules/meteorium/review-sample.js?v=2']:[]);
     assert.deepEqual(redirects,login && search==='?demo=1'?[prod]:[]);
     if(demo){
       events.storage();assert.equal(redirects.length,0);

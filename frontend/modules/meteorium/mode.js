@@ -28,7 +28,13 @@
   check();
   if(leaving)return;
   const script=document.createElement('script');
-  script.src='modules/meteorium/'+(review?'review-sample.js?v=1':'demo-mode.js?v=7');
+  script.src='modules/meteorium/'+(review?'review-sample.js?v=2':'demo-mode.js?v=7');
   script.async=false;
   document.head.appendChild(script);
+  if(!review && document.getElementById('desk')){
+    const forecasts=document.createElement('script');
+    forecasts.src='modules/meteorium/review-sample.js?v=2';
+    forecasts.async=false;
+    document.head.appendChild(forecasts);
+  }
 })();

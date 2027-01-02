@@ -4,7 +4,18 @@
 
 [Open Meteorium](https://prexus.in/frontend/meteorium.html?demo=0) · [Try the demo](https://prexus.in/frontend/meteorium.html?demo=1) · [Workspace guide](docs/METEORIUM_WORKSPACE.md) · [API reference](#api-reference) · [Build and test](#development)
 
-The hosted workspace is a **pilot for public locations and non-sensitive data**. Signing in opens production, even when the URL contains `?demo=1`. The signed-out demo uses synthetic examples and clears changes on reload.
+Prexus offers Meteorium free during **production testing with public locations and non-sensitive data**. Early customers will receive a discount when paid plans or contracts start. Signing in opens production, even when the URL contains `?demo=1`. The signed-out demo uses synthetic examples and clears changes on reload.
+
+## Run a climate workflow
+
+Open **Workspace** on the map. Your first sign-in asks what you work on. Change the default under **Profile & settings**. The category has no effect on permissions.
+
+- Study consecutive rainfall days in NASA POWER or a local station CSV.
+- Prepare a branch exposure review or shift brief. Keep missing forecasts and missing amounts separate. Select IFS or GFS on the globe to inspect sampled cells by time.
+- Screen up to 1,000 public locations against your own geographic ASCII raster on this device.
+- Save a reusable plan, a text brief or a JSON evidence file. Forecast evidence can be reopened in Forecast review.
+
+See [input formats and limits](docs/METEORIUM_CLIMATE_WORKFLOWS.md). Use only public, non-sensitive examples. A threshold crossing does not establish a flood, a financial loss or a safe operating condition.
 
 ## Review a forecast
 

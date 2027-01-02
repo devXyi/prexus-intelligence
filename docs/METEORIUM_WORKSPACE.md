@@ -1,8 +1,10 @@
 # Meteorium map workspace
 
+At first sign-in select a work category. **Workspace** on the map opens [climate workflows](METEORIUM_CLIMATE_WORKFLOWS.md) for that category. Change the selection in **Profile & settings**. Choose another workflow at any time without changing permissions.
+
 Start with Map. Drag to rotate, pinch or scroll to zoom and click a point. The plus marker and Add asset open the same form. Coordinates are editable. Add a site label manually or request an approximate nearby address. Use Signals to check the location before saving. The test environment is for signed-out visitors only. Signing in switches open test tabs to production. The demo at `frontend/meteorium.html?demo=1` only retains changes in memory and disables chat. Use `?demo=0` for authenticated access.
 
-The local 3D globe uses NOAA ETOPO1 relief. Natural Earth supplies the 2D coastline and fallback. Shading is decorative. The coastline is generalized and cannot establish a property's boundary. Selecting Satellite loads Cesium and external imagery and can disclose the viewing area. Choosing address lookup sends coordinates to OpenStreetMap Nominatim. Avoid these actions for private sites. Keep the attribution, observe the [usage policy](https://operations.osmfoundation.org/policies/nominatim/) and switch to a dedicated service before scaling. Session caching and per-browser throttling do not cap aggregate requests across users.
+The local 3D globe uses NOAA ETOPO1 relief. Natural Earth supplies the 2D coastline and fallback. Relief is a basemap. Workspace can overlay modelled solar elevation, imported rasters and sampled forecast cells. The coastline is generalized and cannot establish a property's boundary. Selecting Satellite loads Cesium and external imagery and can disclose the viewing area. Choosing address lookup sends coordinates to OpenStreetMap Nominatim. Avoid these actions for private sites. Keep the attribution, observe the [usage policy](https://operations.osmfoundation.org/policies/nominatim/) and switch to a dedicated service before scaling. Session caching and per-browser throttling do not cap aggregate requests across users.
 
 ## Forecast review
 
@@ -28,7 +30,7 @@ Use the account menu to open [Profile & settings, Monte Carlo, saved reports and
 
 ### Run Monte Carlo from Meto AI
 
-In a signed-in workspace, choose **Run Monte Carlo** or type “Run the simulation of 1m draws”. The local command opens a form. It can recognize 10,000, 100,000 and 1,000,000 draws. Ambiguous or unsupported counts require a selection. Only the draw count is extracted. Check every other assumption in the form. Ordinary questions still go to the chosen chat provider. Keep sensitive data out of the message box.
+In a signed-in workspace, choose **Run Monte Carlo** or type “Run the simulation of 1m draws”. The local command opens a form. It can recognize 10,000, 100,000 and 1,000,000 draws. Ambiguous or unsupported counts require a selection. An explicit, complete NASA POWER history command can run directly. Incomplete commands open a prefilled form. See the [Data lab guide](METEORIUM_DATA_LAB.md). Ordinary questions still go to the chosen chat provider. Keep sensitive data out of the message box.
 
 1. Choose NASA POWER daily history or paste a single numeric column. **Use Signals coordinates** copies values you entered. **Use Mumbai rainfall example** fills the city centre, June through August 2024, three records per trial and a rainfall sum greater than 100 mm. The example is a historical exercise. No event threshold is assumed when you open the tool.
 2. Preview inputs. The public data option sends the coordinates and date range to the gateway and NASA. Check the count of excluded days and the retained range. A missing value is never a dry day. A pasted column is checked locally. Use Data lab for files or paired observations.

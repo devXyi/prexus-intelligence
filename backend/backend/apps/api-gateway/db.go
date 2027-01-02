@@ -127,6 +127,8 @@ func migrate() error {
 		updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 	);
 	ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version BIGINT NOT NULL DEFAULT 0;
+	ALTER TABLE users ADD COLUMN IF NOT EXISTS work_category TEXT
+        CHECK (work_category IN ('research','finance','government','other'));
 	CREATE SCHEMA IF NOT EXISTS prexus_private;
 	REVOKE ALL ON SCHEMA prexus_private FROM PUBLIC;
 	CREATE TABLE IF NOT EXISTS prexus_private.account_secrets (

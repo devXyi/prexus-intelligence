@@ -8,6 +8,13 @@
       {name:'Training depot',lat:26.847,lon:80.947},
       {name:'Partial coverage example',lat:28.614,lon:77.209}
     ],
+    rainfall(q){
+      const days=(Date.parse(q.end)-Date.parse(q.start))/86400000+1;
+      const sample=[0,2,1,12,6,8,5,0,0,0,0,1,13,5,2,0,3,0];
+      return {data_class:'ILLUSTRATIVE',requested:q,attribution:'Synthetic training values only.',
+        rows:Array.from({length:days},(_,i)=>({date:new Date(Date.parse(q.start)+i*86400000).toISOString().slice(0,10),
+          PRECTOTCORR:q.lat===28.614&&i===4?null:sample[i%sample.length]}))};
+    },
     async request(q){
       const core=window.MeteoriumReview,now=Date.now(),step=21600000,base=Math.floor(now/step)*step;
       const rain=q.metric==='precipitation',gap=q.lat===28.614;
@@ -16,7 +23,7 @@
       const sources=await Promise.all(core.models.map(async (dataset,index)=>{
         if(gap&&index)return {dataset,status:'unavailable'};
         return {dataset,status:'usable',model_run:date(base-step),retrieved_at:date(now),expires_at:date(end),
-          attribution:'Synthetic test values only.',grid:{lat:q.lat,lon:q.lon},offset_km:0,
+          attribution:'Synthetic test values only.',grid:{lat:q.lat,lon:q.lon,dx:index ? .125 : .25,dy:index ? .125 : .25},offset_km:0,
           snapshot_sha256:await core.hash(['sample',q,dataset,now])};
       }));
       const windows=[];
